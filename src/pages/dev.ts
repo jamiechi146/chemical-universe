@@ -5,6 +5,7 @@ import demoNote from '../../tests/fixtures/notes/demo.md?note';
 import { esc } from '../dom.ts';
 import { t } from '../i18n/index.ts';
 import { footer, topbar } from './chrome.ts';
+import { markTerms } from '../glossary.ts';
 import type { Page } from '../router.ts';
 
 export const DEV_PAGES = ['markdown'] as const;
@@ -24,6 +25,7 @@ export function devPage(root: HTMLElement, name: string): Page {
   } else {
     wrap.innerHTML = `<div class="notyet"><h2>${esc(t('notFound'))}</h2></div>`;
   }
+  markTerms([wrap.querySelector<HTMLElement>('.note-body')]);
   page.appendChild(wrap);
   page.appendChild(footer());
   root.appendChild(page);

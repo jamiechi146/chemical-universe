@@ -376,3 +376,26 @@ table.errata th, table.errata td { border: 1px solid var(--line); padding: 6px 8
 .callout-warning, .callout-danger, .callout-failure, .callout-bug { border-left-color: var(--warn); background: var(--warn-bg); }
 .wikilink-missing, .embed-missing { color: var(--faint-text); border-bottom: 1px dashed var(--faint); }
 .dev-issues { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* ---------- glossary ---------- */
+.glossary .gtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
+.glossary #gq { width: min(360px, 100%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.glossary .gtools label { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+.glossary .gtools select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.gcount { font-size: 12px; color: var(--muted); }
+.glist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.gterm { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.gterm.hit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-weak); }
+.gname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.gname .tmain, .termcard .tmain { font-weight: 600; font-size: 15px; }
+.gname .tsub, .termcard .tsub { color: var(--muted); }
+.gsubj { margin-left: auto; font-size: 11px; color: var(--muted); }
+.gdef { margin: 6px 0 4px; }
+.gmeta { margin: 2px 0; font-size: 12.5px; color: var(--muted); }
+.gsrc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.gsrc ul { margin: 4px 0 0; padding-left: 18px; }
+span.term { border-bottom: 1px dotted var(--accent); cursor: help; }
+span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.termcard { position: absolute; z-index: 60; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 30, 40, .16); padding: 10px 12px; font-size: 13px; line-height: 1.55; }
+.termcard p { margin: 6px 0 0; }
+.termcard .tc-rel, .termcard .tc-more { font-size: 12px; color: var(--muted); }

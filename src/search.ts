@@ -4,6 +4,7 @@ import { SUBJECTS, isImplemented, reactionHref, type Subject } from './registry.
 import type { CatalogEntry } from './data/organic/catalog-types.ts';
 import { esc } from './dom.ts';
 import { allReactionNames, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
+import { TERMS, termPair } from './glossary.ts';
 
 /** lower-case and drop spaces / hyphens / dashes / primes so "diels alder" matches "Diels–Alder" */
 export const norm = (s: string) => s.toLowerCase().replace(/[\s\-–—_·'′’()（）]/g, '');
@@ -32,6 +33,21 @@ export function searchAll(q: string, limit = 30): Hit[] {
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
+/** glossary terms matching the query (any language or synonym) */
+export function searchTerms(q: string, limit = 8) {
+  const n = norm(q);
+  if (!n) return [];
+  return TERMS.map((x) => {
+    const forms = [x.zh, x.en, x.ja.text, x.fi.text, ...x.synonyms].map(norm);
+    const score = forms.some((f) => f === n) ? 3 : forms.some((f) => f.startsWith(n)) ? 2 : forms.some((f) => f.includes(n)) ? 1 : 0;
+    return { x, score };
+  })
+    .filter((h) => h.score)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((h) => h.x);
+}
+
 /** header search box with a dropdown of results; returns its root element */
 export function searchBox(placeholder = t('searchPh')): HTMLElement {
   const root = document.createElement('div');
@@ -49,10 +65,17 @@ export function searchBox(placeholder = t('searchPh')): HTMLElement {
       return;
     }
     res.hidden = false;
-    if (!hits.length) {
+    const terms = searchTerms(input.value);
+    if (!hits.length && !terms.length) {
       res.innerHTML = `<div class="empty">${t('noHits')}</div>`;
       return;
     }
+    const termHtml = terms
+      .map((x) => {
+        const [a, b] = termPair(x);
+        return `<a class="hit" role="option" href="#/glossary?q=${encodeURIComponent(x.id)}"><span class="code"></span><span class="nm">${esc(a.text)} · ${esc(b.text)}</span><span class="md">${esc(t('glossary'))}</span></a>`;
+      })
+      .join('');
     res.innerHTML = hits
       .map(({ s, e }) => {
         const mm = s.reactions.modules.find((m) => m.id === e.module);
@@ -61,7 +84,7 @@ export function searchBox(placeholder = t('searchPh')): HTMLElement {
         const ok = isImplemented(s, e);
         return `<a class="hit" role="option" href="${reactionHref(s, e)}"><span class="code">${esc(e.code)}</span><span class="nm">${esc(reactionName(e))}</span><span class="md">${esc(mz)}</span>${ok ? '' : `<span class="badge">${t('pending')}</span>`}</a>`;
       })
-      .join('');
+      .join('') + termHtml;
   };
   const items = () => [...res.querySelectorAll<HTMLAnchorElement>('.hit')];
   const mark = () => items().forEach((a, i) => a.setAttribute('aria-selected', String(i === sel)));

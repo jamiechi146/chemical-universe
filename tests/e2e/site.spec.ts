@@ -102,7 +102,7 @@ test('about page and reserved section routes', async ({ page }) => {
   await expect(page.locator('#about-license')).toContainText('MIT');
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
-  for (const r of ['books', 'paths', 'practice', 'synthesis', 'data', 'compute', 'glossary']) {
+  for (const r of ['books', 'paths', 'practice', 'synthesis', 'data', 'compute']) {
     await page.goto(`./#/${r}`);
     await expect(page.locator('.notyet')).toContainText('建设中');
   }
@@ -309,5 +309,59 @@ test('example page: Markdown notes and KaTeX formulas rendered at build time', a
   await expect(body.locator('.embed-missing')).toHaveText('missing.png');
   await expect(page.locator('.dev-issues li')).toHaveCount(4);
   await page.screenshot({ path: join(SHOTS, 'dev-markdown.png'), fullPage: true });
+  w.check();
+});
+
+test('glossary: page, search, language pairs and term cards', async ({ browser }) => {
+  for (const [locale, l, main, sub] of [
+    ['zh-CN', 'zh', '亲核试剂', 'nucleophile'],
+    ['en-US', 'en', 'nucleophile', '亲核试剂'],
+    ['ja-JP', 'ja', '求核剤', 'nucleophile'],
+    ['fi-FI', 'fi', 'nukleofiili', 'nucleophile'],
+  ] as const) {
+    const ctx = await browser.newContext({ locale, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const w = watchErrors(page);
+    await page.goto('./#/glossary?q=nucleophile');
+    await expect(page.locator('html')).toHaveAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+    const term = page.locator('#term-nucleophile');
+    await expect(term).toHaveClass(/hit/);
+    await expect(term.locator('.tmain')).toContainText(main);
+    await expect(term.locator('.tsub')).toContainText(sub);
+    // Japanese and Finnish renderings are marked "to be verified"
+    if (l === 'ja' || l === 'fi') await expect(term.locator('.tmain .tbd')).toBeVisible();
+    // search across languages
+    await page.locator('#gq').fill('leaving');
+    await expect(page.locator('.gterm:not([hidden])')).toHaveCount(1);
+    await page.locator('#gq').fill('');
+    if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary.png') });
+    // term card on a reaction page: first occurrence only, current language + English
+    await openReaction(page, 'substitution', 'sn2');
+    const marks = page.locator('#steps span.term[data-term="nucleophile"]');
+    await expect(marks).toHaveCount(1);
+    // pause, then open the step that contains the marked term
+    await page.locator('#bPlay').click();
+    await page.locator('#steps li', { has: page.locator('span.term[data-term="nucleophile"]') }).locator('button.step').click();
+    await expect(marks).toBeVisible();
+    await marks.focus();
+    const card = page.locator('#termcard');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.tmain')).toContainText(main);
+    await expect(card.locator('.tsub')).toContainText(sub);
+    if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary-card.png') });
+    w.check();
+    await ctx.close();
+  }
+});
+
+test('site search also finds glossary terms', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./#/organic');
+  const box = page.locator('.topbar .gsearch input');
+  await box.fill('hyperconjugation');
+  const hit = page.locator('.gsearch .hit[href^="#/glossary"]').first();
+  await expect(hit).toContainText('超共轭');
+  await hit.click();
+  await expect(page.locator('#term-hyperconjugation')).toHaveClass(/hit/);
   w.check();
 });

@@ -4,6 +4,8 @@ import { RESERVED, partOfModule, subjectById } from './registry.ts';
 import { homePage } from './pages/home.ts';
 import { libraryPage } from './pages/library.ts';
 import { aboutPage, buildingPage, errataPage } from './pages/about.ts';
+import { glossaryPage } from './pages/glossary.ts';
+import { wireTermCards } from './glossary.ts';
 import { overviewPage } from './pages/overview.ts';
 import { esc } from './dom.ts';
 import { LANG_EVENT, t } from './i18n/index.ts';
@@ -26,6 +28,7 @@ export function parseHash(h: string): { parts: string[]; query: URLSearchParams 
 }
 
 export function startRouter(root: HTMLElement) {
+  wireTermCards();
   let page: Page | null = null;
   let nav = 0;
   const render = (force = false) => {
@@ -38,7 +41,7 @@ export function startRouter(root: HTMLElement) {
     if (parts.length === 0) kind = 'home';
     else if (reserved) {
       // built sections are single pages for now; every other section word shows the placeholder
-      if (['library', 'about', 'errata'].includes(parts[0])) kind = parts.length === 1 ? parts[0] : 'missing';
+      if (['library', 'about', 'errata', 'glossary'].includes(parts[0])) kind = parts.length === 1 ? parts[0] : 'missing';
       else if (parts[0] === 'dev') kind = parts.length === 2 ? 'dev:' + parts[1] : 'missing';
       else kind = 'building';
     }
@@ -63,6 +66,7 @@ export function startRouter(root: HTMLElement) {
     else if (kind === 'library') page = libraryPage(root);
     else if (kind === 'about') page = aboutPage(root);
     else if (kind === 'errata') page = errataPage(root);
+    else if (kind === 'glossary') page = glossaryPage(root, query);
     else if (kind === 'building') page = buildingPage(root);
     else if (kind.startsWith('dev:')) {
       // example pages load their own chunk (KaTeX styles, renderers, ...)

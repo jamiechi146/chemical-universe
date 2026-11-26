@@ -1,0 +1,72 @@
+// Glossary: organic chemistry (content, CC BY 4.0). Fields follow docs/spec/glossary.md.
+// Japanese and Finnish renderings were proposed by AI and have not yet been checked against a terminology
+// standard, so every one is marked "to be verified" (verified: false) with that stated as its source.
+import type { Term } from './types.ts';
+
+const AI = 'AI 拟定，未与术语标准核对';
+
+const t = (
+  id: string,
+  zh: string,
+  en: string,
+  ja: string,
+  fi: string,
+  def: string,
+  related: string[] = [],
+  synonyms: string[] = [],
+): Term => ({
+  id,
+  subject: 'organic',
+  zh,
+  en,
+  ja: { text: ja, source: AI, verified: false },
+  fi: { text: fi, source: AI, verified: false },
+  def,
+  synonyms,
+  related,
+});
+
+export const TERMS: Term[] = [
+  t('nucleophile', '亲核试剂', 'nucleophile', '求核剤', 'nukleofiili', '提供电子对、与缺电子中心成键的物种。', ['organic/substitution/sn2']),
+  t('electrophile', '亲电试剂', 'electrophile', '求電子剤', 'elektrofiili', '接受电子对、与富电子中心成键的物种。', ['organic/substitution/nitration']),
+  t('leaving-group', '离去基团', 'leaving group', '脱離基', 'lähtevä ryhmä', '反应中带着原成键电子对离开底物的原子或基团。', ['organic/substitution/sn2'], ['nucleofuge']),
+  t('carbocation', '碳正离子', 'carbocation', 'カルボカチオン', 'karbokationi', '带正电荷、中心碳只有六个价电子的物种，空 p 轨道可被亲核试剂进攻。', ['organic/substitution/sn1']),
+  t('carbanion', '碳负离子', 'carbanion', 'カルバニオン', 'karbanioni', '中心碳带负电荷并有一对孤对电子的物种。', ['organic/substitution/se1']),
+  t('radical', '自由基', 'radical', 'ラジカル', 'radikaali', '含有未成对电子的物种。', ['organic/substitution/radical-halogenation'], ['free radical']),
+  t('transition-state', '过渡态', 'transition state', '遷移状態', 'siirtymätila', '反应坐标上能量最高点对应的结构，寿命极短，不能分离。', ['organic/substitution/sn2']),
+  t('intermediate', '中间体', 'reaction intermediate', '中間体', 'välituote', '反应路径上处于能量极小点、寿命有限的物种。', ['organic/substitution/sn1']),
+  t('rate-determining-step', '决速步', 'rate-determining step', '律速段階', 'nopeuden määräävä vaihe', '多步反应中决定总速率的那一步。', ['organic/substitution/sn1'], ['rate-limiting step', 'RDS']),
+  t('activation-energy', '活化能', 'activation energy', '活性化エネルギー', 'aktivoitumisenergia', '反应物越过过渡态所需的能量。', []),
+  t('homo', '最高占据分子轨道', 'highest occupied molecular orbital', '最高被占軌道', 'korkein miehitetty molekyyliorbitaali', '能量最高的、被电子占据的分子轨道，常作为电子给体轨道。', ['organic/substitution/sn2'], ['HOMO']),
+  t('lumo', '最低未占分子轨道', 'lowest unoccupied molecular orbital', '最低空軌道', 'alin miehittämätön molekyyliorbitaali', '能量最低的空分子轨道，常作为电子受体轨道。', ['organic/substitution/sn2'], ['LUMO']),
+  t('somo', '单占分子轨道', 'singly occupied molecular orbital', '半占有軌道', 'yksinkertaisesti miehitetty molekyyliorbitaali', '只有一个电子的分子轨道，自由基的反应常由它决定。', ['organic/substitution/radical-halogenation'], ['SOMO']),
+  t('nodal-plane', '节面', 'nodal plane', '節面', 'solmutaso', '波函数为零的平面，两侧轨道相位相反。', []),
+  t('hyperconjugation', '超共轭', 'hyperconjugation', '超共役', 'hyperkonjugaatio', '相邻 σ 键与空或半满 p 轨道（或 π 体系）之间的离域作用。', ['organic/substitution/sn1']),
+  t('resonance', '共振', 'resonance', '共鳴', 'resonanssi', '用多个路易斯结构共同描述同一分子中电子离域的方法。', []),
+  t('conjugation', '共轭', 'conjugation', '共役', 'konjugaatio', '相邻 p 轨道连续重叠形成的离域 π 体系。', []),
+  t('aromaticity', '芳香性', 'aromaticity', '芳香族性', 'aromaattisuus', '平面环状共轭体系含 4n+2 个 π 电子时的特殊稳定性。', ['organic/substitution/nitration']),
+  t('stereospecific', '立体专一性', 'stereospecificity', '立体特異性', 'stereospesifisyys', '立体化学不同的反应物给出立体化学不同的产物。', ['organic/substitution/sn2']),
+  t('stereoselective', '立体选择性', 'stereoselectivity', '立体選択性', 'stereoselektiivisyys', '反应优先生成某一种立体异构体。', []),
+  t('regioselectivity', '区域选择性', 'regioselectivity', '位置選択性', 'regioselektiivisyys', '反应优先在多个可能位置中的某一个发生。', []),
+  t('chemoselectivity', '化学选择性', 'chemoselectivity', '化学選択性', 'kemoselektiivisyys', '反应优先作用于多个官能团中的某一个。', []),
+  t('inversion-of-configuration', '构型翻转', 'inversion of configuration', '立体反転', 'konfiguraation inversio', '反应中心的三个取代基翻到另一侧，得到构型相反的产物。', ['organic/substitution/sn2'], ['Walden inversion']),
+  t('racemization', '外消旋化', 'racemization', 'ラセミ化', 'raseemistuminen', '单一对映体转变为两种对映体等量混合物的过程。', ['organic/substitution/sn1']),
+  t('enantiomer', '对映异构体', 'enantiomer', '鏡像異性体', 'enantiomeeri', '互为镜像、不能重合的立体异构体。', [], ['エナンチオマー']),
+  t('diastereomer', '非对映异构体', 'diastereomer', 'ジアステレオマー', 'diastereomeeri', '不互为镜像的立体异构体。', []),
+  t('chirality', '手性', 'chirality', 'キラリティー', 'kiraalisuus', '分子与其镜像不能重合的性质。', []),
+  t('enol', '烯醇', 'enol', 'エノール', 'enoli', '羟基连在碳碳双键碳上的结构，是羰基化合物的互变异构体。', ['organic/substitution/alpha-halogenation']),
+  t('enolate', '烯醇负离子', 'enolate', 'エノラート', 'enolaatti', '羰基 α 位去质子得到的负离子，负电荷离域在 α 碳和氧上。', ['organic/substitution/alpha-halogenation']),
+  t('tautomerism', '互变异构', 'tautomerism', '互変異性', 'tautomeria', '分子内基团（通常是质子）迁移形成可快速互变的异构体。', []),
+  t('solvolysis', '溶剂解', 'solvolysis', '加溶媒分解', 'solvolyysi', '溶剂分子作为亲核试剂参与的取代反应。', ['organic/substitution/sn1']),
+  t('polar-aprotic-solvent', '极性非质子溶剂', 'polar aprotic solvent', '極性非プロトン性溶媒', 'poolinen aproottinen liuotin', '极性大但不能提供氢键给体质子的溶剂，如 DMSO、丙酮。', ['organic/substitution/sn2']),
+  t('polar-protic-solvent', '极性质子溶剂', 'polar protic solvent', '極性プロトン性溶媒', 'poolinen proottinen liuotin', '能以 O–H 或 N–H 提供氢键的极性溶剂，如水、醇。', ['organic/substitution/sn1']),
+  t('lewis-acid', '路易斯酸', 'Lewis acid', 'ルイス酸', 'Lewisin happo', '能接受电子对的物种。', ['organic/substitution/halogenation']),
+  t('catalyst', '催化剂', 'catalyst', '触媒', 'katalyytti', '加快反应而本身在反应后再生的物质。', []),
+  t('pericyclic-reaction', '周环反应', 'pericyclic reaction', 'ペリ環状反応', 'perisyklinen reaktio', '经环状过渡态、成键与断键协同进行的反应。', []),
+  t('cycloaddition', '环加成', 'cycloaddition', '付加環化', 'sykloadditio', '两个 π 体系协同成键生成环的反应。', [], ['環化付加']),
+  t('electrocyclic-reaction', '电环化反应', 'electrocyclic reaction', '電子環状反応', 'elektrosyklinen reaktio', '共轭多烯链端成环（或其逆反应）的周环反应。', []),
+  t('sigmatropic-rearrangement', 'σ 迁移重排', 'sigmatropic rearrangement', 'シグマトロピー転位', 'sigmatrooppinen toisiintuminen', '一个 σ 键沿 π 体系迁移到新位置的周环反应。', []),
+  t('oxidative-addition', '氧化加成', 'oxidative addition', '酸化的付加', 'oksidatiivinen additio', '金属插入 σ 键，氧化态和配位数各升高 2 的过程。', ['organic/organometallic/suzuki']),
+  t('reductive-elimination', '还原消除', 'reductive elimination', '還元的脱離', 'reduktiivinen eliminaatio', '两个配体在金属上偶联离去，金属氧化态降低 2 的过程。', ['organic/organometallic/suzuki']),
+  t('curved-arrow', '弯箭头', 'curved arrow', '巻矢印', 'kaarinuoli', '表示电子对（全箭头）或单个电子（鱼钩箭头）流向的符号。', [], ['fishhook arrow']),
+];

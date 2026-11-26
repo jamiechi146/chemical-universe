@@ -7,6 +7,7 @@ import { ProfileView } from '../engine/profile.ts';
 import { CycleView } from '../engine/cycle.ts';
 import { entryById, isImplemented, reactionHref, reviewOf, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
+import { markTerms } from '../glossary.ts';
 import { $, esc, reduceMotion, richText, toast } from '../dom.ts';
 import { topbar } from './chrome.ts';
 import { lang, moduleName, reactionName, t } from '../i18n/index.ts';
@@ -220,6 +221,8 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
         `<li><button class="step" data-i="${i}"><span class="sn">${i + 1}</span><span>${esc(k.src.title)}${k.src.ts && !k.src.title.includes('‡') ? ' ‡' : ''}</span></button><div class="sd" hidden><p>${richText(k.src.text)}</p>${k.src.orb ? `<p class="orbt"><b>${t('orbHead')}</b>${richText(k.src.orb)}</p>` : ''}${k.src.photo ? `<p class="orbt" style="border-left-color:#7a4cc2"><b>${t('photoHead')}</b>${richText(k.src.photo)}</p>` : ''}</div></li>`,
     ).join('');
     q('#stepcount').textContent = t('nKeyframes', { n: C.K.length });
+    // glossary: first occurrence of each term in the step texts and notes
+    markTerms([q('#steps'), q('#caveats')]);
     ui.lastNear = -1;
     if (viewer) {
       try {

@@ -201,6 +201,15 @@ const zh = {
   devPage: "开发用示例页",
   devMarkdown: "Markdown 与公式渲染",
   devIssues: "渲染时发现的问题",
+  glossary: "术语表",
+  glossaryLead: "全站统一的化学术语，显示当前界面语言与英文。说明文字中出现的术语可以悬停或点击查看释义。",
+  glossarySearch: "搜索术语：中文 / English / 日本語 / Suomi",
+  glossaryEmpty: "没有匹配的术语。",
+  glossaryCount: "{n} 个术语",
+  allSubjects: "全部学科",
+  termRelated: "相关条目",
+  termSynonyms: "同义词与缩写",
+  termSources: "日文与芬兰语写法的来源",
 };
 type Dict = typeof zh;
 
@@ -359,6 +368,15 @@ const en: Dict = {
   devPage: "Example page (development)",
   devMarkdown: "Markdown and formula rendering",
   devIssues: "Issues found while rendering",
+  glossary: "Glossary",
+  glossaryLead: "Chemistry terms used across the site, shown in English and Chinese. Terms in explanatory text can be hovered or clicked for a definition.",
+  glossarySearch: "Search terms: 中文 / English / 日本語 / Suomi",
+  glossaryEmpty: "No matching terms.",
+  glossaryCount: "{n} terms",
+  allSubjects: "All subjects",
+  termRelated: "Related items",
+  termSynonyms: "Synonyms and abbreviations",
+  termSources: "Sources of the Japanese and Finnish renderings",
 };
 
 const ja: Dict = {
@@ -516,6 +534,15 @@ const ja: Dict = {
   devPage: "開発用のサンプルページ",
   devMarkdown: "Markdown と数式のレンダリング",
   devIssues: "レンダリング時に見つかった問題",
+  glossary: "用語集",
+  glossaryLead: "サイト全体で使う化学用語を、表示言語と英語で示します。説明文中の用語は、ポイントまたはクリックで定義を表示できます。",
+  glossarySearch: "用語を検索：中文 / English / 日本語 / Suomi",
+  glossaryEmpty: "該当する用語はありません。",
+  glossaryCount: "{n} 語",
+  allSubjects: "すべての学科",
+  termRelated: "関連項目",
+  termSynonyms: "同義語と略語",
+  termSources: "日本語とフィンランド語の表記の出典",
 };
 
 const fi: Dict = {
@@ -673,6 +700,15 @@ const fi: Dict = {
   devPage: "Esimerkkisivu (kehitys)",
   devMarkdown: "Markdownin ja kaavojen hahmonnus",
   devIssues: "Hahmonnuksessa havaitut ongelmat",
+  glossary: "Sanasto",
+  glossaryLead: "Sivustolla käytetyt kemian termit nykyisellä käyttöliittymän kielellä ja englanniksi. Selitysteksteissä olevien termien määritelmän näkee osoittamalla tai napsauttamalla.",
+  glossarySearch: "Hae termejä: 中文 / English / 日本語 / Suomi",
+  glossaryEmpty: "Ei vastaavia termejä.",
+  glossaryCount: "{n} termiä",
+  allSubjects: "Kaikki oppiaineet",
+  termRelated: "Liittyvät kohteet",
+  termSynonyms: "Synonyymit ja lyhenteet",
+  termSources: "Japanin- ja suomenkielisten muotojen lähteet",
 };
 
 const DICTS: Record<Lang, Dict> = { zh, en, ja, fi };

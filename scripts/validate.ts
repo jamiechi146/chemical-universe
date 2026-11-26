@@ -22,6 +22,7 @@ const catalog = parsed.entries.map((e) => ({ id: e.id, module: e.module }));
 // 2. every reaction data file
 const dataDir = join(root, 'src/data/organic');
 let count = 0;
+let glossaryCount = 0;
 const loaded: Record<string, Reaction> = {};
 for (const mod of readdirSync(dataDir)) {
   const dir = join(dataDir, mod);
@@ -53,7 +54,7 @@ if (subjectIds.length !== 8) issues.push(`registry: 应注册 8 个学科，实�
 if (reserved.length === 0) issues.push('registry: 找不到保留路由词 RESERVED');
 for (const id of subjectIds) if (reserved.includes(id)) issues.push(`registry: 学科 ID ${id} 是保留路由词`);
 for (const d of readdirSync(join(root, 'src/data'))) {
-  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
+  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
 }
 
 // 2c. interface dictionary: every key has text in all four languages (the type already forces the keys;
@@ -97,6 +98,57 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     if (cells.length !== 4 || cells.some((c) => !c)) issues.push(`errata: 行不完整：${r.trim()}`);
     else if (!/^\d{4}-\d{2}-\d{2}$/.test(cells[0])) issues.push(`errata: 日期格式应为 YYYY-MM-DD：${cells[0]}`);
   }
+}
+
+// 2f. glossary (src/data/glossary/<subject>.ts, docs/spec/glossary.md)
+{
+  const dir = join(root, 'src/data/glossary');
+  const terms: import('../src/data/glossary/types.ts').Term[] = [];
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts') && x !== 'types.ts')) {
+    const m = await import(pathToFileURL(join(dir, f)).href);
+    if (!Array.isArray(m.TERMS)) issues.push(`glossary/${f}: 没有导出 TERMS`);
+    else terms.push(...m.TERMS);
+  }
+  const ids = new Set<string>();
+  const forms: Record<string, Map<string, string>> = { zh: new Map(), en: new Map(), ja: new Map(), fi: new Map() };
+  const synOwner = new Map<string, string>();
+  for (const x of terms) {
+    const w = `glossary: ${x.id}`;
+    if (ids.has(x.id)) issues.push(`${w} ID 重复`);
+    ids.add(x.id);
+    if (!subjectIds.includes(x.subject)) issues.push(`${w} 学科 ${x.subject} 未注册`);
+    if (!x.zh?.trim() || !x.en?.trim()) issues.push(`${w} 缺少中文或英文`);
+    if (!x.def?.trim()) issues.push(`${w} 缺少一句话定义`);
+    for (const l of ['ja', 'fi'] as const) {
+      if (!x[l]?.text?.trim()) issues.push(`${w} 缺少${l === 'ja' ? '日文' : '芬兰语'}写法（没有依据时也要填最可能的写法并标待核实）`);
+      if (!x[l]?.source?.trim()) issues.push(`${w} ${l} 写法没有写明来源`);
+    }
+    for (const [l, text] of [['zh', x.zh], ['en', x.en], ['ja', x.ja?.text], ['fi', x.fi?.text]] as const) {
+      const k = (text ?? '').toLowerCase();
+      if (!k) continue;
+      const prev = forms[l].get(k);
+      if (prev && prev !== x.id) issues.push(`glossary: ${l} 写法“${text}”同时属于 ${prev} 和 ${x.id}`);
+      forms[l].set(k, x.id);
+    }
+    for (const syn of x.synonyms ?? []) {
+      const k = syn.toLowerCase();
+      const prev = synOwner.get(k);
+      if (prev && prev !== x.id) issues.push(`glossary: 同义词“${syn}”同时指向 ${prev} 和 ${x.id}`);
+      synOwner.set(k, x.id);
+    }
+    for (const r of x.related ?? []) {
+      const [subj, mod, item] = r.split('/');
+      if (!subjectIds.includes(subj) || !(subj === 'organic' && loaded[`${mod}/${item}`])) issues.push(`${w} 相关条目 ${r} 不存在`);
+    }
+  }
+  // a synonym must not equal another term's own form
+  for (const [k, owner] of synOwner) {
+    for (const l of Object.keys(forms)) {
+      const other = forms[l].get(k);
+      if (other && other !== owner) issues.push(`glossary: 同义词“${k}”与 ${other} 的${l}写法相同`);
+    }
+  }
+  glossaryCount = terms.length;
 }
 
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
@@ -152,3 +204,4 @@ if (issues.length) {
 }
 console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实现 ${count} 个，全部通过。`);
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
+console.log(`术语表：${glossaryCount} 个术语`);

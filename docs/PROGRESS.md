@@ -16,6 +16,7 @@
 
 - 阶段 3 进行中（方案见 `docs/proposals/stage-3.md`，已批准）：
   - 3a 已完成：Markdown（markdown-it 15.0.3）与公式（KaTeX 0.19.1）在构建时渲染，`import x from '….md?note'`（`scripts/notes/`）；支持标题、加粗、列表、表格、callout、行内与独立公式（含 `	ag{}`）、代码块、`[[wikilink]]`、`![[图片]]`；无法渲染的插件语法按代码块显示并列入汇报；公式渲染失败即构建失败。只打包 woff2 字体。示例页 `#/dev/markdown`（不进导航）。
+  - 3b 已完成：术语表 `#/glossary`（搜索、按学科筛选、按当前界面语言排序；显示当前语言 + 英文，英文界面显示英文 + 中文）；术语数据 `src/data/glossary/<subject>.ts`，首批有机 42 个；机理页分步说明与注意事项中每个术语的第一次出现可悬停、聚焦或点击查看卡片。日文、芬兰语写法均为 AI 拟定、标“待核实”（见 `docs/UNCERTAIN.md`）。
 
 ## 下一步
 
