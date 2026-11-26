@@ -20,10 +20,11 @@
   - 3c 已完成：知识页框架——数据类型 `Knowledge`（`src/knowledge/types.ts`，与 `Reaction` 并列，已完成的 149 个文件不受影响）、可视化类型注册表（按需加载）、知识页布局（左栏列表、中间可视化、右栏结论 / 公式 / 约定 / 分步说明 / 链接 / 先修 / 出处、底部参数与 PNG 导出；两栏可折叠、可调宽，与机理页共用 `src/pages/panels.ts`）。第一种可视化类型“原子轨道”：类氢实轨道（n ≤ 5，Z ≤ 6），Web Worker 中按公式采样并用 marching cubes 求 ±ψ 等值面，径向节面球面、θ 锥面 / xy 平面、φ 平面，R(r) 与 r²R²(r) 曲线；z 轴朝上。validate 检查径向节面数 n−l−1、角向节面数 l、归一化和有限值。示例页 `#/dev/knowledge`（出处待补）。正式知识条目要等知识目录审批。
   - 3d 已完成：OpenChemLib 9.26.0（BSD-3-Clause，`src/chem/structure.ts`，只在需要的页面按需加载）：SMILES 解析、2D 结构式（SVG）、分子式、规范 SMILES、立体中心 CIP 标记、按 ID code 判断两个结构是否相同（含立体化学）、结构编辑器（CanvasEditor）。示例页 `#/dev/structure`。单文件版因此增大到约 5.9 MB。
   - 3f 已完成：离线安装（PWA，不加依赖，`scripts/pwa/vite-plugin.ts` + `src/pwa.ts`）：构建时生成 manifest、图标（SVG 与 192 / 512 PNG）和 `sw.js`；预缓存首页外壳，按需加载的内容第一次打开后缓存，断网时导航回落到缓存的首页；新版本等用户点击“有新版本，点此刷新”后才接管。开发服务器和单文件版不注册 service worker。e2e：断网后已访问的页面仍能打开。
+  - 3e 已完成（只出报告）：`docs/proposals/compute-feasibility.md`。原型（不进网站）在本机实测：RHF/STO-3G H₂ −1.116714 Eₕ（与参考值一致）、H₂O 0.11 s、C₂H₄ 0.88 s、苯 24 s（未优化）；Hückel N=100 0.04 s；OpenChemLib MMFF94s 37 原子 1.35 s。推荐先做浏览器内计算（Hückel / EHT / STO-3G，上限约 40 个基函数；MMFF94s），再做本机服务（PySCF + xtb），等你确认。
 
 ## 下一步
 
-- 路线图阶段 3“共享基础设施”（3a Markdown 与公式渲染、3b 术语表、3c 知识页框架、3d 结构绘制、3e 计算工具调研、3f PWA）。其中新增依赖需先提方案、等确认。
+- 阶段 3 已全部完成。待你确认：计算工具调研报告（`docs/proposals/compute-feasibility.md`）中的方案；下一阶段（阶段 4 有机纵线，或书库 / 练习库等并行部分）由你指定。
 - 待确认：推送到 GitHub、仓库公开、首次部署。
 
 ## 站点框架
