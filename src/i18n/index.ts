@@ -198,6 +198,9 @@ const zh = {
   issuesLink: "报告错误（Issues）",
   contributingLink: "贡献指南",
   noMatchFilter: "没有符合筛选条件的条目。",
+  devPage: "开发用示例页",
+  devMarkdown: "Markdown 与公式渲染",
+  devIssues: "渲染时发现的问题",
 };
 type Dict = typeof zh;
 
@@ -353,6 +356,9 @@ const en: Dict = {
   issuesLink: "Report an error (Issues)",
   contributingLink: "Contribution guide",
   noMatchFilter: "No items match the filter.",
+  devPage: "Example page (development)",
+  devMarkdown: "Markdown and formula rendering",
+  devIssues: "Issues found while rendering",
 };
 
 const ja: Dict = {
@@ -507,6 +513,9 @@ const ja: Dict = {
   issuesLink: "誤りの報告（Issues）",
   contributingLink: "貢献ガイド",
   noMatchFilter: "フィルター条件に合う項目はありません。",
+  devPage: "開発用のサンプルページ",
+  devMarkdown: "Markdown と数式のレンダリング",
+  devIssues: "レンダリング時に見つかった問題",
 };
 
 const fi: Dict = {
@@ -661,6 +670,9 @@ const fi: Dict = {
   issuesLink: "Ilmoita virheestä (Issues)",
   contributingLink: "Osallistumisohjeet",
   noMatchFilter: "Mikään kohde ei vastaa suodatinta.",
+  devPage: "Esimerkkisivu (kehitys)",
+  devMarkdown: "Markdownin ja kaavojen hahmonnus",
+  devIssues: "Hahmonnuksessa havaitut ongelmat",
 };
 
 const DICTS: Record<Lang, Dict> = { zh, en, ja, fi };

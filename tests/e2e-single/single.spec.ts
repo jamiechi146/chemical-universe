@@ -14,6 +14,9 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   const w = watchErrors(page);
   await open(page, '#/');
   await expect(page.locator('body')).toContainText('CHEMICAL UNIVERSE');
+  await open(page, '#/dev/markdown');
+  await expect(page.locator('.note-body .katex')).toHaveCount(6);
+  expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('KaTeX') && f.status === 'loaded'); })).toBe(true);
   await open(page, '#/library');
   await expect(page.locator('.modiag .mo')).toHaveCount(8);
   await open(page, '#/organic');

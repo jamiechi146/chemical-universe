@@ -28,7 +28,7 @@ export interface Subject {
 }
 
 /** route words used by site sections; no subject may use them as its id */
-export const RESERVED = ['library', 'books', 'book', 'paths', 'practice', 'synthesis', 'data', 'compute', 'glossary', 'about', 'errata'];
+export const RESERVED = ['library', 'books', 'book', 'paths', 'practice', 'synthesis', 'data', 'compute', 'glossary', 'about', 'errata', 'dev'];
 
 /** the eight subjects in building order (the order says nothing about importance) */
 const META: { id: string; zh: string; en: string }[] = [

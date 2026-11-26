@@ -286,3 +286,28 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   await expect(page.locator('.wrap')).toContainText('暂无勘误');
   w.check();
 });
+
+test('example page: Markdown notes and KaTeX formulas rendered at build time', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./#/dev/markdown');
+  const body = page.locator('.note-body');
+  await expect(body.locator('h1')).toContainText('示例笔记');
+  await expect(body.locator('table tbody tr')).toHaveCount(2);
+  // formulas: four inline (two of them in the callout), two display formulas with their \tag numbers
+  await expect(body.locator('.katex')).toHaveCount(6);
+  await expect(body.locator('.math-block .katex-display')).toHaveCount(2);
+  await expect(body.locator('.math-block').first()).toContainText('(1)');
+  await expect(body.locator('.math-block').nth(1)).toContainText('(2.3)');
+  // KaTeX fonts are local and actually load
+  expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('KaTeX') && f.status === 'loaded'); })).toBe(true);
+  // callouts, embedded image, unresolved link / image shown as text, plugin syntax as a code block
+  await expect(body.locator('.callout')).toHaveCount(2);
+  await expect(body.locator('.callout-note .callout-title')).toHaveText('节面');
+  await expect(body.locator('img[alt="mo-diagram.svg"]')).toBeVisible();
+  expect(await body.locator('img[alt="mo-diagram.svg"]').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(body.locator('.wikilink-missing')).toHaveCount(2);
+  await expect(body.locator('.embed-missing')).toHaveText('missing.png');
+  await expect(page.locator('.dev-issues li')).toHaveCount(4);
+  await page.screenshot({ path: join(SHOTS, 'dev-markdown.png'), fullPage: true });
+  w.check();
+});
