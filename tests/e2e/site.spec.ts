@@ -410,3 +410,27 @@ test('example knowledge page: atomic orbitals, every parameter to both ends, PNG
   expect(dl.suggestedFilename()).toBe('hydrogen-like-orbitals.png');
   w.check();
 });
+
+test('example page: SMILES, 2D structure, stereocentres, editor and structure comparison', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./#/dev/structure');
+  await expect(page.locator('#sform')).toHaveText('C4H10O');
+  await expect(page.locator('#sview svg')).toBeVisible();
+  // (S)-butan-2-ol: one stereocentre, S
+  await expect(page.locator('#sst')).toContainText('S');
+  await page.locator('#smi').fill('C[C@@H](O)CC');
+  await expect(page.locator('#sst')).toContainText('R');
+  await page.locator('#smi').fill('not a smiles((');
+  await expect(page.locator('#serr')).toBeVisible();
+  // identity: constitution and stereochemistry
+  await expect(page.locator('#cmpR')).toContainText('是同一个化合物');
+  await page.locator('#cmpA').fill('C[C@H](O)CC');
+  await page.locator('#cmpB').fill('C[C@@H](O)CC');
+  await expect(page.locator('#cmpR')).toContainText('不是同一个化合物');
+  await page.locator('#cmpB').fill('CC[C@@H](C)O');
+  await expect(page.locator('#cmpR')).toContainText('是同一个化合物');
+  // the editor draws on canvases inside its own shadow root (Playwright locators pierce open shadow roots)
+  await expect(page.locator('#sedit canvas').first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, 'dev-structure.png') });
+  w.check();
+});

@@ -242,6 +242,17 @@ const zh = {
   knSourcePending: "出处待补",
   knParams: "参数",
   devKnowledge: "知识页框架（原子轨道）",
+  devStructure: "化学结构（SMILES、2D 结构、编辑器）",
+  strDepiction: "由 SMILES 生成的二维结构式",
+  strFormula: "分子式",
+  strCanonical: "规范 SMILES",
+  strStereo: "立体中心（CIP）",
+  strEditor: "结构编辑器",
+  strEditorNote: "在编辑器中修改结构，上方的 SMILES 和结构式会同步更新。",
+  strCompare: "结构比较（含立体化学）",
+  strSame: "是同一个化合物（立体化学也相同）。",
+  strDifferent: "不是同一个化合物，或立体化学不同。",
+  strInvalid: "无法解析这个 SMILES。",
 };
 type Dict = typeof zh;
 
@@ -441,6 +452,17 @@ const en: Dict = {
   knSourcePending: "Source to be added",
   knParams: "Parameters",
   devKnowledge: "Knowledge-page framework (atomic orbitals)",
+  devStructure: "Chemical structures (SMILES, 2D depiction, editor)",
+  strDepiction: "2D structure generated from the SMILES",
+  strFormula: "Molecular formula",
+  strCanonical: "Canonical SMILES",
+  strStereo: "Stereocentres (CIP)",
+  strEditor: "Structure editor",
+  strEditorNote: "Edit the structure in the editor; the SMILES and the drawing above follow.",
+  strCompare: "Structure comparison (stereochemistry included)",
+  strSame: "The same compound (and the same stereoisomer).",
+  strDifferent: "Not the same compound, or a different stereoisomer.",
+  strInvalid: "This SMILES cannot be parsed.",
 };
 
 const ja: Dict = {
@@ -639,6 +661,17 @@ const ja: Dict = {
   knSourcePending: "出典は追加予定",
   knParams: "パラメーター",
   devKnowledge: "知識ページの枠組み（原子軌道）",
+  devStructure: "化学構造（SMILES、2D 構造式、エディター）",
+  strDepiction: "SMILES から生成した 2D 構造式",
+  strFormula: "分子式",
+  strCanonical: "正規化 SMILES",
+  strStereo: "不斉中心（CIP）",
+  strEditor: "構造エディター",
+  strEditorNote: "エディターで構造を編集すると、上の SMILES と構造式も更新されます。",
+  strCompare: "構造の比較（立体化学を含む）",
+  strSame: "同じ化合物です（立体化学も同じ）。",
+  strDifferent: "同じ化合物ではないか、立体化学が異なります。",
+  strInvalid: "この SMILES は解析できません。",
 };
 
 const fi: Dict = {
@@ -837,6 +870,17 @@ const fi: Dict = {
   knSourcePending: "Lähde lisätään myöhemmin",
   knParams: "Parametrit",
   devKnowledge: "Tietosivujen kehys (atomiorbitaalit)",
+  devStructure: "Kemialliset rakenteet (SMILES, 2D-rakennekaava, editori)",
+  strDepiction: "SMILES-merkkijonosta muodostettu 2D-rakennekaava",
+  strFormula: "Molekyylikaava",
+  strCanonical: "Kanoninen SMILES",
+  strStereo: "Stereokeskukset (CIP)",
+  strEditor: "Rakenne-editori",
+  strEditorNote: "Muokkaa rakennetta editorissa; yllä oleva SMILES ja rakennekaava päivittyvät.",
+  strCompare: "Rakenteiden vertailu (stereokemia mukaan lukien)",
+  strSame: "Sama yhdiste (ja sama stereoisomeeri).",
+  strDifferent: "Ei sama yhdiste, tai eri stereoisomeeri.",
+  strInvalid: "Tätä SMILES-merkkijonoa ei voi jäsentää.",
 };
 
 const DICTS: Record<Lang, Dict> = { zh, en, ja, fi };

@@ -20,6 +20,8 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/dev/knowledge');
   await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
   expect(await page.evaluate(() => ((window as unknown as { __KN__: { viz: () => { plusTris: number } } }).__KN__.viz().plusTris))).toBeGreaterThan(0);
+  await open(page, '#/dev/structure');
+  await expect(page.locator('#sform')).toHaveText('C4H10O');
   await open(page, '#/library');
   await expect(page.locator('.modiag .mo')).toHaveCount(8);
   await open(page, '#/organic');
