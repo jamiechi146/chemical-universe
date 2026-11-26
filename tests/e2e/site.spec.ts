@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { join } from 'node:path';
 import { SHOTS, implemented, openReaction, watchErrors } from './util.ts';
 import { CATALOG } from '../../src/data/organic/catalog.generated.ts';
+import { CATALOG as KCATALOG, MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
 
 const LEVELS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8'];
 
@@ -44,7 +45,7 @@ test('chemistry library: N2 MO diagram, 8 subject levels with the same style, al
   // the level floats gently, so it is never "stable" for Playwright's actionability check
   await page.locator('.modiag .mo[data-s="L4"]').click({ force: true });
   await expect(page).toHaveURL(/#\/organic$/);
-  await expect(page.locator('.mod')).toHaveCount(10);
+  await expect(page.locator('#part-reactions .mod')).toHaveCount(10);
   w.check();
 });
 
@@ -86,9 +87,16 @@ test('all eight subjects are registered; empty parts show under construction', a
     await expect(page.locator('.part')).toHaveCount(2);
     await expect(page.locator('#part-reactions .parth')).toContainText('反应');
     await expect(page.locator('#part-knowledge .parth')).toContainText('知识');
-    await expect(page.locator('#part-knowledge .building')).toContainText('建设中');
-    if (id !== 'organic') await expect(page.locator('#part-reactions .building')).toContainText('建设中');
+    if (id !== 'organic') {
+      await expect(page.locator('#part-reactions .building')).toContainText('建设中');
+      await expect(page.locator('#part-knowledge .building')).toContainText('建设中');
+    }
   }
+  // organic knowledge: the approved catalogue is listed, every item still pending
+  await page.goto('./#/organic');
+  await expect(page.locator('#part-knowledge .mod')).toHaveCount(KMODULES.length);
+  await expect(page.locator('#part-knowledge li')).toHaveCount(KCATALOG.length);
+  await expect(page.locator('#part-knowledge li .badge')).toHaveCount(KCATALOG.length);
   await page.goto('./#/inorganic');
   await page.screenshot({ path: join(SHOTS, 'overview-empty.png') });
   w.check();
@@ -149,7 +157,7 @@ test('language: follows the browser on first visit, switches from the dropdown, 
 test('overview lists every module and links every reaction', async ({ page }) => {
   const w = watchErrors(page);
   await page.goto('./#/organic');
-  await expect(page.locator('.mod')).toHaveCount(10);
+  await expect(page.locator('#part-reactions .mod')).toHaveCount(10);
   await expect(page.locator('.mod[data-module="substitution"] h3')).toContainText('25 个反应');
   await expect(page.locator('.mod[data-module="pericyclic"] h3')).toContainText('14 个反应');
   // no completion labels or progress bars
@@ -251,11 +259,20 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   const w = watchErrors(page);
   // overview: every item has a review status and the list can be filtered by it
   await page.goto('./#/organic');
-  await expect(page.locator('li[data-review]')).toHaveCount(CATALOG.length);
+  await expect(page.locator('li[data-review]')).toHaveCount(CATALOG.length + KCATALOG.length);
   await page.locator('#rfilter').selectOption('questioned');
   await expect(page.locator('#rnone')).toBeVisible();
+  await expect(page.locator('#knone')).toBeVisible();
   await page.locator('#rfilter').selectOption('all');
-  await expect(page.locator('.mod:not([hidden])')).toHaveCount(10);
+  await expect(page.locator('.mod:not([hidden])')).toHaveCount(10 + KMODULES.length);
+  // level filter
+  const hs = CATALOG.filter((e) => e.level === 'high-school').length + KCATALOG.filter((e) => e.level === 'high-school').length;
+  await page.locator('#lfilter').selectOption('high-school');
+  await expect(page.locator('li[data-review]:not([hidden])')).toHaveCount(hs);
+  await page.locator('#lfilter').selectOption('doctoral');
+  await expect(page.locator('#rnone')).toBeVisible();
+  await page.locator('#lfilter').selectOption('all');
+  await expect(page.locator('li[data-review]:not([hidden])')).toHaveCount(CATALOG.length + KCATALOG.length);
   // item page: review badge, report link with the page location, about link; no AI notice in the footer
   await openReaction(page, 'substitution', 'sn2');
   await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');

@@ -15,4 +15,19 @@ export interface CatalogEntry {
   crossLinks: string[];
   disputed: 'no' | 'yes' | 'partial';
   disputeNote: string;
+  /** earliest level at which the item appears */
+  level?: Level;
+  /** knowledge items: visualization type */
+  viz?: string;
+  /** knowledge items: textbook chapters (as written in the catalogue) */
+  chapters?: string;
+  /** knowledge items: prerequisite codes, e.g. OG-K02 */
+  prerequisites?: string[];
+  /** knowledge items: cross-links as written in the catalogue, e.g. organic/S01 */
+  links?: string[];
 }
+
+export type Level = 'high-school' | 'undergraduate' | 'graduate' | 'doctoral';
+export const LEVELS: Level[] = ['high-school', 'undergraduate', 'graduate', 'doctoral'];
+/** catalogue column text (Chinese) -> level id */
+export const LEVEL_ZH: Record<string, Level> = { 高中: 'high-school', 大学: 'undergraduate', 研究生: 'graduate', 博士: 'doctoral' };

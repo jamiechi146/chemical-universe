@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { parseCatalog, renderGenerated } from './catalog-parse.ts';
+import { parseCatalog, parseKnowledgeCatalog, renderGenerated, renderKnowledgeGenerated } from './catalog-parse.ts';
 import { validateReaction } from '../src/engine/validate.ts';
 import type { Reaction } from '../src/engine/types.ts';
 import { CJK, MARKERS, sourceStrings, type RxDict, type TLang } from '../src/i18n/rx-paths.ts';
@@ -18,6 +18,23 @@ issues.push(...parsed.problems.map((p) => `catalog: ${p}`));
 const generated = readFileSync(join(root, 'src/data/organic/catalog.generated.ts'), 'utf8').replace(/\r\n/g, '\n');
 if (generated !== renderGenerated(parsed)) issues.push('catalog: src/data/organic/catalog.generated.ts 与 docs/catalog.md 不同步，请运行 node scripts/gen-catalog.ts');
 const catalog = parsed.entries.map((e) => ({ id: e.id, module: e.module }));
+
+// 1b. knowledge catalogue parses cleanly, its generated module is in sync, module ids do not collide with
+//     reaction modules, and every cross-link names an existing item
+const kParsed = parseKnowledgeCatalog(readFileSync(join(root, 'docs/catalog/organic-knowledge.md'), 'utf8'));
+issues.push(...kParsed.problems.map((p) => `knowledge catalog: ${p}`));
+const kGenerated = readFileSync(join(root, 'src/data/organic/knowledge-catalog.generated.ts'), 'utf8').replace(/\r\n/g, '\n');
+if (kGenerated !== renderKnowledgeGenerated(kParsed, 'docs/catalog/organic-knowledge.md')) issues.push('knowledge catalog: knowledge-catalog.generated.ts 与 docs/catalog/organic-knowledge.md 不同步，请运行 node scripts/gen-catalog.ts');
+for (const m of kParsed.modules) if (parsed.modules.some((r) => r.id === m.id)) issues.push(`knowledge catalog: 模块 ID ${m.id} 与反应模块重复`);
+const allCodes = new Set([...parsed.entries.map((e) => e.code), ...kParsed.entries.map((e) => e.code)]);
+for (const e of kParsed.entries) {
+  for (const l of e.links ?? []) {
+    const [subj, code] = l.split('/');
+    if (subj !== 'organic' || !allCodes.has(code)) issues.push(`knowledge catalog: ${e.code} 的交叉链接 ${l} 找不到目标`);
+  }
+}
+const LEVEL_IDS = ['high-school', 'undergraduate', 'graduate', 'doctoral'];
+for (const e of [...parsed.entries, ...kParsed.entries]) if (!e.level || !LEVEL_IDS.includes(e.level)) issues.push(`${e.code}：缺少学段`);
 
 // 2. every reaction data file
 const dataDir = join(root, 'src/data/organic');

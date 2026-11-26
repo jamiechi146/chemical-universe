@@ -255,6 +255,12 @@ const zh = {
   strInvalid: "无法解析这个 SMILES。",
   pwaUpdate: "有新版本，点此刷新",
   pwaLater: "稍后",
+  nItems: "{n} 个条目",
+  levelFilter: "学段",
+  levelHS: "高中",
+  levelUG: "大学",
+  levelGR: "研究生",
+  levelDR: "博士",
 };
 type Dict = typeof zh;
 
@@ -467,6 +473,12 @@ const en: Dict = {
   strInvalid: "This SMILES cannot be parsed.",
   pwaUpdate: "A new version is available — click to refresh",
   pwaLater: "Later",
+  nItems: "{n} items",
+  levelFilter: "Level",
+  levelHS: "High school",
+  levelUG: "Undergraduate",
+  levelGR: "Graduate",
+  levelDR: "Doctoral",
 };
 
 const ja: Dict = {
@@ -678,6 +690,12 @@ const ja: Dict = {
   strInvalid: "この SMILES は解析できません。",
   pwaUpdate: "新しいバージョンがあります。クリックして更新",
   pwaLater: "あとで",
+  nItems: "{n} 項目",
+  levelFilter: "学習段階",
+  levelHS: "高校",
+  levelUG: "大学",
+  levelGR: "大学院（修士）",
+  levelDR: "博士課程",
 };
 
 const fi: Dict = {
@@ -889,6 +907,12 @@ const fi: Dict = {
   strInvalid: "Tätä SMILES-merkkijonoa ei voi jäsentää.",
   pwaUpdate: "Uusi versio on saatavilla – päivitä napsauttamalla",
   pwaLater: "Myöhemmin",
+  nItems: "{n} kohdetta",
+  levelFilter: "Opintotaso",
+  levelHS: "Lukio",
+  levelUG: "Kandidaattitaso",
+  levelGR: "Maisteritaso",
+  levelDR: "Tohtoritaso",
 };
 
 const DICTS: Record<Lang, Dict> = { zh, en, ja, fi };

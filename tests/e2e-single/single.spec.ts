@@ -25,7 +25,7 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/library');
   await expect(page.locator('.modiag .mo')).toHaveCount(8);
   await open(page, '#/organic');
-  await expect(page.locator('.mod')).toHaveCount(10);
+  await expect(page.locator('#part-reactions .mod')).toHaveCount(10);
   await open(page, '#/organic/organometallic/suzuki');
   await page.waitForFunction(() => (window as unknown as { __CU__?: { ready: boolean } }).__CU__?.ready === true);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#bPng').click()]);

@@ -24,12 +24,12 @@
 
 ## 下一步
 
-- 阶段 4（有机纵线）进行中。已交草案、待审批：
-  - 有机知识目录 `docs/catalog/organic-knowledge.md`（对照 Clayden 第 2 版、Anslyn & Dougherty 第 1 版；7 个模块、27 个条目；12 种新可视化类型；编号方案 `OG-K01`；7 个待确认的收录问题）。
-  - 有机反应目录补“学段”列的分配方案 `docs/proposals/organic-levels.md`（高中 12、大学 91、研究生 46）。
+- 阶段 4（有机纵线）进行中。
+  - 2026-11-26 已批准并实施：有机知识目录 `docs/catalog/organic-knowledge.md`（7 个模块、27 个条目，生成 `src/data/organic/knowledge-catalog.generated.ts`，总览页列出，全部“待添加”）；有机反应目录“学段”列（高中 12、大学 91、研究生 46），总览页可按学段和审核状态筛选。知识目录待确认问题第 5、7 条留待以后决定。
+  - 已交、待审批：扩展方案 `docs/proposals/organic-knowledge-extension.md`（12 种新可视化类型、共用改动、试点 OG-K06 与 OG-K10）。
 - 阶段 4 其余部分的顺序（每一步做完停下等确认）：
   1. 知识目录审批 → 扩展方案（逐一说明 12 种可视化类型）→ 试点 1–2 个条目 → 分批实现。
-  2. 学段列审批后：改 `docs/catalog.md` 与目录生成脚本，总览页按学段筛选。
+  2. 学段列：已完成。
   3. 149 个反应补出处：出处放在单独的数据文件（不改已完成的 149 个文件），按教材章节逐条核对，拿不准的标“出处待补”。先交方案。
   4. 合成库有机分区（`docs/spec/synthesis.md`）：实现方案 → 内容清单 → 试点 → 分批。
   5. 数据表：与有机相关的分区及元素与周期表分区（`docs/spec/data-tables.md`）：实现方案 → 内容清单 → 试点 → 分批。
@@ -41,7 +41,7 @@
 ## 站点框架
 
 - 通用引擎：`src/engine/`（关键帧插值、分支路径、催化循环、光激发标记、影响因素切换；切换反应时释放 geometry / material / texture；查看页与 three.js 按需加载）。
-- 注册表 `src/registry.ts`：8 个学科，每个学科有反应和知识两部分；数据路径 `src/data/<subject>/<module>/<item>.ts`，反应目录模块 `src/data/<subject>/catalog.generated.ts`，知识目录模块 `src/data/<subject>/knowledge-catalog.generated.ts`（尚无）。
+- 注册表 `src/registry.ts`：8 个学科，每个学科有反应和知识两部分；数据路径 `src/data/<subject>/<module>/<item>.ts`，反应目录模块 `src/data/<subject>/catalog.generated.ts`，知识目录模块 `src/data/<subject>/knowledge-catalog.generated.ts`（目前只有有机）。
 - 多语言：中文 / English / 日本語 / Suomi，右上角下拉切换；首次访问跟随浏览器语言（其余用英语），选择保存在本机。界面词典 `src/i18n/index.ts`，名称 `src/i18n/names.ts`，反应说明的译文 `src/i18n/rx/<lang>/<module>.ts`（按路径对应原文，缺译文时显示中文）。`node scripts/i18n-extract.ts <module> <lang>` 列出未翻译的原文。
 - 机理页左右两栏可折叠，三栏宽度可拖动调整（双击分隔条复位），布局保存在本机。
 - 校验：`npm run validate`；e2e：`npm run test:e2e`（截图在 `tests/screenshots/`，不提交）；单文件版：`npm run build:single`、`npm run test:single`。
@@ -204,9 +204,10 @@
 | M13 | `organometallic/reformatsky` | Reformatsky 反应（锌烯醇盐，六元椅式过渡态） | 金属有机第 3 批 |
 | M14 | `organometallic/monsanto` | 甲醇羰基化（Monsanto，SN2 式氧化加成决速） | 金属有机第 3 批 |
 
-### 知识
+### 知识（0 / 27）
 
-- 目录尚未起草（路线图阶段 4）。
+- 目录 `docs/catalog/organic-knowledge.md` 已批准（2026-11-26）：7 个模块、27 个条目。
+- 下一步：扩展方案 `docs/proposals/organic-knowledge-extension.md` 待审批，之后试点 OG-K06、OG-K10。
 
 ## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

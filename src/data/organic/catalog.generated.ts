@@ -55,7 +55,8 @@ export const CATALOG: CatalogEntry[] = [
       "elimination"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "S02",
@@ -68,7 +69,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "partial",
-    "disputeNote": "离子对效应的程度"
+    "disputeNote": "离子对效应的程度",
+    "level": "undergraduate"
   },
   {
     "code": "S03",
@@ -78,7 +80,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "(R)-2-丁醇 + SOCl₂（无碱，构型保持）",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "离子对正面递送 vs 溶剂参与的两次翻转"
+    "disputeNote": "离子对正面递送 vs 溶剂参与的两次翻转",
+    "level": "graduate"
   },
   {
     "code": "S04",
@@ -90,7 +93,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "yes",
-    "disputeNote": "syn / anti 选择性随体系变化"
+    "disputeNote": "syn / anti 选择性随体系变化",
+    "level": "undergraduate"
   },
   {
     "code": "S05",
@@ -102,7 +106,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "partial",
-    "disputeNote": "动力学进攻位置"
+    "disputeNote": "动力学进攻位置",
+    "level": "undergraduate"
   },
   {
     "code": "S06",
@@ -114,7 +119,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "yes",
-    "disputeNote": "α-内酯是否为真正中间体"
+    "disputeNote": "α-内酯是否为真正中间体",
+    "level": "undergraduate"
   },
   {
     "code": "S07",
@@ -124,7 +130,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯 + HNO₃ / 浓 H₂SO₄（NO₂⁺）",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "π 络合物与单电子转移路径"
+    "disputeNote": "π 络合物与单电子转移路径",
+    "level": "high-school"
   },
   {
     "code": "S08",
@@ -134,7 +141,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯 + Br₂ / FeBr₃",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "S09",
@@ -144,7 +152,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯 + SO₃ / 发烟硫酸；稀酸加热脱磺化",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "亲电物种 SO₃ / HSO₃⁺"
+    "disputeNote": "亲电物种 SO₃ / HSO₃⁺",
+    "level": "high-school"
   },
   {
     "code": "S10",
@@ -156,7 +165,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "yes",
-    "disputeNote": "是否生成游离伯碳正离子"
+    "disputeNote": "是否生成游离伯碳正离子",
+    "level": "undergraduate"
   },
   {
     "code": "S11",
@@ -166,7 +176,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯 + CH₃COCl / AlCl₃（≥1 当量）",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "游离酰基正离子 vs 络合物"
+    "disputeNote": "游离酰基正离子 vs 络合物",
+    "level": "undergraduate"
   },
   {
     "code": "S12",
@@ -176,7 +187,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "PhSiMe₃ + 强酸（质子脱硅）",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "硅基离去的方式"
+    "disputeNote": "硅基离去的方式",
+    "level": "graduate"
   },
   {
     "code": "S13",
@@ -186,7 +198,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-氯-2,4-二硝基苯 + CH₃O⁻（Meisenheimer 络合物）",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "部分体系为协同 SNAr"
+    "disputeNote": "部分体系为协同 SNAr",
+    "level": "undergraduate"
   },
   {
     "code": "S14",
@@ -199,7 +212,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "partial",
-    "disputeNote": "E1cB 型 vs E2 型消除"
+    "disputeNote": "E1cB 型 vs E2 型消除",
+    "level": "undergraduate"
   },
   {
     "code": "S15",
@@ -211,7 +225,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "yes",
-    "disputeNote": "引发方式；解离型电子转移"
+    "disputeNote": "引发方式；解离型电子转移",
+    "level": "graduate"
   },
   {
     "code": "S16",
@@ -221,7 +236,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "PhN₂⁺ HSO₄⁻，稀 H₂SO₄ 加热 → 苯酚",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "游离芳基正离子 vs 溶剂预缔合"
+    "disputeNote": "游离芳基正离子 vs 溶剂预缔合",
+    "level": "graduate"
   },
   {
     "code": "S17",
@@ -234,7 +250,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "yes",
-    "disputeNote": "Cl 原子直接转移 vs Ar–Cu(III)"
+    "disputeNote": "Cl 原子直接转移 vs Ar–Cu(III)",
+    "level": "undergraduate"
   },
   {
     "code": "S18",
@@ -244,7 +261,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "硝基苯 + ClCH₂SO₂Ph / t-BuOK",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "消除步骤 E2 vs E1cB"
+    "disputeNote": "消除步骤 E2 vs E1cB",
+    "level": "graduate"
   },
   {
     "code": "S19",
@@ -256,7 +274,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "S20",
@@ -268,7 +287,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "partial",
-    "disputeNote": "Goldfinger vs Bloomfield 机理"
+    "disputeNote": "Goldfinger vs Bloomfield 机理",
+    "level": "undergraduate"
   },
   {
     "code": "S21",
@@ -280,7 +300,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "S22",
@@ -292,7 +313,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "S23",
@@ -304,7 +326,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "partial",
-    "disputeNote": "SE2(front) 与 SEi 的划分"
+    "disputeNote": "SE2(front) 与 SEi 的划分",
+    "level": "graduate"
   },
   {
     "code": "S24",
@@ -314,7 +337,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "(S)-2-硝基丁烷，D₂O / OD⁻（H/D 交换伴随外消旋）",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "碱协助离解是否算严格 SE1"
+    "disputeNote": "碱协助离解是否算严格 SE1",
+    "level": "graduate"
   },
   {
     "code": "S25",
@@ -326,7 +350,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "yes",
-    "disputeNote": "中间体还是过渡态；假旋转与构型保持"
+    "disputeNote": "中间体还是过渡态；假旋转与构型保持",
+    "level": "graduate"
   },
   {
     "code": "A01",
@@ -338,7 +363,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "A02",
@@ -348,7 +374,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-甲基丙烯 + H₂O / H₂SO₄",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "A03",
@@ -358,7 +385,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "环己烯 + Br₂（溴鎓离子，反式加成）",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "A04",
@@ -368,7 +396,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "丙烯 + Br₂ / H₂O（区域选择性）",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A05",
@@ -378,7 +407,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-己烯 + Hg(OAc)₂ / H₂O；NaBH₄",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "脱汞步骤经自由基"
+    "disputeNote": "脱汞步骤经自由基",
+    "level": "undergraduate"
   },
   {
     "code": "A06",
@@ -390,7 +420,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A07",
@@ -402,7 +433,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A08",
@@ -414,7 +446,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A09",
@@ -424,7 +457,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "丙炔 + HBr",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "乙烯基正离子 vs AdE3 三分子历程"
+    "disputeNote": "乙烯基正离子 vs AdE3 三分子历程",
+    "level": "high-school"
   },
   {
     "code": "A10",
@@ -434,7 +468,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "丙炔 + H₂O / H₂SO₄ / HgSO₄（烯醇–酮互变）",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "汞鎓离子的结构"
+    "disputeNote": "汞鎓离子的结构",
+    "level": "undergraduate"
   },
   {
     "code": "A11",
@@ -446,7 +481,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A12",
@@ -458,7 +494,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A13",
@@ -470,7 +507,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A14",
@@ -483,7 +521,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A15",
@@ -495,7 +534,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "yes",
-    "disputeNote": "Felkin–Anh、Cram、螯合模型的适用范围"
+    "disputeNote": "Felkin–Anh、Cram、螯合模型的适用范围",
+    "level": "graduate"
   },
   {
     "code": "A16",
@@ -507,7 +547,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A17",
@@ -519,7 +560,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "A18",
@@ -531,7 +573,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A19",
@@ -543,7 +586,8 @@ export const CATALOG: CatalogEntry[] = [
       "elimination"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "A20",
@@ -555,7 +599,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "partial",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "E01",
@@ -567,7 +612,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E02",
@@ -579,7 +625,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "E03",
@@ -591,7 +638,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E04",
@@ -601,7 +649,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-溴-2-甲基丁烷 + EtO⁻ 或 t-BuO⁻",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E05",
@@ -611,7 +660,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-丁基三甲基铵氢氧化物，加热",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "Hofmann 规则的成因：空阻 vs 类 E1cB 酸性"
+    "disputeNote": "Hofmann 规则的成因：空阻 vs 类 E1cB 酸性",
+    "level": "undergraduate"
   },
   {
     "code": "E06",
@@ -623,7 +673,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E07",
@@ -635,7 +686,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E08",
@@ -647,7 +699,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "E09",
@@ -659,7 +712,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "E10",
@@ -671,7 +725,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "E11",
@@ -681,7 +736,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "meso-2,3-二溴丁烷 + NaI / 丙酮 → 反-2-丁烯",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "E12",
@@ -691,7 +747,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1,2-二溴丙烷 + NaNH₂ / 液 NH₃",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R01",
@@ -703,7 +760,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "partial",
-    "disputeNote": "非经典碳正离子，如降冰片基"
+    "disputeNote": "非经典碳正离子，如降冰片基",
+    "level": "undergraduate"
   },
   {
     "code": "R02",
@@ -713,7 +771,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "频哪醇 + H₂SO₄ → 频哪酮",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R03",
@@ -723,7 +782,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-(氨甲基)环己醇 + HNO₂ → 环庚酮",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "R04",
@@ -735,7 +795,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R05",
@@ -747,7 +808,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "yes",
-    "disputeNote": "环丙酮中间体 vs 半二苯乙醇酸路径"
+    "disputeNote": "环丙酮中间体 vs 半二苯乙醇酸路径",
+    "level": "graduate"
   },
   {
     "code": "R06",
@@ -759,7 +821,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "yes",
-    "disputeNote": "协同迁移 vs 经卡宾 / 氧杂环丙烯"
+    "disputeNote": "协同迁移 vs 经卡宾 / 氧杂环丙烯",
+    "level": "undergraduate"
   },
   {
     "code": "R07",
@@ -769,7 +832,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "环己酮肟 + H₂SO₄ → 己内酰胺",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R08",
@@ -779,7 +843,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲酰胺 + Br₂ / NaOH → 苯胺",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R09",
@@ -789,7 +854,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲酰叠氮，加热 → 异氰酸苯酯",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "热反应协同；光解可经氮宾"
+    "disputeNote": "热反应协同；光解可经氮宾",
+    "level": "undergraduate"
   },
   {
     "code": "R10",
@@ -799,7 +865,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "环己酮 + HN₃ / H₂SO₄ → 己内酰胺",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "R11",
@@ -811,7 +878,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "R12",
@@ -824,7 +892,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "R13",
@@ -836,7 +905,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "yes",
-    "disputeNote": "分子内 vs 分子间"
+    "disputeNote": "分子内 vs 分子间",
+    "level": "undergraduate"
   },
   {
     "code": "R14",
@@ -848,7 +918,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "yes",
-    "disputeNote": "自由基对 vs 协同"
+    "disputeNote": "自由基对 vs 协同",
+    "level": "graduate"
   },
   {
     "code": "R15",
@@ -860,7 +931,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "yes",
-    "disputeNote": "自由基对 vs 协同"
+    "disputeNote": "自由基对 vs 协同",
+    "level": "graduate"
   },
   {
     "code": "P01",
@@ -872,7 +944,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "partial",
-    "disputeNote": "内型选择性的次级轨道作用解释"
+    "disputeNote": "内型选择性的次级轨道作用解释",
+    "level": "undergraduate"
   },
   {
     "code": "P02",
@@ -882,7 +955,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-甲氧基-1,3-丁二烯 + 丙烯醛",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "P03",
@@ -892,7 +966,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "顺-3,4-二甲基环丁烯 加热开环",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "P04",
@@ -902,7 +977,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "(2E,4Z,6E)-2,4,6-辛三烯 → 顺-5,6-二甲基-1,3-环己二烯",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "P05",
@@ -914,7 +990,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "P06",
@@ -924,7 +1001,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-环己烯酮 + 乙烯，hν",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "烯酮光环加成经三线态双自由基，分步"
+    "disputeNote": "烯酮光环加成经三线态双自由基，分步",
+    "level": "undergraduate"
   },
   {
     "code": "P07",
@@ -934,7 +1012,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "二氯乙烯酮 + 环戊二烯",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "[π2s+π2a] 协同 vs 非同步"
+    "disputeNote": "[π2s+π2a] 协同 vs 非同步",
+    "level": "graduate"
   },
   {
     "code": "P08",
@@ -946,7 +1025,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "partial",
-    "disputeNote": "协同 vs 双自由基历史争论"
+    "disputeNote": "协同 vs 双自由基历史争论",
+    "level": "graduate"
   },
   {
     "code": "P09",
@@ -958,7 +1038,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "P10",
@@ -970,7 +1051,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "P11",
@@ -982,7 +1064,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "P12",
@@ -994,7 +1077,8 @@ export const CATALOG: CatalogEntry[] = [
       "rearrangement"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "P13",
@@ -1006,7 +1090,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "P14",
@@ -1016,7 +1101,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1,3-丁二烯 + SO₂ ⇌ 3-环丁烯砜",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "O01",
@@ -1026,7 +1112,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-丁醇 + CrO₃ / H₂SO₄；1-辛醇 + PCC",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "high-school"
   },
   {
     "code": "O02",
@@ -1036,7 +1123,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-辛醇 + (COCl)₂ / DMSO / Et₃N",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O03",
@@ -1046,7 +1134,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "1-辛醇 + Dess–Martin 试剂",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O04",
@@ -1058,7 +1147,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O05",
@@ -1070,7 +1160,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "partial",
-    "disputeNote": "活性物种的二聚体结构"
+    "disputeNote": "活性物种的二聚体结构",
+    "level": "graduate"
   },
   {
     "code": "O06",
@@ -1083,7 +1174,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "yes",
-    "disputeNote": "[3+2] vs [2+2] 机理"
+    "disputeNote": "[3+2] vs [2+2] 机理",
+    "level": "undergraduate"
   },
   {
     "code": "O07",
@@ -1093,7 +1185,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "顺-2-丁烯 + 冷稀 KMnO₄",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O08",
@@ -1105,7 +1198,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O09",
@@ -1117,7 +1211,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "yes",
-    "disputeNote": "顺式 vs 反式羟基钯化"
+    "disputeNote": "顺式 vs 反式羟基钯化",
+    "level": "graduate"
   },
   {
     "code": "O10",
@@ -1127,7 +1222,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "顺-1,2-环己二醇 + NaIO₄",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "O11",
@@ -1139,7 +1235,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "O12",
@@ -1151,7 +1248,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "partial",
-    "disputeNote": "苄位 C–H 断裂方式"
+    "disputeNote": "苄位 C–H 断裂方式",
+    "level": "undergraduate"
   },
   {
     "code": "D01",
@@ -1163,7 +1261,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D02",
@@ -1173,7 +1272,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲酸乙酯 → 苄醇；N,N-二甲基苯甲酰胺 → 胺",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D03",
@@ -1183,7 +1283,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲酸乙酯 + DIBAL-H，−78 °C",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D04",
@@ -1195,7 +1296,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "partial",
-    "disputeNote": "扭转张力 vs 空阻解释"
+    "disputeNote": "扭转张力 vs 空阻解释",
+    "level": "graduate"
   },
   {
     "code": "D05",
@@ -1207,7 +1309,8 @@ export const CATALOG: CatalogEntry[] = [
       "organometallic"
     ],
     "disputed": "partial",
-    "disputeNote": "Horiuti–Polanyi 表面机理细节"
+    "disputeNote": "Horiuti–Polanyi 表面机理细节",
+    "level": "high-school"
   },
   {
     "code": "D06",
@@ -1217,7 +1320,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-丁炔 + H₂ / Lindlar 催化剂",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D07",
@@ -1229,7 +1333,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D08",
@@ -1241,7 +1346,8 @@ export const CATALOG: CatalogEntry[] = [
       "radical"
     ],
     "disputed": "partial",
-    "disputeNote": "自由基负离子的质子化位置"
+    "disputeNote": "自由基负离子的质子化位置",
+    "level": "undergraduate"
   },
   {
     "code": "D09",
@@ -1251,7 +1357,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯乙酮 + Zn(Hg) / 浓 HCl",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "机理至今不明确，可能经锌类卡宾"
+    "disputeNote": "机理至今不明确，可能经锌类卡宾",
+    "level": "undergraduate"
   },
   {
     "code": "D10",
@@ -1261,7 +1368,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯乙酮 + N₂H₄ / KOH，加热（Huang Minlon 改良）",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D11",
@@ -1273,7 +1381,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "D12",
@@ -1283,7 +1392,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯乙酮 + (S)-CBS 催化剂 / BH₃",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "D13",
@@ -1295,7 +1405,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C01",
@@ -1305,7 +1416,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "2-甲基环己酮 + LDA，−78 °C / Et₃N、Me₃SiCl，加热",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C02",
@@ -1317,7 +1429,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "partial",
-    "disputeNote": "溶剂与反离子的影响"
+    "disputeNote": "溶剂与反离子的影响",
+    "level": "graduate"
   },
   {
     "code": "C03",
@@ -1329,7 +1442,8 @@ export const CATALOG: CatalogEntry[] = [
       "elimination"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C04",
@@ -1339,7 +1453,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲醛 + 丙酮 / NaOH",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C05",
@@ -1349,7 +1464,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "3-戊酮 + Bu₂BOTf / i-Pr₂NEt；苯甲醛",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "C06",
@@ -1361,7 +1477,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C07",
@@ -1371,7 +1488,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "己二酸二乙酯 + NaOEt",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C08",
@@ -1383,7 +1501,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C09",
@@ -1393,7 +1512,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲醛 + 丙二酸二乙酯 / 哌啶",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C10",
@@ -1405,7 +1525,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C11",
@@ -1417,7 +1538,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C12",
@@ -1429,7 +1551,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "yes",
-    "disputeNote": "氧杂磷杂环丁烷 vs 内鎓盐"
+    "disputeNote": "氧杂磷杂环丁烷 vs 内鎓盐",
+    "level": "undergraduate"
   },
   {
     "code": "C13",
@@ -1439,7 +1562,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲醛 + (EtO)₂P(O)CH₂CO₂Et / NaH",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "C14",
@@ -1451,7 +1575,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "C15",
@@ -1464,7 +1589,8 @@ export const CATALOG: CatalogEntry[] = [
       "reduction"
     ],
     "disputed": "partial",
-    "disputeNote": "负氢转移 vs 单电子转移"
+    "disputeNote": "负氢转移 vs 单电子转移",
+    "level": "undergraduate"
   },
   {
     "code": "C16",
@@ -1474,7 +1600,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "苯甲醛 + NaCN（或 NHC 催化）",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "X01",
@@ -1484,7 +1611,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "6-溴-1-己烯 + Bu₃SnH / AIBN → 甲基环戊烷",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "X02",
@@ -1496,7 +1624,8 @@ export const CATALOG: CatalogEntry[] = [
       "reduction"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "X03",
@@ -1506,7 +1635,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "羧酸的 Barton 酯 + Bu₃SnH 或 t-BuSH，hν",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "X04",
@@ -1516,7 +1646,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "戊酸钠水溶液电解 → 辛烷",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "电极表面步骤"
+    "disputeNote": "电极表面步骤",
+    "level": "undergraduate"
   },
   {
     "code": "X05",
@@ -1528,7 +1659,8 @@ export const CATALOG: CatalogEntry[] = [
       "reduction"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "X06",
@@ -1541,7 +1673,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "partial",
-    "disputeNote": "二酮中间体还是直接偶联"
+    "disputeNote": "二酮中间体还是直接偶联",
+    "level": "undergraduate"
   },
   {
     "code": "X07",
@@ -1554,7 +1687,8 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "X08",
@@ -1564,7 +1698,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "N-氯-N-甲基戊胺 + H₂SO₄，hν → N-甲基-2-甲基吡咯烷",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "M01",
@@ -1576,7 +1711,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "yes",
-    "disputeNote": "Mg 表面单电子转移；加成为极性还是 SET"
+    "disputeNote": "Mg 表面单电子转移；加成为极性还是 SET",
+    "level": "undergraduate"
   },
   {
     "code": "M02",
@@ -1588,7 +1724,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "partial",
-    "disputeNote": "“ate” 络合物 vs SET"
+    "disputeNote": "“ate” 络合物 vs SET",
+    "level": "undergraduate"
   },
   {
     "code": "M03",
@@ -1600,7 +1737,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "yes",
-    "disputeNote": "是否经 Cu(III) 中间体"
+    "disputeNote": "是否经 Cu(III) 中间体",
+    "level": "undergraduate"
   },
   {
     "code": "M04",
@@ -1610,7 +1748,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "4-溴甲苯 + PhB(OH)₂ / Pd(PPh₃)₄ / K₂CO₃",
     "crossLinks": [],
     "disputed": "yes",
-    "disputeNote": "转金属化：氧代钯路径 vs 硼酸盐路径"
+    "disputeNote": "转金属化：氧代钯路径 vs 硼酸盐路径",
+    "level": "undergraduate"
   },
   {
     "code": "M05",
@@ -1620,7 +1759,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "碘苯 + 苯乙炔 / PdCl₂(PPh₃)₂ / CuI / Et₃N",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "铜循环细节"
+    "disputeNote": "铜循环细节",
+    "level": "undergraduate"
   },
   {
     "code": "M06",
@@ -1630,7 +1770,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "碘苯 + 丙烯酸甲酯 / Pd(OAc)₂ / Et₃N",
     "crossLinks": [],
     "disputed": "partial",
-    "disputeNote": "中性 vs 阳离子路径"
+    "disputeNote": "中性 vs 阳离子路径",
+    "level": "undergraduate"
   },
   {
     "code": "M07",
@@ -1640,7 +1781,8 @@ export const CATALOG: CatalogEntry[] = [
     "substrate": "4-溴甲苯 + 吗啉 / Pd₂(dba)₃ / 膦配体 / NaOt-Bu",
     "crossLinks": [],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "M08",
@@ -1652,7 +1794,8 @@ export const CATALOG: CatalogEntry[] = [
       "pericyclic"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "M09",
@@ -1664,7 +1807,8 @@ export const CATALOG: CatalogEntry[] = [
       "reduction"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "M10",
@@ -1676,7 +1820,8 @@ export const CATALOG: CatalogEntry[] = [
       "reduction"
     ],
     "disputed": "partial",
-    "disputeNote": "内层 vs 外层机理随催化剂而异"
+    "disputeNote": "内层 vs 外层机理随催化剂而异",
+    "level": "graduate"
   },
   {
     "code": "M11",
@@ -1688,7 +1833,8 @@ export const CATALOG: CatalogEntry[] = [
       "substitution"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "M12",
@@ -1700,7 +1846,8 @@ export const CATALOG: CatalogEntry[] = [
       "addition"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   },
   {
     "code": "M13",
@@ -1712,7 +1859,8 @@ export const CATALOG: CatalogEntry[] = [
       "carbonyl"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "undergraduate"
   },
   {
     "code": "M14",
@@ -1724,6 +1872,7 @@ export const CATALOG: CatalogEntry[] = [
       "oxidation"
     ],
     "disputed": "no",
-    "disputeNote": ""
+    "disputeNote": "",
+    "level": "graduate"
   }
 ];
