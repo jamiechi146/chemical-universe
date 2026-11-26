@@ -48,7 +48,7 @@ interface LpObj { mat: THREE.MeshBasicMaterial; d: [THREE.Mesh, THREE.Mesh] }
 interface OrbObj { group: THREE.Group; lobes: { m: THREE.Mesh; mat: THREE.MeshPhongMaterial; l: Compiled['rx']['orbitals'][number]['lobes'][number] }[]; nodes: { d: THREE.Mesh; r: THREE.Mesh; mat: THREE.MeshBasicMaterial; rmat: THREE.MeshBasicMaterial; n: NonNullable<Compiled['rx']['orbitals'][number]['nodes']>[number] }[] }
 interface ArrowObj { mat: THREE.MeshPhongMaterial; tube: THREE.Mesh; head: THREE.Mesh }
 
-class Orbit {
+export class Orbit {
   target = new THREE.Vector3();
   theta = 0;
   phi = 1.2;

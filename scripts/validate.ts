@@ -151,6 +151,48 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   glossaryCount = terms.length;
 }
 
+// 2g. knowledge visualization "atomic-orbital": over the whole adjustable range (n ≤ 5, Z ≤ 6) the radial
+//     function has n−l−1 sign changes and is normalized, the real spherical harmonics are normalized and
+//     have l angular nodes, and every value is finite
+{
+  const H = await import(pathToFileURL(join(root, 'src/knowledge/hydrogen.ts')).href);
+  for (const Z of [1, 6]) {
+    for (let n = 1; n <= H.MAX_N; n++) {
+      for (let l = 0; l < n; l++) {
+        const L = H.extent(n, Z) * 1.5;
+        const N = 8000;
+        let s = 0;
+        for (let i = 1; i <= N; i++) {
+          const r = (L * i) / N;
+          const R = H.radial(n, l, Z, r);
+          if (!Number.isFinite(R)) issues.push(`orbital: R(${n},${l}) Z=${Z} 在 r=${r} 不是有限值`);
+          s += R * R * r * r * (L / N);
+        }
+        if (Math.abs(s - 1) > 5e-3) issues.push(`orbital: R(${n},${l}) Z=${Z} 未归一化（∫R²r²dr = ${s.toFixed(4)}）`);
+        const rn = H.radialNodes(n, l, Z).length;
+        if (rn !== n - l - 1) issues.push(`orbital: ${n},${l} Z=${Z} 径向节面 ${rn} 个，应为 ${n - l - 1}`);
+        if (Z !== 1) continue;
+        for (let m = -l; m <= l; m++) {
+          let a = 0;
+          const T = 120;
+          const P = 240;
+          for (let i = 0; i < T; i++) {
+            const th = ((i + 0.5) * Math.PI) / T;
+            for (let j = 0; j < P; j++) {
+              const y = H.realY(l, m, th, ((j + 0.5) * 2 * Math.PI) / P);
+              if (!Number.isFinite(y)) issues.push(`orbital: S(${l},${m}) 不是有限值`);
+              a += y * y * Math.sin(th) * (Math.PI / T) * ((2 * Math.PI) / P);
+            }
+          }
+          if (Math.abs(a - 1) > 5e-3) issues.push(`orbital: S(${l},${m}) 未归一化（${a.toFixed(4)}）`);
+          const an = H.angularNodes(l, m);
+          if (an.theta.length + an.phi.length !== l) issues.push(`orbital: S(${l},${m}) 角向节面 ${an.theta.length + an.phi.length} 个，应为 ${l}`);
+        }
+      }
+    }
+  }
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];

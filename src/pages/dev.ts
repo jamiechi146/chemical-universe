@@ -6,11 +6,21 @@ import { esc } from '../dom.ts';
 import { t } from '../i18n/index.ts';
 import { footer, topbar } from './chrome.ts';
 import { markTerms } from '../glossary.ts';
+import { knowledgePage } from './knowledge.ts';
+import demoKnowledge from '../knowledge/demo.ts';
 import type { Page } from '../router.ts';
 
-export const DEV_PAGES = ['markdown'] as const;
+export const DEV_PAGES = ['markdown', 'knowledge'] as const;
 
 export function devPage(root: HTMLElement, name: string): Page {
+  if (name === 'knowledge') {
+    // the knowledge-page framework with its first visualization type (example item, not in a catalogue)
+    return knowledgePage(root, {
+      section: { href: '#/dev/knowledge', label: t('devKnowledge') },
+      items: [{ id: demoKnowledge.id, title: demoKnowledge.title, href: '#/dev/knowledge' }],
+      item: demoKnowledge,
+    });
+  }
   const bar = topbar(undefined, { href: `#/dev/${name}`, label: t('devPage') });
   const page = document.createElement('div');
   page.className = 'page';

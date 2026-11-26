@@ -399,3 +399,22 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .termcard { position: absolute; z-index: 60; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 30, 40, .16); padding: 10px 12px; font-size: 13px; line-height: 1.55; }
 .termcard p { margin: 6px 0 0; }
 .termcard .tc-rel, .termcard .tc-more { font-size: 12px; color: var(--muted); }
+
+/* ---------- knowledge pages ---------- */
+.knowledge #ctrl { gap: 8px 18px; }
+.kparams { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; flex: 1; }
+.kp { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.kp input[type=range] { width: 120px; }
+.kp output { font-family: var(--mono); color: var(--ink); min-width: 2.6em; }
+#ovBusy { left: 14px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.kformulas { margin: 0; padding-left: 20px; }
+.kformulas li { margin: 0 0 8px; }
+.kformulas .katex-display { margin: 2px 0; overflow-x: auto; overflow-y: hidden; }
+.kconv, .ksteps { margin: 0; padding-left: 20px; }
+.kconv li, .ksteps li { margin: 0 0 6px; }
+#kside svg { width: 100%; height: auto; }
+.kn-zero { stroke: var(--line); }
+.kn-r { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.kn-p { fill: none; stroke: var(--rds); stroke-width: 1.6; }
+.kn-node { stroke: var(--faint); stroke-dasharray: 3 3; }
+.kn-nl, .kn-ax { font-size: 10px; fill: var(--muted); }

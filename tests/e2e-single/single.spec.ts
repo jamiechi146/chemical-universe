@@ -17,6 +17,9 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/dev/markdown');
   await expect(page.locator('.note-body .katex')).toHaveCount(6);
   expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.includes('KaTeX') && f.status === 'loaded'); })).toBe(true);
+  await open(page, '#/dev/knowledge');
+  await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
+  expect(await page.evaluate(() => ((window as unknown as { __KN__: { viz: () => { plusTris: number } } }).__KN__.viz().plusTris))).toBeGreaterThan(0);
   await open(page, '#/library');
   await expect(page.locator('.modiag .mo')).toHaveCount(8);
   await open(page, '#/organic');

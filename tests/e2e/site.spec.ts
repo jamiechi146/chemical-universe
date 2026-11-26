@@ -365,3 +365,48 @@ test('site search also finds glossary terms', async ({ page }) => {
   await expect(page.locator('#term-hyperconjugation')).toHaveClass(/hit/);
   w.check();
 });
+
+test('example knowledge page: atomic orbitals, every parameter to both ends, PNG export', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./#/dev/knowledge');
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  await ready();
+  const setParam = async (id: string, value: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof value === 'boolean') await el.setChecked(value);
+    else await el.evaluate((i, v) => {
+      (i as HTMLInputElement).value = v;
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+    await page.waitForTimeout(200);
+    await ready();
+  };
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as { plusTris: number; minusTris: number; radialNodes: number; angularNodes: number; label: string });
+  const values = () => page.evaluate(() => window.__KN__!.values as Record<string, number>);
+  // node counts follow n − l − 1 and l at both ends of every quantum number
+  for (const [id, ends] of [['n', ['1', '5']], ['l', ['0', '4']], ['m', ['-4', '4']], ['Z', ['1', '6']], ['iso', ['0.02', '0.6']]] as const) {
+    for (const v of ends) {
+      await setParam(id, v);
+      const p = await values();
+      const d = await viz();
+      expect(d.radialNodes).toBe(p.n - p.l - 1);
+      expect(d.angularNodes).toBe(p.l);
+      expect(d.plusTris + d.minusTris).toBeGreaterThan(0);
+      await expect(page.locator('#kconcl')).not.toContainText('NaN');
+    }
+  }
+  await setParam('nodes', false);
+  await setParam('nodes', true);
+  // 2p_z: one angular node (the xy plane), positive lobe on +z
+  await setParam('n', '2');
+  await setParam('l', '1');
+  await setParam('m', '0');
+  expect((await viz()).label).toBe('2p_z');
+  await expect(page.locator('#kconcl')).toContainText('xy');
+  await expect(page.locator('.kformulas .katex')).toHaveCount(5);
+  await expect(page.locator('#gl canvas')).toHaveAttribute('aria-label', /方向键旋转/);
+  await page.screenshot({ path: join(SHOTS, 'dev-knowledge.png') });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#bPng').click()]);
+  expect(dl.suggestedFilename()).toBe('hydrogen-like-orbitals.png');
+  w.check();
+});
