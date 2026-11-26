@@ -253,6 +253,8 @@ const zh = {
   strSame: "是同一个化合物（立体化学也相同）。",
   strDifferent: "不是同一个化合物，或立体化学不同。",
   strInvalid: "无法解析这个 SMILES。",
+  pwaUpdate: "有新版本，点此刷新",
+  pwaLater: "稍后",
 };
 type Dict = typeof zh;
 
@@ -463,6 +465,8 @@ const en: Dict = {
   strSame: "The same compound (and the same stereoisomer).",
   strDifferent: "Not the same compound, or a different stereoisomer.",
   strInvalid: "This SMILES cannot be parsed.",
+  pwaUpdate: "A new version is available — click to refresh",
+  pwaLater: "Later",
 };
 
 const ja: Dict = {
@@ -672,6 +676,8 @@ const ja: Dict = {
   strSame: "同じ化合物です（立体化学も同じ）。",
   strDifferent: "同じ化合物ではないか、立体化学が異なります。",
   strInvalid: "この SMILES は解析できません。",
+  pwaUpdate: "新しいバージョンがあります。クリックして更新",
+  pwaLater: "あとで",
 };
 
 const fi: Dict = {
@@ -881,6 +887,8 @@ const fi: Dict = {
   strSame: "Sama yhdiste (ja sama stereoisomeeri).",
   strDifferent: "Ei sama yhdiste, tai eri stereoisomeeri.",
   strInvalid: "Tätä SMILES-merkkijonoa ei voi jäsentää.",
+  pwaUpdate: "Uusi versio on saatavilla – päivitä napsauttamalla",
+  pwaLater: "Myöhemmin",
 };
 
 const DICTS: Record<Lang, Dict> = { zh, en, ja, fi };

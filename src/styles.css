@@ -431,3 +431,6 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .sinfo dt { color: var(--muted); }
 .sinfo dd { margin: 0; font-family: var(--mono); word-break: break-all; }
 .sedit { position: relative; width: 100%; height: 360px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+
+/* ---------- new-version prompt (service worker) ---------- */
+.swupdate { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 80; display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 8px 24px rgba(20, 30, 40, .18); }

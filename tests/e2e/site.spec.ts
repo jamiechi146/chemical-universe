@@ -434,3 +434,33 @@ test('example page: SMILES, 2D structure, stereocentres, editor and structure co
   await page.screenshot({ path: join(SHOTS, 'dev-structure.png') });
   w.check();
 });
+
+test('offline install: manifest, service worker, visited pages open offline', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const w = watchErrors(page);
+  await page.goto('./');
+  // manifest and icons
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifest = await (await page.request.get(new URL(href!, page.url()).href)).json();
+  expect(manifest.name).toBe('CHEMICAL UNIVERSE');
+  expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+  for (const i of manifest.icons) expect((await page.request.get(new URL(i.src, page.url()).href)).ok()).toBe(true);
+  // the service worker controls the page
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready));
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // visit pages (their lazily loaded parts are cached on first use)
+  await openReaction(page, 'substitution', 'sn2');
+  await page.goto('./#/library');
+  await expect(page.locator('.modiag .mo')).toHaveCount(8);
+  // offline: the visited pages still open
+  await ctx.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.modiag .mo')).toHaveCount(8);
+  await openReaction(page, 'substitution', 'sn2');
+  await expect(page.locator('#ovTitle h2')).toContainText('SN2');
+  await ctx.setOffline(false);
+  w.check();
+  await ctx.close();
+});
