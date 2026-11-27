@@ -204,7 +204,7 @@
 | M13 | `organometallic/reformatsky` | Reformatsky 反应（锌烯醇盐，六元椅式过渡态） | 金属有机第 3 批 |
 | M14 | `organometallic/monsanto` | 甲醇羰基化（Monsanto，SN2 式氧化加成决速） | 金属有机第 3 批 |
 
-### 知识（22 / 27）
+### 知识（27 / 27，已完成）
 
 - 目录 `docs/catalog/organic-knowledge.md` 已批准（2026-11-26）：7 个模块、27 个条目。
 - 扩展方案已批准（2026-11-26）。
@@ -218,7 +218,8 @@
 - 第 2 批已完成：K07 杂环芳香性（`huckel` 分子模式，Streitwieser 杂原子参数）、K08 前线轨道（`mo-diagram` FMO 模式）、K09 影响酸性的结构因素（新类型 `pka-ladder`，pKa 为文献值，部分标“待核实”）、K11 对映体 / 非对映体 / 内消旋体、K12 楔形式 / Newman / Fischer 投影（`molecule-3d` 的 isomers、projections 模式）。结构与成键、酸碱两个模块完成；立体化学完成 3 / 4。
 - 第 3 批已完成：K13 前手性（`molecule-3d` prochiral 模式：Re/Si 面、pro-R/pro-S、氢负离子加成，结果与 OpenChemLib 核对）、K14 乙烷与丁烷构象、K15 环己烷与 A 值、K16 小环张力（新类型 `conformer-energy`，能量为文献值）、K17 势能面与 Hammond 假说（新类型 `energy-surface`，LEPS 模型体系）。立体化学、构象两个模块完成；反应性与机理研究完成 1 / 6。
 - 第 4 批已完成：K18 Curtin–Hammett（`energy-surface` 动力学模式，一级反应体系精确解）、K19 Hammett 方程（新类型 `lfer-plot`，σ 取 Hansch–Leo–Taft 综述）、K20 动力学同位素效应（零点能模型）、K21 立体电子效应（`mo-diagram` 立体电子模式，异头效应标“存在争议”）、K22 Woodward–Hoffmann 规则（`huckel` 电环化模式）。反应性与机理研究模块完成。
-- 下一批：K23–K27（¹H NMR、¹³C NMR、红外、质谱、电子计数；新类型 `nmr-spectrum`、`ir-spectrum`、`ms-fragmentation`、`electron-count`）。
+- 第 5 批已完成：K23 ¹H NMR、K24 ¹³C NMR 与 DEPT（新类型 `nmr-spectrum`：一级多重峰、AB 精确解、DEPT 相位）、K25 红外光谱（新类型 `ir-spectrum`：H₂O、CO₂ 振动模式与红外活性，官能团特征吸收与 Hooke 估算）、K26 质谱（新类型 `ms-fragmentation`：m/z 与同位素峰簇由分子式计算）、K27 电子计数（新类型 `electron-count`：共价法与离子法）。
+- 有机知识部分 27 / 27 全部完成（2026-11-27）。下一步按阶段 4 的顺序：149 个反应补出处（先交方案）。
 
 ## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

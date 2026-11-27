@@ -909,3 +909,68 @@ test('knowledge batch 4: Curtin–Hammett, Hammett, isotope effects, stereoelect
   await page.screenshot({ path: join(SHOTS, 'knowledge-wh-6pi.png') });
   w.check();
 });
+
+test('knowledge batch 5: NMR, IR, MS and electron counting give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as Record<string, unknown>);
+  const setP = async (id: string, v: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof v === 'boolean') await el.setChecked(v);
+    else if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v);
+    else
+      await el.evaluate((i, val) => {
+        (i as HTMLInputElement).value = val;
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await page.waitForTimeout(300);
+    await ready();
+  };
+  // ¹H NMR: ethyl acetate 3 + 2 + 3 = 8 H; quartet + triplet + singlet = 8 lines
+  await page.goto('./#/organic/structure-determination/proton-nmr');
+  await ready();
+  let d = await viz();
+  expect(d.total as number).toBeCloseTo(8, 9);
+  expect(d.lines).toBe(8);
+  await expect(page.locator('#kconcl')).toContainText('q');
+  await page.screenshot({ path: join(SHOTS, 'knowledge-1h-nmr.png') });
+  // ¹³C DEPT-135 of 2-butanone: C=O absent, one CH₂ negative
+  await page.goto('./#/organic/structure-determination/carbon-nmr');
+  await ready();
+  await setP('dept', 'dept135');
+  d = await viz();
+  expect(d.shown).toBe(3);
+  expect(d.negative).toBe(1);
+  // IR: CO₂ symmetric stretch inactive; C–H band moves on deuteration
+  await page.goto('./#/organic/structure-determination/ir-modes');
+  await ready();
+  const ch = (await viz()).centre as number;
+  await setP('deut', true);
+  expect(ch / ((await viz()).centre as number)).toBeCloseTo(1.37, 1);
+  await setP('view', 'modes');
+  await setP('mm', 'co2');
+  expect((await viz()).active).toBe(false);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-ir-co2.png') });
+  // MS: 2-hexanone McLafferty ion at m/z 58; chlorobenzene M+2/M ≈ 0.32
+  await page.goto('./#/organic/structure-determination/mass-spec');
+  await ready();
+  expect((await viz()).mz).toBe(58);
+  await setP('mol', 'chlorobenzene');
+  await setP('pick', '1');
+  expect((await viz()).m2 as number).toBeCloseTo(0.32, 2);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-ms-chlorobenzene.png') });
+  // electron counting: ferrocene 18 e, Fe(II) d6 by both methods; Wilkinson 16 e
+  await page.goto('./#/organic/organometallic-concepts/electron-counting');
+  await ready();
+  await setP('step', '1');
+  d = await viz();
+  expect(d.covalent).toBe(18);
+  expect(d.ox).toBe(2);
+  await setP('method', 'ionic');
+  expect((await viz()).ionic).toBe(18);
+  await setP('cx', 'wilkinson');
+  await setP('step', '2');
+  expect((await viz()).covalent).toBe(16);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-electron-count.png') });
+  w.check();
+});

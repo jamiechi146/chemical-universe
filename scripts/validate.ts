@@ -699,6 +699,77 @@ for (const d of readdirSync(join(root, 'src/data'))) {
         if (!Hk.terminalOverlap(e.c1, e.cn, e.allowed) || Hk.terminalOverlap(e.c1, e.cn, e.allowed === 'con' ? 'dis' : 'con')) issues.push(`knowledge ${k.id}: ${n}π 端点相位判断不一致`);
       }
   }
+  // nmr-spectrum: multiplet areas equal the proton counts, n neighbours give n + 1 lines; the AB quartet has area 2
+  // and tends to the AX pattern at high field; DEPT phases
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'nmr-spectrum')) {
+    const Nm = await import(pathToFileURL(join(root, 'src/knowledge/nmr.ts')).href);
+    issues.push(...Nm.checkNmrData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const d = k.data as { mode: string; molecules: { id: string; groups?: { id: string; n: number; couplings: { J: number; n: number }[] }[]; ab?: { deltaA: number; deltaB: number; J: number }; carbons?: { nH: number }[] }[] };
+    for (const m of d.molecules) {
+      if (d.mode === 'H' && !m.ab)
+        for (const g of m.groups!) {
+          const lines = Nm.multiplet(g, 400);
+          const area = lines.reduce((x: number, l: { I: number }) => x + l.I, 0);
+          if (Math.abs(area - g.n) > 1e-9) issues.push(`knowledge ${k.id}: ${m.id}/${g.id} 多重峰面积不等于质子数`);
+          if (g.couplings.length === 1 && lines.length !== g.couplings[0].n + 1) issues.push(`knowledge ${k.id}: ${m.id}/${g.id} 应裂分为 ${g.couplings[0].n + 1} 重峰`);
+        }
+      if (d.mode === 'H' && m.ab) {
+        const lo = Nm.abQuartet(m.ab, 60);
+        const hi = Nm.abQuartet(m.ab, 100000);
+        if (Math.abs(lo.reduce((x: number, l: { I: number }) => x + l.I, 0) - 2) > 1e-9) issues.push(`knowledge ${k.id}: AB 体系总面积应为 2`);
+        if (!(lo[1].I > lo[0].I) || Math.abs(hi[1].I / hi[0].I - 1) > 0.01) issues.push(`knowledge ${k.id}: AB 体系的屋顶效应或高场极限不对`);
+      }
+      if (d.mode === 'C')
+        for (const c of m.carbons!) {
+          const want = c.nH === 0 ? [1, 0, 0] : c.nH === 1 ? [1, 1, 1] : c.nH === 2 ? [1, 0, -1] : [1, 0, 1];
+          const got = ['bb', 'dept90', 'dept135'].map((x) => Nm.deptSign(c.nH, x));
+          if (got.join() !== want.join()) issues.push(`knowledge ${k.id}: ${m.id} 的 DEPT 相位不对`);
+        }
+    }
+  }
+  // ir-spectrum: modes keep the centre of mass fixed; number of modes = 3N − 6 / 3N − 5; CO₂ ν₁ inactive; C–H/C–D ratio
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'ir-spectrum')) {
+    const Ir = await import(pathToFileURL(join(root, 'src/knowledge/ir.ts')).href);
+    issues.push(...Ir.checkIrData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const d = k.data as { modes: { id: string; linear: boolean; atoms: unknown[]; modes: { id: string; deg?: number }[] }[] };
+    for (const m of d.modes) {
+      const n = m.atoms.length;
+      const want = 3 * n - (m.linear ? 5 : 6);
+      if (m.modes.reduce((x, md) => x + (md.deg ?? 1), 0) !== want) issues.push(`knowledge ${k.id}: ${m.id} 振动模式数应为 ${want}`);
+      for (const md of m.modes) if (Ir.comShift(m, md) > 2e-3) issues.push(`knowledge ${k.id}: ${m.id}/${md.id} 质心发生了移动`);
+      for (const md of m.modes) {
+        const active = Ir.irActive(m, md);
+        const expect = !(m.id === 'co2' && md.id === 'sym');
+        if (active !== expect) issues.push(`knowledge ${k.id}: ${m.id}/${md.id} 的红外活性不对`);
+      }
+    }
+    const r = Ir.hooke(480, 'C', 'H') / Ir.hooke(480, 'C', 'D');
+    if (Math.abs(r - 1.36) > 0.01) issues.push(`knowledge ${k.id}: ν(C–H)/ν(C–D) 应约为 1.36`);
+  }
+  // ms-fragmentation: formulas balance (checkMsData); isotope patterns are normalized; Cl ≈ 3 : 1, Br ≈ 1 : 1
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'ms-fragmentation')) {
+    const Ms = await import(pathToFileURL(join(root, 'src/knowledge/ms.ts')).href);
+    issues.push(...Ms.checkMsData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const pat = (f: string) => Ms.isotopePattern(Ms.parseFormula(f));
+    const cl = pat('C6H5Cl');
+    const br = pat('C3H7Br');
+    if (Math.abs(cl.reduce((a2: number, b2: number) => a2 + b2, 0) - 1) > 1e-9) issues.push(`knowledge ${k.id}: 同位素峰簇未归一化`);
+    if (Math.abs(cl[2] / cl[0] - 0.32) > 0.01) issues.push(`knowledge ${k.id}: 含一个 Cl 时 M+2/M 应约为 0.32`);
+    if (Math.abs(br[2] / br[0] - 0.97) > 0.02) issues.push(`knowledge ${k.id}: 含一个 Br 时 M+2/M 应约为 0.97`);
+  }
+  // electron-count: both methods agree (checkEcountData); textbook counts and oxidation states
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'electron-count')) {
+    const Ec = await import(pathToFileURL(join(root, 'src/knowledge/ecount.ts')).href);
+    issues.push(...Ec.checkEcountData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const want: Record<string, [number, number]> = {
+      'cr-co6': [18, 0], 'fe-co5': [18, 0], 'ni-co4': [18, 0], ferrocene: [18, 2], 'pd-pph3-4': [18, 0], wilkinson: [16, 1], vaska: [16, 1], 'vaska-h2': [18, 3], zeise: [16, 2], cp2ticl2: [16, 4],
+    };
+    for (const c of (k.data as { complexes: { id: string }[] }).complexes) {
+      const r = Ec.count(c);
+      const w = want[c.id];
+      if (w && (r.covalent !== w[0] || r.ox !== w[1])) issues.push(`knowledge ${k.id}: ${c.id} 应为 ${w[0]} 电子、氧化态 +${w[1]}（得到 ${r.covalent}、${r.ox}）`);
+    }
+  }
   const nK = Object.keys(knowledge).length;
   knowledgeCount = nK;
 }
