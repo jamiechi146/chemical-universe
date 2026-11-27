@@ -61,14 +61,23 @@ export interface Mo {
   c: number[];
   /** electrons in this orbital (0, 1 or 2) */
   occ: number;
-  /** monocycle orbitals: c_j = cos(kθ_j) or sin(kθ_j) with θ_j = 2πj/n */
+  /** monocycle orbitals: c_j = cos(kθ_j) or sin(kθ_j) with θ_j = 2πj/n; chain orbitals: c_j ∝ sin(jkπ/(n+1)) */
   k?: number;
-  form?: 'cos' | 'sin';
+  form?: 'cos' | 'sin' | 'chain';
+}
+
+/**
+ * Nodes of a chain orbital along the chain, as fractional atom positions counted from 0: the zeros of
+ * sin(jkπ/(n+1)) at j = m(n+1)/k (m = 1 … k−1), shifted by one because atoms are numbered from 1 there.
+ */
+export function chainNodes(m: Mo, n: number): number[] {
+  if (m.form !== 'chain' || !m.k) return [];
+  return Array.from({ length: m.k - 1 }, (_, i) => ((i + 1) * (n + 1)) / m.k! - 1);
 }
 
 /** angles (0 ≤ φ < π) of the nodal planes of a monocycle orbital: the zeros of cos(kφ) or sin(kφ) */
 export function ringNodalPlanes(m: Mo): number[] {
-  if (!m.k || !m.form) return [];
+  if (!m.k || (m.form !== 'cos' && m.form !== 'sin')) return [];
   return Array.from({ length: m.k }, (_, i) => ((m.form === 'cos' ? Math.PI / 2 : 0) + i * Math.PI) / m.k!);
 }
 
@@ -98,7 +107,7 @@ export function chainOrbitals(n: number): Mo[] {
   for (let k = 1; k <= n; k++) {
     const c = Array.from({ length: n }, (_, j) => Math.sin(((j + 1) * k * Math.PI) / (n + 1)));
     const s = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
-    out.push({ x: 2 * Math.cos((k * Math.PI) / (n + 1)), c: c.map((v) => v / s), occ: 0 });
+    out.push({ x: 2 * Math.cos((k * Math.PI) / (n + 1)), c: c.map((v) => v / s), occ: 0, k, form: 'chain' });
   }
   return out;
 }
@@ -176,20 +185,60 @@ export function monocycle(n: number, q: number) {
   };
 }
 
+/**
+ * π-electron populations: charge on atom r, 1 − Σ n_i c_ir² (relative to a neutral sp² carbon with one π
+ * electron), and the π bond order of bonded pairs, Σ n_i c_ir c_is (Coulson).
+ */
+export function populations(mos: Mo[], open: boolean): { charges: number[]; bondOrders: number[] } {
+  const n = mos[0]?.c.length ?? 0;
+  const charges = Array.from({ length: n }, (_, r) => 1 - mos.reduce((s2, m) => s2 + m.occ * m.c[r] * m.c[r], 0));
+  const pairs = Array.from({ length: open ? n - 1 : n }, (_, r) => [r, (r + 1) % n]);
+  const bondOrders = pairs.map(([r, t]) => mos.reduce((s2, m) => s2 + m.occ * m.c[r] * m.c[t], 0));
+  return { charges, bondOrders };
+}
+
+/**
+ * π energy of the localized reference: ⌊n/2⌋ isolated C=C π bonds (x = ±1) and, for odd n, one isolated
+ * p orbital (x = 0), filled with the same electrons. E_π − E_loc is the delocalization energy.
+ */
+export function localizedEnergy(n: number, electrons: number): number {
+  const lv: Mo[] = [];
+  for (let i = 0; i < Math.floor(n / 2); i++) lv.push({ x: 1, c: [], occ: 0 });
+  if (n % 2) lv.push({ x: 0, c: [], occ: 0 });
+  for (let i = 0; i < Math.floor(n / 2); i++) lv.push({ x: -1, c: [], occ: 0 });
+  return piEnergy(fill(lv, electrons));
+}
+
+/** the open chain C_n with charge q */
+export function chainSystem(n: number, q: number) {
+  const electrons = n - q;
+  const mos = fill(chainOrbitals(n), electrons);
+  const ePi = piEnergy(mos);
+  const { homo, lumo } = frontier(mos);
+  return { n, q, electrons, mos, ePi, eLoc: localizedEnergy(n, electrons), unpaired: unpaired(mos), homo, lumo, ...populations(mos, true) };
+}
+
 /* ---------- data of the "huckel" visualization type ---------- */
 
 export interface HuckelData {
-  /** 'monocycle': ring size and charge are parameters (C3–C8, charge −2 … +2) */
-  mode: 'monocycle';
-  /** ring sizes offered */
+  /** 'monocycle': planar ring C_n; 'chain': linear conjugated chain C_n (both: Hückel, carbon only) */
+  mode: 'monocycle' | 'chain';
+  /** sizes offered (nMin = nMax fixes the size) */
   nMin: number;
   nMax: number;
+  /** charges offered (default −2 … +2) */
+  qMin?: number;
+  qMax?: number;
 }
 
 export function checkHuckelData(d: unknown): string[] {
   const x = d as Partial<HuckelData> | undefined;
-  if (!x || x.mode !== 'monocycle') return ['huckel: data.mode 必须是 monocycle'];
+  if (!x || (x.mode !== 'monocycle' && x.mode !== 'chain')) return ['huckel: data.mode 必须是 monocycle 或 chain'];
   const out: string[] = [];
-  if (!Number.isInteger(x.nMin) || !Number.isInteger(x.nMax) || x.nMin! < 3 || x.nMax! > 12 || x.nMin! > x.nMax!) out.push('huckel: nMin / nMax 无效（3 ≤ nMin ≤ nMax ≤ 12）');
+  const lo = x.mode === 'monocycle' ? 3 : 2;
+  if (!Number.isInteger(x.nMin) || !Number.isInteger(x.nMax) || x.nMin! < lo || x.nMax! > 12 || x.nMin! > x.nMax!) out.push(`huckel: nMin / nMax 无效（${lo} ≤ nMin ≤ nMax ≤ 12）`);
+  const qMin = x.qMin ?? -2;
+  const qMax = x.qMax ?? 2;
+  if (!Number.isInteger(qMin) || !Number.isInteger(qMax) || qMin > qMax || qMin < -2 || qMax > 2) out.push('huckel: qMin / qMax 无效（−2 ≤ qMin ≤ qMax ≤ 2）');
   return out;
 }

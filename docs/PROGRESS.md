@@ -204,7 +204,7 @@
 | M13 | `organometallic/reformatsky` | Reformatsky 反应（锌烯醇盐，六元椅式过渡态） | 金属有机第 3 批 |
 | M14 | `organometallic/monsanto` | 甲醇羰基化（Monsanto，SN2 式氧化加成决速） | 金属有机第 3 批 |
 
-### 知识（2 / 27）
+### 知识（7 / 27）
 
 - 目录 `docs/catalog/organic-knowledge.md` 已批准（2026-11-26）：7 个模块、27 个条目。
 - 扩展方案已批准（2026-11-26）。
@@ -212,7 +212,10 @@
   - 共用改动：知识条目路由 `#/organic/<module>/<item>`、总览页链接、全站搜索覆盖知识条目、`Knowledge.data`、`select` / `action` 参数、报错链接与审核状态。
   - 分子库：`src/knowledge/molecules/list.ts`（SMILES）→ `node scripts/gen-molecules.ts` 生成三维坐标；校验脚本用 OpenChemLib 核对 R/S。
   - 知识模块名和 27 个条目名补了英文名（供搜索和英文界面），日文、芬兰文暂缺（内容翻译暂停）。
-- 下一批（确认试点后）：K01–K05（`hybrid-orbital`、`mo-diagram`，以及 `huckel` 的直链与烯丙基模式）。
+- 试点已确认（2026-11-27）。
+- 第 1 批已完成：K01 杂化轨道（`hybrid-orbital`）、K02 σ 键与 π 键（`mo-diagram` 双中心模式，重叠积分数值计算并与 Mulliken 解析式核对）、K03 超共轭（`mo-diagram` 超共轭模式）、K04 烯丙基、K05 直链共轭多烯（`huckel` 直链模式，π 电荷与键级）。结构与成键模块已完成 7 / 8（剩 K07、K08）。
+- 学科总览页：反应、知识两部分和每个模块卡片都可以折叠，默认折叠；模块分列排布，展开一个模块不移动其他列。
+- 下一批：K07–K09、K11、K12（`pka-ladder` 新类型；`huckel` 加杂原子；`molecule-3d` 的多立体中心与投影式）。
 
 ## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

@@ -165,10 +165,34 @@ test('overview lists every module and links every reaction', async ({ page }) =>
   // no completion labels or progress bars
   await expect(page.locator('body')).not.toContainText('已完成');
   await expect(page.locator('.bar, .totals')).toHaveCount(0);
+  // both parts and every module start folded
+  await expect(page.locator('details.part[open], details.mod[open]')).toHaveCount(0);
+  await page.screenshot({ path: join(SHOTS, 'overview-folded.png') });
+  // unfolding one module moves no card in the other columns
+  await page.locator('#part-reactions > summary').click();
+  const pos = () => page.locator('#part-reactions details.mod').evaluateAll((els) => els.map((e) => [e.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().left)] as [string, number, number]));
+  const before = await pos();
+  await page.locator('#m-substitution > summary').click();
+  await expect(page.locator('#m-substitution')).toHaveAttribute('open', '');
+  const after = await pos();
+  const col0 = before.find((x) => x[0] === 'm-substitution')![2];
+  for (const [id, top, left] of before) {
+    if (left === col0) continue;
+    const a2 = after.find((x) => x[0] === id)!;
+    expect(a2[1], id).toBe(top);
+  }
+  await expect(page.locator('details.mod[open]')).toHaveCount(1);
+  // unfold everything: every implemented reaction is a visible link
+  await page.locator('#part-reactions details.mod:not([open]) > summary').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()));
   for (const r of implemented()) {
     await expect(page.locator(`a[href="#/organic/${r.module}/${r.id}"]`).first()).toBeVisible();
   }
   await page.screenshot({ path: join(SHOTS, 'overview.png'), fullPage: true });
+  // a module link (?m=) unfolds its part and module
+  await page.goto('./#/library');
+  await page.goto('./#/organic?m=pericyclic');
+  await expect(page.locator('#m-pericyclic')).toHaveAttribute('open', '');
+  await expect(page.locator('#part-reactions')).toHaveAttribute('open', '');
   w.check();
 });
 
@@ -622,5 +646,53 @@ test('knowledge pilots: Hückel aromaticity and CIP R/S give the textbook answer
   await page.waitForTimeout(200);
   await ready();
   await page.screenshot({ path: join(SHOTS, 'knowledge-cip-look.png') });
+  w.check();
+});
+
+test('knowledge batch 1: hybrids, overlap, hyperconjugation and Hückel chains give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as Record<string, unknown>);
+  const setP = async (id: string, v: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof v === 'boolean') await el.setChecked(v);
+    else if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v);
+    else
+      await el.evaluate((i, val) => {
+        (i as HTMLInputElement).value = val;
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await page.waitForTimeout(250);
+    await ready();
+  };
+  await page.goto('./#/organic/structure-bonding/hybrid-orbitals');
+  await ready();
+  for (const [k, a] of [['sp3', 109.47], ['sp2', 120], ['sp', 180]] as const) {
+    await setP('hyb', k);
+    expect((await viz()).angle as number).toBeCloseTo(a, 2);
+  }
+  await page.goto('./#/organic/structure-bonding/sigma-pi');
+  await ready();
+  expect((await viz()).S as number).toBeCloseTo(0.27, 2);
+  await setP('kind', 'sp3-sigma');
+  expect((await viz()).S as number).toBeGreaterThan(0.65);
+  await setP('kind', 'ss');
+  await setP('d', '0.74');
+  expect((await viz()).S as number).toBeCloseTo(0.753, 2);
+  await page.goto('./#/organic/structure-bonding/hyperconjugation');
+  await ready();
+  const s1 = (await viz()).stabilization as number;
+  await setP('theta', '47');
+  expect((await viz()).stabilization as number).toBeCloseTo(s1, 9);
+  await setP('species', 'radical');
+  expect((await viz()).stabilization as number).toBeCloseTo(s1 / 2, 9);
+  await page.goto('./#/organic/structure-bonding/allyl-delocalization');
+  await ready();
+  expect((await viz()).charges as number[]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0, 6), expect.closeTo(0.5, 6)]);
+  await page.goto('./#/organic/structure-bonding/huckel-polyenes');
+  await ready();
+  expect((await viz()).bondOrders as number[]).toEqual([expect.closeTo(0.894, 3), expect.closeTo(0.447, 3), expect.closeTo(0.894, 3)]);
+  await setP('pop', true);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-butadiene-pop.png') });
   w.check();
 });

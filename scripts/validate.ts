@@ -266,8 +266,36 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     if (k.viz === 'huckel') {
       const Hk = await import(pathToFileURL(join(root, 'src/knowledge/huckel.ts')).href);
       issues.push(...Hk.checkHuckelData(k.data).map((p: string) => `${w}: ${p}`));
-      const d = k.data as { nMin: number; nMax: number };
-      for (let n = d.nMin; n <= d.nMax; n++) {
+      const d = k.data as { mode: string; nMin: number; nMax: number; qMin?: number; qMax?: number };
+      for (let n = d.nMin; n <= d.nMax && d.mode === 'chain'; n++) {
+        const M = Hk.polyeneMatrix(n, true);
+        const jac = Hk.jacobi(M);
+        Hk.chainOrbitals(n).forEach((m: { x: number; c: number[] }, i: number) => {
+          if (Hk.residual(M, m) > 1e-9) issues.push(`${w}: 链 C${n} 轨道 ${i + 1} 不是本征向量`);
+          if (Math.abs(m.x - jac.values[i]) > 1e-9) issues.push(`${w}: 链 C${n} 轨道 ${i + 1} 与数值解不一致`);
+          if (Hk.chainNodes(m, n).length !== i) issues.push(`${w}: 链 C${n} 轨道 ${i + 1} 的节点数应为 ${i}`);
+        });
+        for (let q = d.qMin ?? -2; q <= (d.qMax ?? 2); q++) {
+          const c = Hk.chainSystem(n, q);
+          const sumQ = c.charges.reduce((a: number, b: number) => a + b, 0);
+          if (Math.abs(sumQ - q) > 1e-9) issues.push(`${w}: 链 C${n} 电荷 ${q}：π 电荷之和 ${sumQ.toFixed(4)} 不等于总电荷`);
+          if (![c.ePi, c.eLoc, ...c.charges, ...c.bondOrders].every(Number.isFinite)) issues.push(`${w}: 链 C${n} 电荷 ${q} 出现非有限值`);
+          if (c.ePi - c.eLoc < -1e-9) issues.push(`${w}: 链 C${n} 电荷 ${q}：离域能为负`);
+        }
+      }
+      if (d.mode === 'chain' && d.nMin <= 4 && d.nMax >= 4) {
+        // butadiene: E_π = 4.472β, bond orders 0.894 / 0.447 (textbook values)
+        const b = Hk.chainSystem(4, 0);
+        if (Math.abs(b.ePi - 2 * Math.sqrt(5)) > 1e-9 || Math.abs(b.bondOrders[0] - 0.8944) > 1e-4 || Math.abs(b.bondOrders[1] - 0.4472) > 1e-4) issues.push(`${w}: 丁二烯的 π 能量或键级不对`);
+        const gap = b.mos[b.homo].x - b.mos[b.lumo].x;
+        if (Math.abs(gap - 4 * Math.sin(Math.PI / 10)) > 1e-9) issues.push(`${w}: 丁二烯 HOMO–LUMO 能隙与解析式不一致`);
+      }
+      if (d.mode === 'chain' && d.nMin <= 3 && d.nMax >= 3) {
+        // allyl: delocalization 2√2 − 2 for cation, radical and anion; cation +½ at the ends
+        for (const q of [1, 0, -1]) if (Math.abs(Hk.chainSystem(3, q).ePi - Hk.chainSystem(3, q).eLoc - (2 * Math.SQRT2 - 2)) > 1e-9) issues.push(`${w}: 烯丙基（电荷 ${q}）离域能不是 2√2 − 2`);
+        if (Math.abs(Hk.chainSystem(3, 1).charges[0] - 0.5) > 1e-9) issues.push(`${w}: 烯丙基正离子端点电荷不是 +0.5`);
+      }
+      for (let n = d.nMin; n <= d.nMax && d.mode === 'monocycle'; n++) {
         const M = Hk.polyeneMatrix(n, false);
         const jac = Hk.jacobi(M);
         const ring = Hk.ringOrbitals(n);
@@ -330,6 +358,56 @@ for (const d of readdirSync(join(root, 'src/data'))) {
         }
       }
     }
+  }
+  // hybrid-orbital: orthonormal coefficient sets, angles from the directions agree with Coulson's formula
+  if (Object.values(knowledge).some((k) => k.viz === 'hybrid-orbital')) {
+    const Hy = await import(pathToFileURL(join(root, 'src/knowledge/hybrid.ts')).href);
+    for (const k of Object.values(knowledge).filter((x) => x.viz === 'hybrid-orbital')) issues.push(...Hy.checkHybridData(k.data).map((p: string) => `knowledge ${k.id}: ${p}`));
+    for (const [kind, set] of Object.entries(Hy.HYBRID_SETS) as [string, { lambda2: number; hybrids: number[][]; leftover: number[][] }][]) {
+      const all = [...set.hybrids, ...set.leftover];
+      if (all.length !== 4) issues.push(`hybrid ${kind}: 杂化轨道与剩余 p 轨道合计应为 4 个`);
+      all.forEach((a, i) =>
+        all.forEach((b, j) => {
+          const dot = a.reduce((s2, x, q) => s2 + x * b[q], 0);
+          if (Math.abs(dot - (i === j ? 1 : 0)) > 1e-12) issues.push(`hybrid ${kind}: 轨道 ${i + 1}、${j + 1} 不正交归一`);
+        }),
+      );
+      for (const h of set.hybrids) if (Math.abs(Hy.sCharacter(h) - 1 / (1 + set.lambda2)) > 1e-12) issues.push(`hybrid ${kind}: s 成分不是 1/(1+λ²)`);
+      for (let i = 0; i < set.hybrids.length; i++)
+        for (let j = i + 1; j < set.hybrids.length; j++)
+          if (Math.abs(Hy.angleBetween(set.hybrids[i], set.hybrids[j]) - Hy.coulsonAngle(set.lambda2)) > 1e-9) issues.push(`hybrid ${kind}: h${i + 1}–h${j + 1} 夹角与 Coulson 公式不一致`);
+    }
+  }
+  // mo-diagram: numerical overlaps agree with the closed forms; σ(sp³) > π(p–p); antibonding raised more than
+  // bonding lowered; hyperconjugation invariant under methyl rotation, radical = half of cation, grows with groups
+  if (Object.values(knowledge).some((k) => k.viz === 'mo-diagram')) {
+    const Mo = await import(pathToFileURL(join(root, 'src/knowledge/mo.ts')).href);
+    for (const k of Object.values(knowledge).filter((x) => x.viz === 'mo-diagram')) issues.push(...Mo.checkMoData(k.data).map((p: string) => `knowledge ${k.id}: ${p}`));
+    const A = 1 / 0.529177;
+    for (const dA of [0.5, 0.74, 1.34, 2, 3]) {
+      const d = dA * A;
+      const p = (3.25 / 2) * d;
+      const ss = Mo.overlap(Mo.fragment('ss'), d);
+      const sg = Mo.overlap(Mo.fragment('pp-sigma'), d);
+      const pi = Mo.overlap(Mo.fragment('pp-pi'), d);
+      const sp3 = Mo.overlap(Mo.fragment('sp3-sigma'), d);
+      if (Math.abs(ss - Mo.analyticOverlap.ss(d)) > 2e-3) issues.push(`mo: 1s–1s 重叠在 ${dA} Å 与解析式不一致`);
+      if (Math.abs(sg - Mo.analyticOverlap.ppSigma(p)) > 2e-3) issues.push(`mo: σ(2p–2p) 重叠在 ${dA} Å 与解析式不一致`);
+      if (Math.abs(pi - Mo.analyticOverlap.ppPi(p)) > 2e-3) issues.push(`mo: π(2p–2p) 重叠在 ${dA} Å 与解析式不一致`);
+      if (![ss, sg, pi, sp3].every(Number.isFinite)) issues.push(`mo: ${dA} Å 处重叠积分不是有限值`);
+      // at real C–C bond lengths (≥ 1.2 Å) the sp³ σ overlap exceeds the p–p π overlap
+      if (dA >= 1.2 && !(sp3 > pi)) issues.push(`mo: ${dA} Å 处 σ(sp³) 重叠应大于 π`);
+      const e = Mo.whEnergies(pi);
+      if (!(e.antibonding + 1 > -1 - e.bonding && -1 - e.bonding > 0)) issues.push(`mo: ${dA} Å 处反键升高应大于成键降低`);
+    }
+    const th = [0, 0.4, 1.1, 2];
+    const cat = th.map((x) => Mo.hyperconjugation(Mo.methylAngles(x), 0).stabilization);
+    if (Math.max(...cat) - Math.min(...cat) > 1e-12) issues.push('mo: 甲基转动改变了超共轭总稳定化');
+    const rad = Mo.hyperconjugation(Mo.methylAngles(0), 1).stabilization;
+    if (Math.abs(rad - cat[0] / 2) > 1e-12) issues.push('mo: 自由基的稳定化不是正离子的一半');
+    const ser = [0, 1, 2, 3].map((g) => Mo.hyperconjugation(Array.from({ length: g }, () => Mo.methylAngles(0)).flat(), 0).stabilization);
+    if (!ser.every((x, i) => i === 0 || x > ser[i - 1])) issues.push('mo: 稳定化没有随甲基数增大');
+    if (Math.abs(Mo.hyperconjugation([Math.PI / 2], 0).stabilization) > 1e-12) issues.push('mo: θ = 90° 时单根 C–H 键的稳定化应为零');
   }
   const nK = Object.keys(knowledge).length;
   knowledgeCount = nK;

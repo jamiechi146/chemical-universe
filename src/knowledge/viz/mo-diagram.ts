@@ -1,0 +1,471 @@
+// Visualization type "mo-diagram": two fragment orbitals combine into a bonding and an antibonding orbital.
+//   mode "two-centre" (3D): orbitals on two atoms (1s–1s, 2p–2p σ or π, sp³–sp³ σ); isosurfaces of the atomic
+//     orbitals or of their in-phase / out-of-phase combination (Web Worker, marching cubes); side panel: the
+//     overlap integral S (numerical), S as a function of distance, and the qualitative energy diagram
+//     E± = (α ± β)/(1 ± S), β = K·S·α.
+//   mode "hyperconjugation" (2D): Newman projection along C⁺–CH₃ with the empty (or half-filled) p orbital and
+//     the C–H bonds of the methyl group; energy diagram of the σ(C–H) → p interaction (β_i = β₀ cos θ_i).
+// Every number comes from src/knowledge/mo.ts; energies are qualitative (illustrative units).
+import * as THREE from 'three';
+import { Orbit } from '../../engine/viewer3d.ts';
+import { checkMoData, fragment, hyperconjugation, methylAngles, overlap, whEnergies, HC, type MoData, type OverlapKind } from '../mo.ts';
+import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
+import OrbitalWorker from './orbital.worker.ts?worker&inline';
+import { t } from '../../i18n/index.ts';
+import { esc } from '../../dom.ts';
+import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
+
+const BOHR = 0.529177; // Å
+const PH_A = '#2f6fde';
+const PH_B = '#e0812a';
+const INK = '#17202a';
+const MUTED = '#5a6673';
+const ACCENT = '#155e7a';
+const RED = '#c8372d';
+
+const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const f3 = (x: number) => x.toFixed(3);
+
+/** small SVG energy diagram: two fragment levels and the two combinations, with electrons */
+function levelSvg(o: { left: number; right: number; lower: number; upper: number; eLower: number; eUpper: number; lo: number; hi: number; labels: [string, string, string, string] }): string {
+  const W = 320;
+  const H = 190;
+  const Y = (e: number) => 20 + ((o.hi - e) / (o.hi - o.lo)) * (H - 50);
+  const lv = (x: number, e: number, w = 54) => `<line x1="${x - w / 2}" x2="${x + w / 2}" y1="${Y(e)}" y2="${Y(e)}" stroke="${INK}" stroke-width="2.2"/>`;
+  const arrows = (x: number, e: number, k: number) => {
+    const y = Y(e);
+    const one = (ax: number, up: boolean) =>
+      `<path d="M${ax} ${y + (up ? 8 : -8)}V${y + (up ? -9 : 9)}" stroke="${RED}" stroke-width="1.6"/><path d="M${ax} ${y + (up ? -11 : 11)}l-3.5 ${up ? 6 : -6}h7z" fill="${RED}"/>`;
+    return (k >= 1 ? one(x - (k === 2 ? 5 : 0), true) : '') + (k === 2 ? one(x + 5, false) : '');
+  };
+  const dash = (x1: number, e1: number, x2: number, e2: number) => `<line x1="${x1}" x2="${x2}" y1="${Y(e1)}" y2="${Y(e2)}" stroke="${MUTED}" stroke-dasharray="3 3"/>`;
+  const L = 60;
+  const M = 160;
+  const R = 260;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('moDiagramAria'))}">
+    ${dash(L + 27, o.left, M - 27, o.lower)}${dash(L + 27, o.left, M - 27, o.upper)}${dash(R - 27, o.right, M + 27, o.lower)}${dash(R - 27, o.right, M + 27, o.upper)}
+    ${lv(L, o.left)}${lv(R, o.right)}${lv(M, o.lower)}${lv(M, o.upper)}
+    ${arrows(M, o.lower, o.eLower)}${arrows(M, o.upper, o.eUpper)}
+    <text x="${L}" y="${H - 8}" text-anchor="middle" class="kn-ax">${esc(o.labels[0])}</text>
+    <text x="${R}" y="${H - 8}" text-anchor="middle" class="kn-ax">${esc(o.labels[1])}</text>
+    <text x="${M + 34}" y="${Y(o.lower) + 4}" class="kn-ax">${esc(o.labels[2])}</text>
+    <text x="${M + 34}" y="${Y(o.upper) + 4}" class="kn-ax">${esc(o.labels[3])}</text>
+    <text x="8" y="14" class="kn-ax">E（${esc(t('knQualitativeShort'))}）</text>
+  </svg>`;
+}
+
+export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  const data = item.data as MoData;
+  const problems = checkMoData(data);
+  if (problems.length) throw new Error(problems.join('; '));
+  return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : hyperconj(host, side);
+}
+
+/* =========================== two-centre (3D) =========================== */
+
+function twoCentre(host: HTMLElement, side: HTMLElement, kinds: OverlapKind[]): VizInstance {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0xf7f9fb, 1);
+  host.appendChild(renderer.domElement);
+  const cv = renderer.domElement;
+  cv.tabIndex = 0;
+  cv.setAttribute('role', 'img');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(6, 8, 10);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+  fill.position.set(-8, -4, -6);
+  scene.add(fill);
+  const world = new THREE.Group();
+  world.rotation.x = -Math.PI / 2; // z up
+  scene.add(world);
+  let needs = true;
+  const orbit = new Orbit(camera, cv, () => (needs = true));
+  orbit.setHome({ target: [0, 0, 0], dir: [0.25, 0.55, 0.8], dist: 15 });
+  orbit.reset();
+  const resize = () => {
+    const w = host.clientWidth || 300;
+    const h = host.clientHeight || 300;
+    renderer.setSize(w, h, false);
+    cv.style.width = '100%';
+    cv.style.height = '100%';
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    needs = true;
+  };
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  resize();
+  let raf = 0;
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    if (!needs) return;
+    needs = false;
+    renderer.render(scene, camera);
+  };
+  loop();
+
+  const matA = new THREE.MeshPhongMaterial({ color: 0x2f6fde, shininess: 60, side: THREE.DoubleSide });
+  const matB = new THREE.MeshPhongMaterial({ color: 0xe0812a, shininess: 60, side: THREE.DoubleSide });
+  const atomMat = new THREE.MeshPhongMaterial({ color: 0x4b4f55 });
+  const hMat = new THREE.MeshPhongMaterial({ color: 0xd9dde2 });
+  const axisMat = new THREE.LineBasicMaterial({ color: 0x8d97a2 });
+  const sphere = new THREE.SphereGeometry(1, 20, 14);
+  const shapes = new THREE.Group();
+  world.add(shapes);
+
+  let worker: Worker | null = null;
+  try {
+    worker = new OrbitalWorker();
+  } catch {
+    worker = null;
+  }
+  const res = (navigator.hardwareConcurrency ?? 4) <= 2 ? 44 : 60;
+  let reqId = 0;
+  const pending = new Map<number, (r: OrbitalResult) => void>();
+  if (worker) worker.onmessage = (e: MessageEvent<OrbitalResult>) => pending.get(e.data.id)?.(e.data);
+  const compute = (req: OrbitalRequest): Promise<OrbitalResult> =>
+    new Promise((resolve) => {
+      if (!worker) {
+        resolve(computeOrbital({ ...req, res: Math.min(req.res, 40) }));
+        return;
+      }
+      pending.set(req.id, (r) => {
+        pending.delete(req.id);
+        resolve(r);
+      });
+      worker.postMessage(req);
+    });
+
+  let v = { kind: kinds[0], d: 1.34, mo: 'bonding', iso: 0.2 };
+  let S = 0;
+  let version = 0;
+  let tris = 0;
+  const curves = new Map<OverlapKind, { d: number; s: number }[]>();
+  const curve = (k: OverlapKind) => {
+    if (!curves.has(k)) {
+      const f = fragment(k);
+      curves.set(k, Array.from({ length: 26 }, (_, i) => 0.5 + i * 0.1).map((dA) => ({ d: dA, s: overlap(f, dA / BOHR, 100, 50) })));
+    }
+    return curves.get(k)!;
+  };
+
+  const constrain = (p: ParamValues): ParamValues => ({
+    kind: kinds.includes(p.kind as OverlapKind) ? p.kind : kinds[0],
+    d: Math.min(3, Math.max(0.5, num(p.d, 1.34))),
+    mo: ['bonding', 'antibonding', 'aos'].includes(p.mo as string) ? p.mo : 'bonding',
+    iso: Math.min(0.6, Math.max(0.05, num(p.iso, 0.2))),
+  });
+  const params = (): ParamSpec[] => [
+    { id: 'kind', label: t('moKind'), type: 'select', options: kinds.map((k) => ({ value: k, label: t(`mo_${k.replace('-', '_')}` as 'mo_ss') })) },
+    { id: 'd', label: t('moDist'), type: 'range', min: 0.5, max: 3, step: 0.02 },
+    { id: 'mo', label: t('moShow'), type: 'select', options: ['bonding', 'antibonding', 'aos'].map((x) => ({ value: x, label: t(`moShow_${x}` as 'moShow_aos') })) },
+    { id: 'iso', label: t('orbIso'), type: 'range', min: 0.05, max: 0.6, step: 0.01 },
+  ];
+
+  const clear = () => {
+    for (const o of [...shapes.children]) {
+      shapes.remove(o);
+      if ((o instanceof THREE.Mesh && o.geometry !== sphere) || o instanceof THREE.Line) o.geometry.dispose();
+    }
+  };
+
+  const set = async (p: ParamValues) => {
+    v = constrain(p) as typeof v;
+    const my = ++version;
+    const f = fragment(v.kind);
+    const d = v.d / BOHR;
+    S = overlap(f, d);
+    const at = (x: number) => [x, 0, 0] as [number, number, number];
+    const A = f.termsA.map((tm) => ({ ...tm, at: at(-d / 2) }));
+    const B = f.termsB.map((tm) => ({ ...tm, at: at(d / 2) }));
+    const L = d / 2 + (f.Z === 1 ? 5 : 3.4);
+    const req = (terms: OrbitalRequest['terms']) => compute({ id: ++reqId, n: 1, l: 0, m: 0, Z: f.Z, isoFrac: v.iso, res, terms, L });
+    const sign = v.mo === 'antibonding' ? -1 : 1;
+    const results =
+      v.mo === 'aos' ? await Promise.all([req(A), req(B)]) : [await req([...A, ...B.map((tm) => ({ ...tm, c: sign * tm.c }))])];
+    if (my !== version) return;
+    clear();
+    tris = 0;
+    const k = 5 / L;
+    for (const r of results) {
+      for (const [s, m] of [[r.plus, matA], [r.minus, matB]] as const) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(s.positions, 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(s.normals, 3));
+        const mesh = new THREE.Mesh(g, m);
+        mesh.scale.setScalar(k);
+        shapes.add(mesh);
+        tris += s.positions.length / 9;
+      }
+    }
+    for (const x of [-d / 2, d / 2]) {
+      const a = new THREE.Mesh(sphere, f.Z === 1 ? hMat : atomMat);
+      a.scale.setScalar(0.16);
+      a.position.set(x * k, 0, 0);
+      shapes.add(a);
+    }
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5.5, 0, 0), new THREE.Vector3(5.5, 0, 0)]);
+    shapes.add(new THREE.Line(g, axisMat));
+    sideHtml();
+    cv.setAttribute('aria-label', t('moAria', { kind: t(`mo_${v.kind.replace('-', '_')}` as 'mo_ss'), d: v.d.toFixed(2) }));
+    needs = true;
+  };
+
+  const sideHtml = () => {
+    const e = whEnergies(S);
+    const svg = levelSvg({
+      left: -1, right: -1, lower: e.bonding, upper: e.antibonding, eLower: 2, eUpper: 0,
+      lo: -1.45, hi: Math.max(-0.2, e.antibonding + 0.1),
+      labels: ['φ_A', 'φ_B', t('moBonding'), t('moAntibonding')],
+    });
+    // S(d) curve of the current kind (and π for comparison when σ is shown)
+    const W = 320;
+    const Hc = 150;
+    const X = (dA: number) => 34 + ((dA - 0.5) / 2.5) * (W - 44);
+    const Yc = (s: number) => Hc - 22 - Math.max(-0.2, s) * (Hc - 40);
+    const path = (pts: { d: number; s: number }[]) => pts.map((q, i) => `${i ? 'L' : 'M'}${X(q.d).toFixed(1)} ${Yc(q.s).toFixed(1)}`).join('');
+    const cmp: OverlapKind = v.kind === 'pp-pi' ? 'sp3-sigma' : 'pp-pi';
+    const show = kinds.includes(cmp) ? [v.kind, cmp] : [v.kind];
+    const lines = show.map((k, i) => `<path d="${path(curve(k))}" fill="none" stroke="${i ? MUTED : ACCENT}" stroke-width="${i ? 1.3 : 2}"${i ? ' stroke-dasharray="4 3"' : ''}/>`).join('');
+    const legend = show.map((k, i) => `<tspan fill="${i ? MUTED : ACCENT}">${esc(t(`mo_${k.replace('-', '_')}` as 'mo_ss'))}</tspan>`).join('　');
+    const chart = `<svg viewBox="0 0 ${W} ${Hc}" role="img" aria-label="${esc(t('moCurveAria'))}">
+      <line x1="34" x2="${W - 10}" y1="${Yc(0)}" y2="${Yc(0)}" class="kn-zero"/>
+      ${lines}
+      <line x1="${X(v.d)}" x2="${X(v.d)}" y1="10" y2="${Hc - 22}" class="kn-node"/>
+      <circle cx="${X(v.d)}" cy="${Yc(S)}" r="3.5" fill="${ACCENT}"/>
+      <text x="34" y="12" class="kn-ax">S</text>
+      <text x="${W - 10}" y="${Hc - 6}" text-anchor="end" class="kn-ax">d / Å（0.5–3.0）</text>
+      <text x="40" y="${Hc - 6}" class="kn-ax">${legend}</text>
+    </svg>`;
+    side.innerHTML = `${svg}<p class="kfig">${esc(t('moSLine', { s: f3(S), b: f3(-1 - e.bonding), a: f3(e.antibonding + 1) }))}</p>${chart}`;
+  };
+
+  const conclusion = () => {
+    const e = whEnergies(S);
+    const parts = [t('moSummary', { kind: t(`mo_${v.kind.replace('-', '_')}` as 'mo_ss'), d: v.d.toFixed(2), s: f3(S) })];
+    parts.push(t('moAsym', { b: f3(-1 - e.bonding), a: f3(e.antibonding + 1) }));
+    if (v.kind === 'pp-sigma' || v.kind === 'pp-pi') {
+      const other = overlap(fragment(v.kind === 'pp-sigma' ? 'pp-pi' : 'pp-sigma'), v.d / BOHR);
+      const [sg, pi] = v.kind === 'pp-sigma' ? [S, other] : [other, S];
+      parts.push(t(sg > pi ? 'moSigmaMore' : 'moPiMore', { sg: f3(sg), pi: f3(pi) }));
+    }
+    parts.push(t(v.mo === 'antibonding' ? 'moNodeAnti' : v.mo === 'bonding' ? 'moNodeBond' : 'moAos'));
+    return parts.join(' ');
+  };
+
+  return {
+    params,
+    constrain,
+    set,
+    conclusion,
+    legend: () =>
+      `<div><span class="sw" style="background:var(--ph-a)"></span>${t('knPhasePlus')}　<span class="sw" style="background:var(--ph-b)"></span>${t('knPhaseMinus')}</div><div>${t('moLegendAxis')}</div>`,
+    canvas: () => {
+      renderer.render(scene, camera);
+      return cv;
+    },
+    debug: () => ({ kind: v.kind, d: v.d, S, tris, ...whEnergies(S) }),
+    destroy() {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      worker?.terminate();
+      worker = null;
+      pending.clear();
+      clear();
+      sphere.dispose();
+      for (const m of [matA, matB, atomMat, hMat, axisMat]) m.dispose();
+      renderer.dispose();
+      cv.remove();
+      side.innerHTML = '';
+    },
+  };
+}
+
+/* =========================== hyperconjugation (2D) =========================== */
+
+function hyperconj(host: HTMLElement, side: HTMLElement): VizInstance {
+  const cv = document.createElement('canvas');
+  cv.tabIndex = 0;
+  cv.setAttribute('role', 'img');
+  host.appendChild(cv);
+  const ctx = cv.getContext('2d')!;
+
+  let v = { groups: 1, theta: 0, single: false, species: 'cation' };
+  const deg = (x: number) => (x * Math.PI) / 180;
+
+  const constrain = (p: ParamValues): ParamValues => {
+    const single = p.single === true;
+    return {
+      groups: single ? 1 : Math.min(3, Math.max(0, Math.round(num(p.groups, 1)))),
+      theta: Math.min(120, Math.max(0, num(p.theta, 0))),
+      single,
+      species: p.species === 'radical' ? 'radical' : 'cation',
+    };
+  };
+  const params = (p: ParamValues): ParamSpec[] => {
+    const c = constrain(p);
+    const out: ParamSpec[] = [{ id: 'species', label: t('hcSpecies'), type: 'select', options: ['cation', 'radical'].map((x) => ({ value: x, label: t(`hc_${x}` as 'hc_cation') })) }];
+    if (!c.single) out.push({ id: 'groups', label: t('hcGroups'), type: 'int', min: 0, max: 3, step: 1 });
+    out.push({ id: 'theta', label: t('hcTheta'), type: 'range', min: 0, max: 120, step: 1 });
+    out.push({ id: 'single', label: t('hcSingle'), type: 'toggle' });
+    return out;
+  };
+
+  /** dihedral angles of the C–H bonds that interact */
+  const angles = () => {
+    if (v.groups === 0) return [];
+    const one = methylAngles(deg(v.theta));
+    if (v.single) return [one[0]];
+    // every methyl group contributes Σcos² = 3/2 whatever its rotation; the drawn one is rotated by θ
+    return Array.from({ length: v.groups }, (_, g) => (g === 0 ? one : methylAngles(0))).flat();
+  };
+  const e = () => hyperconjugation(angles(), v.species === 'radical' ? 1 : 0);
+  /** stabilization for 0–3 methyl groups (rotation-independent) */
+  const series = () => [0, 1, 2, 3].map((g) => hyperconjugation(Array.from({ length: g }, () => methylAngles(0)).flat(), v.species === 'radical' ? 1 : 0).stabilization);
+
+  const draw = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(320, host.clientWidth || 640);
+    const H = Math.max(320, host.clientHeight || 480);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+    }
+    cv.style.width = '100%';
+    cv.style.height = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#f7f9fb';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const top = 80;
+    const bottom = H - 80;
+    const cx = W * (W < 560 ? 0.5 : 0.36);
+    const cy = (top + bottom) / 2;
+    const R = Math.max(50, Math.min(W * 0.17, (bottom - top) * 0.36));
+    // back carbon (circle) with the C–H bonds of the methyl group
+    ctx.strokeStyle = MUTED;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.45, 0, 2 * Math.PI);
+    ctx.stroke();
+    // p orbital on the front carbon, axis vertical: upper lobe blue, lower lobe orange (qualitative shape)
+    const lobe = (dir: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = v.species === 'radical' ? 0.55 : 0.32;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + dir * R * 0.62, R * 0.26, R * 0.6, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    lobe(-1, PH_A);
+    lobe(1, PH_B);
+    if (v.groups > 0) {
+      const th = methylAngles(deg(v.theta));
+      th.forEach((a, i) => {
+        if (v.single && i > 0) return;
+        const c2 = Math.cos(a) ** 2;
+        // a dihedral θ from the p axis: bond direction at angle θ from "up" (the upper p lobe)
+        const x1 = cx + R * 0.45 * Math.sin(a);
+        const y1 = cy - R * 0.45 * Math.cos(a);
+        const x2 = cx + R * 1.15 * Math.sin(a);
+        const y2 = cy - R * 1.15 * Math.cos(a);
+        ctx.strokeStyle = c2 > 0.5 ? RED : INK;
+        ctx.lineWidth = 2 + 3 * c2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.fillStyle = INK;
+        ctx.fillText('H', cx + R * 1.3 * Math.sin(a), cy - R * 1.3 * Math.cos(a));
+        ctx.fillStyle = MUTED;
+        ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(`cos²θ = ${c2.toFixed(2)}`, cx + R * 1.62 * Math.sin(a), cy - R * 1.62 * Math.cos(a));
+        ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+      });
+    }
+    // front carbon C+
+    ctx.fillStyle = '#4b4f55';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 9, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.fillText(v.species === 'radical' ? '·' : '+', cx, cy);
+    ctx.fillStyle = INK;
+    ctx.fillText(v.groups === 0 ? t('hcNoGroups') : t('hcNewman'), cx, bottom + 30);
+
+    // stabilization bars for 0–3 methyl groups
+    if (W >= 560) {
+      const s = series();
+      const bx = W * 0.72;
+      const bw = Math.min(46, W * 0.05);
+      const maxS = Math.max(...s, 1e-9);
+      const bh = (bottom - top) * 0.7;
+      ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+      s.forEach((val, g) => {
+        const x = bx + (g - 1.5) * (bw + 12);
+        const h = (val / maxS) * bh;
+        ctx.fillStyle = g === v.groups && !v.single ? ACCENT : '#c9d4de';
+        ctx.fillRect(x - bw / 2, bottom - h, bw, h);
+        ctx.fillStyle = INK;
+        ctx.fillText(t(`hcName${g}` as 'hcName0'), x, bottom + 14);
+      });
+      ctx.fillText(t('hcBars'), bx, top - 10);
+    }
+  };
+  const ro = new ResizeObserver(() => draw());
+  ro.observe(host);
+
+  const sideHtml = () => {
+    const r = e();
+    const k = v.species === 'radical' ? 1 : 0;
+    side.innerHTML =
+      levelSvg({
+        left: -HC.delta, right: 0, lower: r.lower, upper: r.upper, eLower: 2, eUpper: k,
+        lo: Math.min(-HC.delta, r.lower) - 0.15, hi: Math.max(0, r.upper) + 0.2,
+        labels: ['σ(C–H)', 'p', t('moBonding'), t('moAntibonding')],
+      }) + `<p class="kfig">${esc(t('hcLine', { s: r.stabilization.toFixed(3), b: r.beta2.toFixed(3), so: r.secondOrder.toFixed(3) }))}</p>`;
+  };
+
+  const set = async (p: ParamValues) => {
+    v = constrain(p) as typeof v;
+    draw();
+    sideHtml();
+    cv.setAttribute('aria-label', t('hcAria', { g: v.groups }));
+  };
+
+  const conclusion = () => {
+    const r = e();
+    const parts = [t('hcSummary', { name: t(`hcName${v.groups}` as 'hcName0'), sp: t(`hc_${v.species}` as 'hc_cation'), s: r.stabilization.toFixed(3) })];
+    if (v.single) parts.push(t('hcSingleLine', { th: v.theta.toFixed(0), c: Math.cos(deg(v.theta)) ** 2 < 5e-4 ? '0' : (Math.cos(deg(v.theta)) ** 2).toFixed(2) }));
+    else if (v.groups > 0) parts.push(t('hcRotation'));
+    parts.push(t(v.species === 'radical' ? 'hcRadical' : 'hcCation'));
+    return parts.join(' ');
+  };
+
+  return {
+    params,
+    constrain,
+    set,
+    conclusion,
+    hint: () => '',
+    legend: () =>
+      `<div><span class="sw" style="background:var(--ph-a)"></span>${t('knPhasePlus')}　<span class="sw" style="background:var(--ph-b)"></span>${t('knPhaseMinus')}</div><div>${t('hcLegend')}</div>`,
+    canvas: () => cv,
+    debug: () => {
+      const r = e();
+      return { groups: v.groups, theta: v.theta, single: v.single, species: v.species, stabilization: r.stabilization, beta2: r.beta2, series: series() };
+    },
+    destroy() {
+      ro.disconnect();
+      cv.remove();
+      side.innerHTML = '';
+    },
+  };
+}

@@ -17,6 +17,13 @@ export interface OrbitalRequest {
   isoFrac: number;
   /** grid points per edge */
   res: number;
+  /**
+   * optional linear combination Σ c·ψ_nlm(r − at) of hydrogen-like orbitals with the same Z (hybrid orbitals,
+   * two-centre combinations); when given, n / l / m above are ignored
+   */
+  terms?: { n: number; l: number; m: number; c: number; at?: [number, number, number] }[];
+  /** optional half edge of the sampled cube (bohr); default: extent(n, Z) */
+  L?: number;
 }
 
 export interface Surface {
@@ -47,9 +54,10 @@ const EDGE: [number, number][] = [
 
 function sample(req: OrbitalRequest) {
   const { n, l, m, Z, res } = req;
-  const L = extent(n, Z);
+  const L = req.L ?? extent(n, Z);
   const h = (2 * L) / (res - 1);
   const norm = radialNorm(n, l, Z);
+  const terms = req.terms?.map((t) => ({ ...t, at: t.at ?? [0, 0, 0], norm: radialNorm(t.n, t.l, Z) }));
   const f = new Float32Array(res * res * res);
   let maxAbs = 0;
   for (let k = 0; k < res; k++) {
@@ -57,7 +65,10 @@ function sample(req: OrbitalRequest) {
     for (let j = 0; j < res; j++) {
       const y = -L + j * h;
       for (let i = 0; i < res; i++) {
-        const v = psi(n, l, m, Z, -L + i * h, y, z, norm);
+        const x = -L + i * h;
+        let v = 0;
+        if (terms) for (const t of terms) v += t.c * psi(t.n, t.l, t.m, Z, x - t.at[0], y - t.at[1], z - t.at[2], t.norm);
+        else v = psi(n, l, m, Z, x, y, z, norm);
         f[i + res * (j + res * k)] = v;
         if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);
       }

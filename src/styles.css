@@ -144,7 +144,8 @@ a { color: var(--accent); }
 .wrap { width: min(1180px, 100%); margin: 0 auto; padding: 18px 16px 40px; }
 .wrap h1 { font-size: 20px; margin: 4px 0 4px; }
 .lead { color: var(--muted); margin: 0 0 16px; }
-.mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.mods { display: flex; gap: 14px; align-items: flex-start; }
+.mcol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .mod { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
 .mod h3 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .mod h3 small { color: var(--muted); font-weight: 400; font-size: 12px; white-space: nowrap; }
@@ -336,7 +337,18 @@ select { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; ba
 .sitefoot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; padding: 12px 16px 16px; font-size: 12px; color: var(--muted); }
 .sitefoot a { color: var(--accent); }
 .part { margin: 22px 0 0; }
-.parth { font-size: 17px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.parth { font-size: 17px; font-weight: 700; margin: 0 0 10px; padding: 8px 4px 6px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; align-items: baseline; gap: 12px; list-style: none; }
+.parth::-webkit-details-marker, .mod > summary::-webkit-details-marker { display: none; }
+.parth::before, .mod > summary h3::before { content: ""; display: inline-block; width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--muted); transition: transform .15s; align-self: center; flex: none; }
+.part[open] > .parth::before, .mod[open] > summary h3::before { transform: rotate(90deg); }
+.parth small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.parth small.building { border: 0; background: none; padding: 0; }
+.parth:hover { background: var(--soft); }
+.mod > summary { cursor: pointer; list-style: none; border-radius: 5px; }
+.mod > summary h3 { justify-content: flex-start; }
+.mod > summary h3 small { margin-left: auto; }
+.mod[open] > summary { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .parth::before, .mod > summary h3::before { transition: none; } }
 .part .building { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; }
 .about { max-width: 760px; }
 .about h2 { font-size: 16px; margin: 20px 0 6px; }
