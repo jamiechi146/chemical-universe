@@ -696,3 +696,83 @@ test('knowledge batch 1: hybrids, overlap, hyperconjugation and Hückel chains g
   await page.screenshot({ path: join(SHOTS, 'knowledge-butadiene-pop.png') });
   w.check();
 });
+
+test('knowledge batch 2: heteroaromatics, FMO, pKa, stereoisomers and projections give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as Record<string, unknown>);
+  const setP = async (id: string, v: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof v === 'boolean') await el.setChecked(v);
+    else if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v);
+    else
+      await el.evaluate((i, val) => {
+        (i as HTMLInputElement).value = val;
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await page.waitForTimeout(300);
+    await ready();
+  };
+  const act = async (id: string) => {
+    await page.locator(`.kparams [data-a="${id}"]`).click();
+    await page.waitForTimeout(200);
+    await ready();
+  };
+  // pyridine: N δ−, LUMO below benzene; pyrrole: N δ+, HOMO above benzene
+  await page.goto('./#/organic/structure-bonding/heteroaromatics');
+  await ready();
+  let d = await viz();
+  expect((d.charges as number[])[0]).toBeLessThan(0);
+  expect(d.lumoX as number).toBeGreaterThan(-1);
+  await setP('mol', 'pyrrole');
+  d = await viz();
+  expect((d.charges as number[])[0]).toBeGreaterThan(0);
+  expect(d.homoX as number).toBeLessThan(1);
+  // FMO: smaller gap → more stabilization; four electrons → repulsion
+  await page.goto('./#/organic/structure-bonding/frontier-orbitals');
+  await ready();
+  const e1 = (await viz()).dE as number;
+  await setP('gap', '0.5');
+  expect((await viz()).dE as number).toBeLessThan(e1);
+  await setP('electrons', '4');
+  expect((await viz()).dE as number).toBeGreaterThan(0);
+  // pKa: Ka ratios follow from the pKa values
+  await page.goto('./#/organic/acids-bases/pka-factors');
+  await ready();
+  await setP('factor', 'resonance');
+  await setP('pick', '3');
+  d = await viz();
+  expect(d.acid).toBe('acetic');
+  expect(Math.log10(d.ratio as number)).toBeCloseTo(16 - 4.76, 6);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-pka.png') });
+  // stereoisomers: one centre inverted → diastereomer; tartaric acid (R,S) is meso, 3 stereoisomers in all
+  await page.goto('./#/organic/stereochemistry/stereoisomers');
+  await ready();
+  expect((await viz()).isomers).toBe(4);
+  await act('inv0');
+  expect((await viz()).relation).toBe('diastereomer');
+  await act('inv1');
+  expect((await viz()).relation).toBe('enantiomer');
+  await setP('mol', 'tartaric-acid');
+  await act('inv0');
+  d = await viz();
+  expect(d.meso).toBe(true);
+  expect(d.isomers).toBe(3);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-meso.png') });
+  // projections: D-glyceraldehyde has OH on the right; mirror puts it on the left; butane rotated by 120° is gauche
+  await page.goto('./#/organic/stereochemistry/structure-projections');
+  await ready();
+  expect((await viz()).fischer).toEqual([['H', 'OH']]);
+  await act('mirror');
+  expect((await viz()).fischer).toEqual([['OH', 'H']]);
+  await setP('mol', 'butane');
+  await setP('view', 'newman');
+  await setP('rot', '120');
+  expect((await viz()).dihedral as number).toBeCloseTo(60, 0);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-newman.png') });
+  await setP('view', 'wedge');
+  await setP('mol', 'tartaric-acid');
+  await setP('view', 'wedge');
+  await page.waitForFunction(() => (window.__KN__!.viz() as { wedge: boolean }).wedge === true);
+  w.check();
+});

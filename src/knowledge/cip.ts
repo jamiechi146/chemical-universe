@@ -223,10 +223,165 @@ export function swapBranches(mol: Mol, centre: number, a: number, b: number, kee
 export interface Molecule3dData {
   /** molecule ids from src/knowledge/molecules/list.ts, offered in this order */
   molecules: string[];
+  /**
+   * 'cip' (default): priorities and R/S, mirror image, exchange of substituents 3 and 4, view from opposite 4;
+   * 'isomers': invert single stereocentres, relation to the starting isomer (identical / enantiomer /
+   * diastereomer), meso forms; 'projections': wedge-and-dash, Newman and Fischer drawings of the same molecule
+   */
+  mode?: 'cip' | 'isomers' | 'projections';
 }
 
 export function checkMolecule3dData(d: unknown, known: string[]): string[] {
   const x = d as Partial<Molecule3dData> | undefined;
   if (!x || !Array.isArray(x.molecules) || !x.molecules.length) return ['molecule-3d: data.molecules 不能为空'];
   return x.molecules.filter((m) => !known.includes(m)).map((m) => `molecule-3d: 分子 ${m} 不在分子库中`);
+}
+
+/* ---------- several stereocentres, projections ---------- */
+
+/**
+ * Invert one stereocentre by exchanging two of its substituents: the two smallest branches that contain no
+ * other stereocentre (so that no other centre is mirrored with them). Returns null if no such pair exists.
+ */
+export function invertCentre(mol: Mol, centre: number, others: number[]): Mol | null {
+  const nb = neighbours(mol);
+  const branches = nb[centre]
+    .map(({ atom }) => ({ atom, set: branchAtoms(mol, centre, atom) }))
+    .filter((b): b is { atom: number; set: number[] } => !!b.set && !b.set.some((a) => others.includes(a)))
+    .sort((a, b) => a.set.length - b.set.length);
+  if (branches.length < 2) return null;
+  const [a, b] = branches;
+  const keep = nb[centre].map((x) => x.atom).filter((x) => x !== a.atom && x !== b.atom) as [number, number];
+  return swapBranches(mol, centre, a.atom, b.atom, keep);
+}
+
+/** atom tokens of a SMILES string in atom order (bracket atoms and organic-subset atoms) */
+export function smilesAtoms(smiles: string): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  const re = /\[[^\]]+\]|Br|Cl|[BCNOPSFI]|[bcnops]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(smiles))) out.push({ start: m.index, end: m.index + m[0].length });
+  return out;
+}
+
+/** invert the given atoms (heavy-atom indices in SMILES order) by toggling @ and @@ in their bracket atoms */
+export function invertSmiles(smiles: string, atoms: number[]): string {
+  const toks = smilesAtoms(smiles);
+  let out = smiles;
+  for (const i of [...atoms].sort((a, b) => b - a)) {
+    const tk = toks[i];
+    if (!tk) continue;
+    const s = out.slice(tk.start, tk.end);
+    if (!s.includes('@')) continue;
+    const flipped = s.includes('@@') ? s.replace('@@', '@') : s.replace('@', '@@');
+    out = out.slice(0, tk.start) + flipped + out.slice(tk.end);
+  }
+  return out;
+}
+
+/** condensed label of the substituent that starts at `first` (seen from `from`), e.g. OH, CH₃, CHO, COOH */
+export function groupLabel(mol: Mol, from: number, first: number): string {
+  const set = branchAtoms(mol, from, first);
+  if (!set) return mol.atoms[first].el;
+  const count: Record<string, number> = {};
+  for (const a of set) count[mol.atoms[a].el] = (count[mol.atoms[a].el] ?? 0) + 1;
+  const key = Object.keys(count)
+    .sort()
+    .map((e) => `${e}${count[e]}`)
+    .join('');
+  if (key === 'C1H3O1' && mol.atoms[first].el === 'O') return 'OCH₃';
+  const known: Record<string, string> = {
+    H1: 'H', F1: 'F', Cl1: 'Cl', Br1: 'Br', I1: 'I', H1O1: 'OH', H2N1: 'NH₂', C1H3: 'CH₃', C2H5: 'CH₂CH₃',
+    C1H1O1: 'CHO', C1H1O2: 'COOH', C1H3O1: 'CH₂OH',
+  };
+  return known[key] ?? key.replace(/1(?=[A-Z]|$)/g, '');
+}
+
+/**
+ * Fischer projection of a chain (atom indices, top to bottom): for every inner atom, which of its two other
+ * substituents is drawn on the left. Convention: vertical bonds point away from the viewer, horizontal bonds
+ * towards the viewer; with U, D the vectors to the atoms above and below, the left substituent L satisfies
+ * U · (D × L) > 0 (checked against the ideal geometry U = (0, 1, −1), D = (0, −1, −1), L = (−1, 0, 1)).
+ */
+export function fischer(mol: Mol, chain: number[]): { atom: number; left: string; right: string; leftAtom: number; rightAtom: number }[] {
+  const nb = neighbours(mol);
+  const out = [];
+  for (let i = 1; i < chain.length - 1; i++) {
+    const c = chain[i];
+    const P = mol.atoms[c];
+    const vec = (a: number) => [mol.atoms[a].x - P.x, mol.atoms[a].y - P.y, mol.atoms[a].z - P.z];
+    const [U, D] = [vec(chain[i - 1]), vec(chain[i + 1])];
+    const side = nb[c].map((x) => x.atom).filter((a) => a !== chain[i - 1] && a !== chain[i + 1]);
+    const [a, b] = side;
+    const L = vec(a);
+    const cross = [D[1] * L[2] - D[2] * L[1], D[2] * L[0] - D[0] * L[2], D[0] * L[1] - D[1] * L[0]];
+    const s = U[0] * cross[0] + U[1] * cross[1] + U[2] * cross[2];
+    const [la, ra] = s > 0 ? [a, b] : [b, a];
+    out.push({ atom: c, left: groupLabel(mol, c, la), right: groupLabel(mol, c, ra), leftAtom: la, rightAtom: ra });
+  }
+  return out;
+}
+
+/** rotate the part of the molecule behind `back` (seen from `front`) about the front–back axis by `angle` */
+export function rotateBack(mol: Mol, front: number, back: number, angle: number): Mol {
+  const set = branchAtoms(mol, front, back);
+  if (!set) return mol;
+  const F = mol.atoms[front];
+  const B = mol.atoms[back];
+  const k = [B.x - F.x, B.y - F.y, B.z - F.z];
+  const kl = Math.hypot(k[0], k[1], k[2]);
+  const [ux, uy, uz] = k.map((v) => v / kl);
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const move = new Set(set);
+  return {
+    ...mol,
+    atoms: mol.atoms.map((a, i) => {
+      if (!move.has(i) || i === back) return a;
+      // Rodrigues' rotation about the axis through B
+      const v = [a.x - B.x, a.y - B.y, a.z - B.z];
+      const dot = ux * v[0] + uy * v[1] + uz * v[2];
+      const cr = [uy * v[2] - uz * v[1], uz * v[0] - ux * v[2], ux * v[1] - uy * v[0]];
+      return {
+        ...a,
+        x: B.x + v[0] * c + cr[0] * s + ux * dot * (1 - c),
+        y: B.y + v[1] * c + cr[1] * s + uy * dot * (1 - c),
+        z: B.z + v[2] * c + cr[2] * s + uz * dot * (1 - c),
+      };
+    }),
+  };
+}
+
+/**
+ * Newman projection along front → back: angles (radians, 0 = up, clockwise on the screen of a viewer looking
+ * from the front atom towards the back atom) of the other substituents of both atoms, with their labels.
+ */
+export function newman(mol: Mol, front: number, back: number) {
+  const nb = neighbours(mol);
+  const F = mol.atoms[front];
+  const B = mol.atoms[back];
+  const k = [B.x - F.x, B.y - F.y, B.z - F.z];
+  const kl = Math.hypot(k[0], k[1], k[2]);
+  const u = k.map((v) => v / kl);
+  const proj = (from: MolAtom, a: number) => {
+    const v = [mol.atoms[a].x - from.x, mol.atoms[a].y - from.y, mol.atoms[a].z - from.z];
+    const d = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+    return [v[0] - d * u[0], v[1] - d * u[1], v[2] - d * u[2]];
+  };
+  const fs = nb[front].map((x) => x.atom).filter((a) => a !== back);
+  const bs = nb[back].map((x) => x.atom).filter((a) => a !== front);
+  // screen axes: "up" = the first front substituent projected onto the plane perpendicular to u;
+  // "right" = u × up (the viewer looks along u, so u points into the screen)
+  const up0 = proj(F, fs[0]);
+  const ul = Math.hypot(up0[0], up0[1], up0[2]);
+  const up = up0.map((v) => v / ul);
+  const right = [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]];
+  const ang = (from: MolAtom, a: number) => {
+    const p = proj(from, a);
+    return Math.atan2(p[0] * right[0] + p[1] * right[1] + p[2] * right[2], p[0] * up[0] + p[1] * up[1] + p[2] * up[2]);
+  };
+  return {
+    front: fs.map((a) => ({ atom: a, angle: ang(F, a), label: groupLabel(mol, front, a) })),
+    back: bs.map((a) => ({ atom: a, angle: ang(B, a), label: groupLabel(mol, back, a) })),
+  };
 }

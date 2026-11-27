@@ -8,12 +8,20 @@ export interface MoleculeSpec {
   smiles: string;
   /** name without the stereodescriptor (the page computes R/S from the coordinates) */
   name: string;
+  /** Fischer projection: main-chain atoms (heavy-atom indices in SMILES order), top to bottom */
+  fischer?: number[];
+  /** Newman projection: the bond to look along, [front atom, back atom] */
+  newman?: [number, number];
 }
 
 export const MOLECULE_LIST: MoleculeSpec[] = [
   { id: 'bromochlorofluoromethane', smiles: 'F[C@H](Cl)Br', name: '溴氯氟甲烷（bromochlorofluoromethane）' },
   { id: '2-butanol', smiles: 'C[C@H](O)CC', name: '2-丁醇（butan-2-ol）' },
-  { id: 'alanine', smiles: 'N[C@@H](C)C(=O)O', name: '丙氨酸（alanine，中性形式）' },
-  { id: 'glyceraldehyde', smiles: 'O=C[C@H](O)CO', name: '甘油醛（glyceraldehyde）' },
+  { id: 'alanine', smiles: 'N[C@@H](C)C(=O)O', name: '丙氨酸（alanine，中性形式）', fischer: [3, 1, 2] },
+  { id: 'glyceraldehyde', smiles: 'O=C[C@H](O)CO', name: '甘油醛（glyceraldehyde）', fischer: [1, 2, 4], newman: [2, 1] },
   { id: '3-methylcyclohexanone', smiles: 'C[C@@H]1CCCC(=O)C1', name: '3-甲基环己酮（3-methylcyclohexanone）' },
+  { id: '2-bromo-3-chlorobutane', smiles: 'C[C@@H](Br)[C@H](Cl)C', name: '2-溴-3-氯丁烷（2-bromo-3-chlorobutane）', fischer: [0, 1, 3, 5], newman: [1, 3] },
+  { id: 'tartaric-acid', smiles: 'OC(=O)[C@@H](O)[C@H](O)C(=O)O', name: '酒石酸（tartaric acid）', fischer: [1, 3, 5, 7], newman: [3, 5] },
+  { id: '1,2-dimethylcyclohexane', smiles: 'C[C@@H]1CCCC[C@H]1C', name: '1,2-二甲基环己烷（1,2-dimethylcyclohexane）' },
+  { id: 'butane', smiles: 'CCCC', name: '丁烷（butane）', newman: [1, 2] },
 ];

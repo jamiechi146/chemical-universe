@@ -218,23 +218,98 @@ export function chainSystem(n: number, q: number) {
   return { n, q, electrons, mos, ePi, eLoc: localizedEnergy(n, electrons), unpaired: unpaired(mos), homo, lumo, ...populations(mos, true) };
 }
 
+/* ---------- rings with heteroatoms ---------- */
+
+/**
+ * Heteroatom parameters (Streitwieser): α_X = α + h·β, β_CX = k·β. "N1" pyridine-type nitrogen (one π electron,
+ * lone pair in the ring plane), "N2" pyrrole-type nitrogen (two π electrons), "O2" furan-type oxygen.
+ */
+export const HETERO: Record<'N1' | 'N2' | 'O2', { el: string; e: number; h: number; k: number }> = {
+  N1: { el: 'N', e: 1, h: 0.5, k: 1.0 },
+  N2: { el: 'N', e: 2, h: 1.5, k: 0.8 },
+  O2: { el: 'O', e: 2, h: 2.0, k: 0.8 },
+};
+export type RingAtom = 'C' | keyof typeof HETERO;
+
+export interface HuckelMolecule {
+  id: string;
+  name: string;
+  /** ring atoms in order (planar monocycle) */
+  ring: RingAtom[];
+  charge: number;
+  /** one or two sentences shown in the conclusion (content, Chinese) */
+  note: string;
+}
+
+/** Hückel matrix of a ring with heteroatoms (units of β) */
+export function heteroMatrix(ring: RingAtom[]): number[][] {
+  const n = ring.length;
+  const M = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  ring.forEach((a, i) => {
+    if (a !== 'C') M[i][i] = HETERO[a].h;
+    const j = (i + 1) % n;
+    const b = ring[j];
+    const k = a !== 'C' ? HETERO[a].k : b !== 'C' ? HETERO[b].k : 1;
+    M[i][j] = M[j][i] = k;
+  });
+  return M;
+}
+
+/** π electrons each ring atom brings */
+export const ringElectrons = (ring: RingAtom[]) => ring.map((a) => (a === 'C' ? 1 : HETERO[a].e));
+
+/** a ring molecule: orbitals (closed form for all-carbon rings, Jacobi otherwise), filling, populations */
+export function heteroSystem(m: HuckelMolecule) {
+  const n = m.ring.length;
+  const own = ringElectrons(m.ring);
+  const electrons = own.reduce((a, b) => a + b, 0) - m.charge;
+  const allC = m.ring.every((a) => a === 'C');
+  const M = heteroMatrix(m.ring);
+  const mos: Mo[] = allC
+    ? ringOrbitals(n)
+    : (() => {
+        const j = jacobi(M);
+        return j.values.map((x, i) => ({ x, c: j.vectors[i], occ: 0 }));
+      })();
+  fill(mos, electrons);
+  const pop = populations(mos, false);
+  // π charge relative to the electrons the atom brings: e_r − Σ n_i c_ir²
+  const charges = pop.charges.map((q, r) => q - 1 + own[r]);
+  const { homo, lumo } = frontier(mos);
+  return { n, electrons, mos, M, ePi: piEnergy(mos), charges, bondOrders: pop.bondOrders, unpaired: unpaired(mos), homo, lumo, cls: huckelClass(electrons) };
+}
+
 /* ---------- data of the "huckel" visualization type ---------- */
 
 export interface HuckelData {
-  /** 'monocycle': planar ring C_n; 'chain': linear conjugated chain C_n (both: Hückel, carbon only) */
-  mode: 'monocycle' | 'chain';
-  /** sizes offered (nMin = nMax fixes the size) */
+  /**
+   * 'monocycle': planar ring C_n; 'chain': linear conjugated chain C_n (both carbon only, size and charge are
+   * parameters); 'molecules': a list of planar rings, possibly with heteroatoms
+   */
+  mode: 'monocycle' | 'chain' | 'molecules';
+  /** sizes offered (nMin = nMax fixes the size); not used by 'molecules' */
   nMin: number;
   nMax: number;
   /** charges offered (default −2 … +2) */
   qMin?: number;
   qMax?: number;
+  /** 'molecules' mode */
+  molecules?: HuckelMolecule[];
 }
 
 export function checkHuckelData(d: unknown): string[] {
   const x = d as Partial<HuckelData> | undefined;
-  if (!x || (x.mode !== 'monocycle' && x.mode !== 'chain')) return ['huckel: data.mode 必须是 monocycle 或 chain'];
+  if (!x || !['monocycle', 'chain', 'molecules'].includes(x.mode as string)) return ['huckel: data.mode 必须是 monocycle、chain 或 molecules'];
   const out: string[] = [];
+  if (x.mode === 'molecules') {
+    if (!x.molecules?.length) return ['huckel: molecules 模式需要分子列表'];
+    for (const m of x.molecules) {
+      if (m.ring.length < 3 || m.ring.length > 12) out.push(`huckel: ${m.id} 的环大小无效`);
+      if (m.ring.some((a) => a !== 'C' && !(a in HETERO))) out.push(`huckel: ${m.id} 含未知的环原子`);
+      if (!m.name || !m.note) out.push(`huckel: ${m.id} 缺少名称或说明`);
+    }
+    return out;
+  }
   const lo = x.mode === 'monocycle' ? 3 : 2;
   if (!Number.isInteger(x.nMin) || !Number.isInteger(x.nMax) || x.nMin! < lo || x.nMax! > 12 || x.nMin! > x.nMax!) out.push(`huckel: nMin / nMax 无效（${lo} ≤ nMin ≤ nMax ≤ 12）`);
   const qMin = x.qMin ?? -2;

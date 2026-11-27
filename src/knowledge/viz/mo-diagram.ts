@@ -8,7 +8,7 @@
 // Every number comes from src/knowledge/mo.ts; energies are qualitative (illustrative units).
 import * as THREE from 'three';
 import { Orbit } from '../../engine/viewer3d.ts';
-import { checkMoData, fragment, hyperconjugation, methylAngles, overlap, whEnergies, HC, type MoData, type OverlapKind } from '../mo.ts';
+import { checkMoData, fmo, fragment, hyperconjugation, methylAngles, overlap, whEnergies, HC, type MoData, type OverlapKind } from '../mo.ts';
 import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
 import OrbitalWorker from './orbital.worker.ts?worker&inline';
 import { t } from '../../i18n/index.ts';
@@ -58,7 +58,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const data = item.data as MoData;
   const problems = checkMoData(data);
   if (problems.length) throw new Error(problems.join('; '));
-  return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : hyperconj(host, side);
+  return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : data.mode === 'fmo' ? fmoView(host, side) : hyperconj(host, side);
 }
 
 /* =========================== two-centre (3D) =========================== */
@@ -461,6 +461,199 @@ function hyperconj(host: HTMLElement, side: HTMLElement): VizInstance {
     debug: () => {
       const r = e();
       return { groups: v.groups, theta: v.theta, single: v.single, species: v.species, stabilization: r.stabilization, beta2: r.beta2, series: series() };
+    },
+    destroy() {
+      ro.disconnect();
+      cv.remove();
+      side.innerHTML = '';
+    },
+  };
+}
+
+/* =========================== frontier orbitals (2D) =========================== */
+
+function fmoView(host: HTMLElement, side: HTMLElement): VizInstance {
+  const cv = document.createElement('canvas');
+  cv.tabIndex = 0;
+  cv.setAttribute('role', 'img');
+  host.appendChild(cv);
+  const ctx = cv.getContext('2d')!;
+  let v = { electrons: '2', gap: 1, s: 0.15 };
+
+  const constrain = (p: ParamValues): ParamValues => ({
+    electrons: p.electrons === '4' ? '4' : '2',
+    gap: Math.min(3, Math.max(0.1, num(p.gap, 1))),
+    s: Math.min(0.3, Math.max(0, num(p.s, 0.15))),
+  });
+  const params = (): ParamSpec[] => [
+    { id: 'electrons', label: t('fmCase'), type: 'select', options: [{ value: '2', label: t('fmCase2') }, { value: '4', label: t('fmCase4') }] },
+    { id: 'gap', label: t('fmGap'), type: 'range', min: 0.1, max: 3, step: 0.05 },
+    { id: 's', label: t('fmS'), type: 'range', min: 0, max: 0.3, step: 0.01 },
+  ];
+  const r = () => fmo(v.gap, v.s, v.electrons === '4' ? 4 : 2);
+
+  const draw = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(320, host.clientWidth || 640);
+    const H = Math.max(320, host.clientHeight || 480);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+    }
+    cv.style.width = '100%';
+    cv.style.height = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#f7f9fb';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const res = r();
+    const four = v.electrons === '4';
+    const top = 90;
+    const bottom = H - 90;
+    const narrow = W < 620;
+    const dW = narrow ? W : W * 0.5;
+    // energy diagram: fixed scale from −2.6 to +0.6 so that moving the gap moves the levels visibly
+    const Y = (e: number) => top + ((0.6 - e) / 3.2) * (narrow ? (bottom - top) * 0.55 : bottom - top);
+    const xL = dW * 0.2;
+    const xM = dW * 0.5;
+    const xR = dW * 0.8;
+    const bar = Math.min(70, dW * 0.16);
+    const level = (x: number, e: number, k: number, hi = false) => {
+      ctx.strokeStyle = hi ? ACCENT : INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x - bar / 2, Y(e));
+      ctx.lineTo(x + bar / 2, Y(e));
+      ctx.stroke();
+      const arrow = (ax: number, up: boolean) => {
+        const y = Y(e);
+        ctx.strokeStyle = RED;
+        ctx.fillStyle = RED;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ax, y + (up ? 8 : -8));
+        ctx.lineTo(ax, y + (up ? -10 : 10));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ax, y + (up ? -12 : 12));
+        ctx.lineTo(ax - 3.5, y + (up ? -6 : 6));
+        ctx.lineTo(ax + 3.5, y + (up ? -6 : 6));
+        ctx.closePath();
+        ctx.fill();
+      };
+      if (k >= 1) arrow(x - (k === 2 ? 5 : 0), true);
+      if (k === 2) arrow(x + 5, false);
+    };
+    const dash = (x1: number, e1: number, x2: number, e2: number) => {
+      ctx.strokeStyle = MUTED;
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x1, Y(e1));
+      ctx.lineTo(x2, Y(e2));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    dash(xL + bar / 2, res.donor, xM - bar / 2, res.lower);
+    dash(xL + bar / 2, res.donor, xM - bar / 2, res.upper);
+    dash(xR - bar / 2, res.acceptor, xM + bar / 2, res.lower);
+    dash(xR - bar / 2, res.acceptor, xM + bar / 2, res.upper);
+    level(xL, res.donor, 2);
+    level(xR, res.acceptor, four ? 2 : 0);
+    level(xM, res.lower, 2, true);
+    level(xM, res.upper, four ? 2 : 0, true);
+    ctx.fillStyle = INK;
+    ctx.fillText(t('fmDonor'), xL, Y(res.donor) + 26);
+    ctx.fillText(t(four ? 'fmFilled' : 'fmAcceptor'), xR, Y(res.acceptor) - 24);
+    // gap bracket
+    ctx.strokeStyle = MUTED;
+    ctx.beginPath();
+    ctx.moveTo(xR + bar / 2 + 10, Y(res.acceptor));
+    ctx.lineTo(xR + bar / 2 + 10, Y(res.donor));
+    ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.textAlign = 'left';
+    ctx.fillText('ΔE', xR + bar / 2 + 14, (Y(res.acceptor) + Y(res.donor)) / 2);
+
+    // curve: change of energy against the gap (exact; second order for 2 electrons)
+    if (!narrow) {
+      const x0 = W * 0.58;
+      const x1 = W - 30;
+      const cTop = top + 10;
+      const cBot = bottom - 10;
+      const gaps = Array.from({ length: 120 }, (_, i) => 0.1 + (2.9 * i) / 119);
+      const vals = gaps.map((g) => fmo(g, v.s, four ? 4 : 2));
+      const exact = vals.map((q) => q.dE);
+      const so = four ? [] : vals.map((q) => q.secondOrder);
+      const yMax = four ? Math.max(0.05, ...exact) : 0;
+      const yMin = four ? 0 : Math.min(-0.05, ...exact) * 1.15;
+      const X = (g: number) => x0 + ((g - 0.1) / 2.9) * (x1 - x0);
+      const Yc = (e: number) => cTop + ((yMax - Math.max(yMin, Math.min(yMax, e))) / (yMax - yMin || 1)) * (cBot - cTop);
+      ctx.strokeStyle = '#d4dbe3';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, Yc(0));
+      ctx.lineTo(x1, Yc(0));
+      ctx.moveTo(x0, cTop);
+      ctx.lineTo(x0, cBot);
+      ctx.stroke();
+      const line = (ys: number[], color: string, dashed: boolean) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = dashed ? 1.3 : 2.2;
+        ctx.setLineDash(dashed ? [5, 4] : []);
+        ctx.beginPath();
+        ys.forEach((y, i) => (i ? ctx.lineTo(X(gaps[i]), Yc(y)) : ctx.moveTo(X(gaps[i]), Yc(y))));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      if (so.length) line(so, MUTED, true);
+      line(exact, ACCENT, false);
+      ctx.fillStyle = ACCENT;
+      ctx.beginPath();
+      ctx.arc(X(v.gap), Yc(res.dE), 4.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'center';
+      ctx.fillText(t(four ? 'fmCurve4' : 'fmCurve2'), (x0 + x1) / 2, cTop - 18);
+      ctx.fillStyle = MUTED;
+      ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('ΔE', x1 - 10, Yc(0) + (four ? 14 : -14));
+      if (so.length) ctx.fillText(t('fmSecondOrder'), (x0 + x1) / 2, cBot + 16);
+    }
+  };
+  const ro = new ResizeObserver(() => draw());
+  ro.observe(host);
+
+  const set = async (p: ParamValues) => {
+    v = constrain(p) as typeof v;
+    draw();
+    const res = r();
+    side.innerHTML = `<p class="kfig">${esc(t('fmLine', { d: f3(res.dE), so: Number.isFinite(res.secondOrder) ? f3(res.secondOrder) : '—' }))}</p>`;
+    cv.setAttribute('aria-label', t('fmAria', { g: v.gap.toFixed(2), s: v.s.toFixed(2) }));
+  };
+
+  const conclusion = () => {
+    const res = r();
+    if (v.electrons === '4') return [t('fmSum4', { d: f3(res.dE) }), t('fm4Why')].join(' ');
+    const parts = [t('fmSum2', { d: f3(-res.dE) })];
+    parts.push(t('fmTrend'));
+    if (Number.isFinite(res.secondOrder) && Math.abs(res.secondOrder - res.dE) > 0.1 * Math.abs(res.dE)) parts.push(t('fmSoFails'));
+    return parts.join(' ');
+  };
+
+  return {
+    params,
+    constrain,
+    set,
+    conclusion,
+    hint: () => '',
+    legend: () => `<div>${t('fmLegend')}</div>`,
+    canvas: () => cv,
+    debug: () => {
+      const res = r();
+      return { electrons: v.electrons, gap: v.gap, s: v.s, dE: res.dE, secondOrder: Number.isFinite(res.secondOrder) ? res.secondOrder : 0 };
     },
     destroy() {
       ro.disconnect();

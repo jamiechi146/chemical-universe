@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { ELEMENTS, Orbit } from '../../engine/viewer3d.ts';
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
-import { branchLabel, checkMolecule3dData, mirror, stereocentres, swapBranches, type Centre, type Mol, type Molecule3dData } from '../cip.ts';
+import { branchAtoms, branchLabel, checkMolecule3dData, groupLabel as groupLabelFn, fischer, invertCentre, invertSmiles, mirror, newman, rotateBack, stereocentres, swapBranches, type Centre, type Mol, type Molecule3dData } from '../cip.ts';
+import { loadOCL } from '../../chem/structure.ts';
 import { MOLECULES } from '../molecules/molecules.generated.ts';
 import { MOLECULE_LIST } from '../molecules/list.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
@@ -42,6 +43,11 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const problems = checkMolecule3dData(data, Object.keys(MOLECULES));
   if (problems.length) throw new Error(problems.join('; '));
   const specs = data.molecules.map((id) => MOLECULE_LIST.find((m) => m.id === id)!);
+  const mode = data.mode ?? 'cip';
+  const specOf = (id: string) => specs.find((s) => s.id === id) ?? specs[0];
+  /** stereocentres of the stored molecule, in atom order */
+  const baseCentres = (id: string) => stereocentres(MOLECULES[id]).map((c) => c.atom);
+  const viewsOf = (id: string) => ['3d', 'wedge', ...(specOf(id).newman ? ['newman'] : []), ...(specOf(id).fischer ? ['fischer'] : [])];
 
   /* ---------- scene ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -51,6 +57,14 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const cv = renderer.domElement;
   cv.tabIndex = 0;
   cv.setAttribute('role', 'img');
+  // 2D drawings (wedge-and-dash, Newman, Fischer) on a canvas laid over the 3D view
+  const cv2 = document.createElement('canvas');
+  cv2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;cursor:default';
+  cv2.setAttribute('role', 'img');
+  cv2.tabIndex = 0;
+  cv2.hidden = true;
+  host.appendChild(cv2);
+  const g2 = cv2.getContext('2d')!;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
@@ -112,18 +126,32 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   };
 
   /* ---------- state ---------- */
-  let v = { mol: specs[0].id, labels: true, look: false, mirror: false, swap: false };
+  let v = { mol: specs[0].id, labels: true, look: false, mirror: false, swap: false, inv: 0, view: '3d', rot: 0 };
+  /** results from OpenChemLib (isomers mode): relation to the starting isomer, meso, number of stereoisomers */
+  let iso: { relation: string; meso: boolean; count: number } | null = null;
+  let wedgeImg: HTMLImageElement | null = null;
+  let wedgeKey = '';
   let mol: Mol = MOLECULES[v.mol];
   let centres: Centre[] = [];
   let swapOk = true;
 
-  const constrain = (p: ParamValues): ParamValues => ({
-    mol: specs.some((s) => s.id === p.mol) ? (p.mol as string) : specs[0].id,
-    labels: p.labels !== false,
-    look: p.look === true,
-    mirror: p.mirror === true,
-    swap: p.swap === true,
-  });
+  const constrain = (p: ParamValues): ParamValues => {
+    const mol = specs.some((s) => s.id === p.mol) ? (p.mol as string) : specs[0].id;
+    const n = baseCentres(mol).length;
+    const inv = typeof p.inv === 'number' && Number.isFinite(p.inv) ? Math.max(0, Math.min((1 << n) - 1, Math.round(p.inv))) : 0;
+    const views = viewsOf(mol);
+    const rot = typeof p.rot === 'number' && Number.isFinite(p.rot) ? Math.max(0, Math.min(360, p.rot)) : 0;
+    return {
+      mol,
+      labels: p.labels !== false,
+      look: p.look === true,
+      mirror: p.mirror === true,
+      swap: p.swap === true,
+      inv,
+      view: views.includes(p.view as string) ? (p.view as string) : '3d',
+      rot,
+    };
+  };
 
   /** can substituents 3 and 4 be exchanged (not when they belong to the same ring)? */
   const canSwap = (id: string) => {
@@ -134,24 +162,62 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     return !!swapBranches(m, c.atom, b3, b4, [b1, b2]);
   };
 
-  const params = (p: ParamValues): ParamSpec[] => [
-    { id: 'mol', label: t('m3Mol'), type: 'select', options: specs.map((s) => ({ value: s.id, label: s.name })) },
-    { id: 'labels', label: t('m3Labels'), type: 'toggle' },
-    { id: 'look', label: t('m3Look'), type: 'toggle' },
-    { id: 'mirror', label: t('m3Mirror'), type: 'action' },
-    { id: 'swap', label: t('m3Swap'), type: 'action', disabled: !canSwap(constrain(p).mol as string) },
-  ];
+  const params = (p: ParamValues): ParamSpec[] => {
+    const c = constrain(p);
+    const molSel: ParamSpec = { id: 'mol', label: t('m3Mol'), type: 'select', options: specs.map((s) => ({ value: s.id, label: s.name })) };
+    if (mode === 'isomers')
+      return [
+        molSel,
+        { id: 'labels', label: t('m3Labels'), type: 'toggle' },
+        ...baseCentres(c.mol as string).map((_, i) => ({ id: `inv${i}`, label: t('m3Invert', { i: i + 1 }), type: 'action' as const })),
+        { id: 'mirror', label: t('m3Mirror'), type: 'action' },
+      ];
+    if (mode === 'projections')
+      return [
+        molSel,
+        { id: 'view', label: t('m3View'), type: 'select', options: viewsOf(c.mol as string).map((x) => ({ value: x, label: t(`m3View_${x}` as 'm3View_3d') })) },
+        ...(specOf(c.mol as string).newman ? [{ id: 'rot', label: t('m3Rot'), type: 'range' as const, min: 0, max: 360, step: 5 }] : []),
+        { id: 'labels', label: t('m3Labels'), type: 'toggle' },
+        { id: 'mirror', label: t('m3Mirror'), type: 'action' },
+      ];
+    return [
+      molSel,
+      { id: 'labels', label: t('m3Labels'), type: 'toggle' },
+      { id: 'look', label: t('m3Look'), type: 'toggle' },
+      { id: 'mirror', label: t('m3Mirror'), type: 'action' },
+      { id: 'swap', label: t('m3Swap'), type: 'action', disabled: !canSwap(c.mol as string) },
+    ];
+  };
 
   const action = (id: string, p: ParamValues): ParamValues => {
     const c = constrain(p);
     if (id === 'mirror') return { ...c, mirror: !c.mirror };
     if (id === 'swap' && canSwap(c.mol as string)) return { ...c, swap: !c.swap };
+    const m = id.match(/^inv(\d+)$/);
+    if (m) return { ...c, inv: (c.inv as number) ^ (1 << Number(m[1])) };
     return c;
   };
 
-  /** coordinates for the current state: base → (swap 3 ↔ 4) → (mirror) */
+  /** centres (atom indices of the stored molecule) whose configuration differs from the stored molecule */
+  const flipped = () => {
+    const all = baseCentres(v.mol);
+    return all.filter((_, i) => Boolean(v.inv & (1 << i)) !== v.mirror);
+  };
+
+  /** coordinates for the current state: base → (swap 3 ↔ 4 | inverted centres | rotation about the Newman bond) → (mirror) */
   const build = (): Mol => {
     let m = MOLECULES[v.mol];
+    if (mode !== 'cip') {
+      const all = baseCentres(v.mol);
+      all.forEach((a, i) => {
+        if (!(v.inv & (1 << i))) return;
+        const r = invertCentre(m, a, all.filter((x) => x !== a));
+        if (r) m = r;
+      });
+      const nm = specOf(v.mol).newman;
+      if (nm && v.rot) m = rotateBack(m, nm[0], nm[1], (v.rot * Math.PI) / 180);
+      return v.mirror ? mirror(m) : m;
+    }
     const c0 = stereocentres(m)[0];
     swapOk = false;
     if (c0) {
@@ -195,8 +261,8 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     if (!v.labels) return;
     for (const c of centres) {
       const P = vec(c.atom);
-      // priorities next to the first atom of each branch
-      for (const b of c.branches) {
+      // priorities next to the first atom of each branch (the isomers page shows only R/S, to stay legible)
+      for (const b of mode === 'isomers' ? [] : c.branches) {
         const pos = vec(b.atom);
         const out = pos.clone().sub(P).normalize().multiplyScalar(0.62);
         const s = label(String(b.rank), '#155e7a');
@@ -208,6 +274,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
       const u = P.clone().sub(vec(c.branches[3].atom)).normalize();
       d.position.copy(P.clone().add(u.clone().multiplyScalar(1.45)));
       world.add(d);
+      if (mode === 'isomers') continue;
       // curved arrow 1 → 2 → 3 around the axis u, seen from the side opposite priority 4
       const ref = vec(c.branches[0].atom).sub(P);
       const e1 = ref.clone().sub(u.clone().multiplyScalar(ref.dot(u))).normalize();
@@ -241,6 +308,162 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     }
   };
 
+  /* ---------- 2D drawings ---------- */
+  const prep2d = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(320, host.clientWidth || 640);
+    const H = Math.max(320, host.clientHeight || 480);
+    if (cv2.width !== Math.round(W * dpr) || cv2.height !== Math.round(H * dpr)) {
+      cv2.width = Math.round(W * dpr);
+      cv2.height = Math.round(H * dpr);
+    }
+    g2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g2.fillStyle = '#f7f9fb';
+    g2.fillRect(0, 0, W, H);
+    g2.textBaseline = 'middle';
+    g2.textAlign = 'center';
+    g2.font = '15px "Segoe UI", system-ui, sans-serif';
+    return { W, H };
+  };
+  const text = (s2: string, x: number, y: number, color = '#17202a') => {
+    g2.fillStyle = color;
+    g2.fillText(s2, x, y);
+  };
+  /** conformation of the Newman bond: dihedral between the largest substituents on the two atoms */
+  const conformation = () => {
+    const nm = specOf(v.mol).newman;
+    if (!nm) return null;
+    const n = newman(mol, nm[0], nm[1]);
+    const size = (from: number, a: number) => (mol.atoms[a].el === 'H' ? 0 : branchAtoms(mol, from, a)?.length ?? 0);
+    const f = [...n.front].sort((p, q) => size(nm[0], q.atom) - size(nm[0], p.atom))[0];
+    const b = [...n.back].sort((p, q) => size(nm[1], q.atom) - size(nm[1], p.atom))[0];
+    let d = Math.abs(((f.angle - b.angle) * 180) / Math.PI) % 360;
+    if (d > 180) d = 360 - d;
+    const name = d < 15 ? 'synEclipsed' : Math.abs(d - 60) < 15 ? 'gauche' : Math.abs(d - 120) < 15 ? 'eclipsed' : d > 165 ? 'anti' : 'between';
+    return { n, d, name, f: f.label, b: b.label };
+  };
+  const drawNewman = () => {
+    const { W, H } = prep2d();
+    const c = conformation();
+    if (!c) return;
+    const cx = W / 2;
+    const cy = H / 2 + 10;
+    const R = Math.min(W, H) * 0.16;
+    const L = R * 1.9;
+    // back atom: circle, bonds from its edge
+    g2.strokeStyle = '#5a6673';
+    g2.lineWidth = 2;
+    for (const s2 of c.n.back) {
+      const [sx, sy] = [Math.sin(s2.angle), -Math.cos(s2.angle)];
+      g2.beginPath();
+      g2.moveTo(cx + sx * R, cy + sy * R);
+      g2.lineTo(cx + sx * L, cy + sy * L);
+      g2.stroke();
+      text(s2.label, cx + sx * (L + 22), cy + sy * (L + 18), '#5a6673');
+    }
+    g2.fillStyle = '#f7f9fb';
+    g2.beginPath();
+    g2.arc(cx, cy, R, 0, 2 * Math.PI);
+    g2.fill();
+    g2.stroke();
+    // front atom: bonds meet at the centre
+    g2.strokeStyle = '#17202a';
+    g2.lineWidth = 2.6;
+    for (const s2 of c.n.front) {
+      const [sx, sy] = [Math.sin(s2.angle), -Math.cos(s2.angle)];
+      g2.beginPath();
+      g2.moveTo(cx, cy);
+      g2.lineTo(cx + sx * L * 0.92, cy + sy * L * 0.92);
+      g2.stroke();
+      text(s2.label, cx + sx * (L * 0.92 + 22), cy + sy * (L * 0.92 + 18));
+    }
+    g2.font = '13px "Segoe UI", system-ui, sans-serif';
+    text(t('m3NewmanCaption', { d: c.d.toFixed(0), name: t(`m3Conf_${c.name}` as 'm3Conf_anti') }), cx, H - 70, '#5a6673');
+  };
+  const drawFischer = () => {
+    const { W, H } = prep2d();
+    const chain = specOf(v.mol).fischer;
+    if (!chain) return;
+    const rows = fischer(mol, chain);
+    const step = Math.min(110, (H - 220) / Math.max(1, rows.length));
+    const cx = W / 2;
+    const y0 = H / 2 - (step * (rows.length - 1)) / 2;
+    const arm = Math.min(110, W * 0.14);
+    g2.strokeStyle = '#17202a';
+    g2.lineWidth = 2.4;
+    g2.beginPath();
+    g2.moveTo(cx, y0 - step * 0.75);
+    g2.lineTo(cx, y0 + step * (rows.length - 1) + step * 0.75);
+    g2.stroke();
+    text(groupLabelOf(chain[1], chain[0]), cx, y0 - step * 0.75 - 18);
+    text(groupLabelOf(chain[chain.length - 2], chain[chain.length - 1]), cx, y0 + step * (rows.length - 1) + step * 0.75 + 18);
+    const desc = new Map(centres.map((c2) => [c2.atom, c2.descriptor]));
+    rows.forEach((r, i) => {
+      const y = y0 + i * step;
+      g2.beginPath();
+      g2.moveTo(cx - arm, y);
+      g2.lineTo(cx + arm, y);
+      g2.stroke();
+      g2.textAlign = 'right';
+      text(r.left, cx - arm - 8, y);
+      g2.textAlign = 'left';
+      text(r.right, cx + arm + 8, y);
+      g2.textAlign = 'center';
+      const d = desc.get(r.atom);
+      if (v.labels && d) {
+        g2.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+        text(d, cx + 14, y - 14, '#c8372d');
+        g2.font = '15px "Segoe UI", system-ui, sans-serif';
+      }
+    });
+    g2.font = '13px "Segoe UI", system-ui, sans-serif';
+    text(t('m3FischerCaption'), cx, H - 70, '#5a6673');
+  };
+  const groupLabelOf = (from: number, a: number) => groupLabelFn(mol, from, a);
+  const drawWedge = () => {
+    const { W, H } = prep2d();
+    if (wedgeImg) {
+      const s2 = Math.min((W - 80) / wedgeImg.width, (H - 220) / wedgeImg.height, 2.2);
+      const w = wedgeImg.width * s2;
+      const h = wedgeImg.height * s2;
+      g2.drawImage(wedgeImg, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    g2.font = '13px "Segoe UI", system-ui, sans-serif';
+    text(t('m3WedgeCaption'), W / 2, H - 70, '#5a6673');
+  };
+  const currentSmiles = () => invertSmiles(specOf(v.mol).smiles, flipped());
+  const loadWedge = async () => {
+    const smi = currentSmiles();
+    if (smi === wedgeKey && wedgeImg) return;
+    wedgeKey = smi;
+    const OCL = await loadOCL();
+    const m = OCL.Molecule.fromSmiles(smi);
+    m.inventCoordinates();
+    const svg = m.toSVG(360, 260, undefined, { autoCrop: true, autoCropMargin: 14, suppressChiralText: true });
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await im.decode().catch(() => undefined);
+    if (wedgeKey === smi) wedgeImg = im;
+  };
+  /** isomers mode: compare ID codes (OpenChemLib, stereo included) */
+  const analyse = async () => {
+    const OCL = await loadOCL();
+    const sp = specOf(v.mol);
+    const all = baseCentres(v.mol);
+    const id = (smi: string) => OCL.Molecule.fromSmiles(smi).getIDCode();
+    const cur = id(currentSmiles());
+    const start = id(sp.smiles);
+    const enant = id(invertSmiles(sp.smiles, all));
+    const mirrorCur = id(invertSmiles(currentSmiles(), all));
+    const distinct = new Set<string>();
+    for (let k = 0; k < 1 << all.length; k++) distinct.add(id(invertSmiles(sp.smiles, all.filter((_, i) => k & (1 << i)))));
+    iso = {
+      relation: cur === start ? 'identical' : cur === enant ? 'enantiomer' : 'diastereomer',
+      meso: all.length > 0 && cur === mirrorCur,
+      count: distinct.size,
+    };
+  };
+
   const view = () => {
     const c = centres[0];
     if (c) {
@@ -261,6 +484,15 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   };
 
   const sideTable = () => {
+    if (mode !== 'cip') {
+      const rows = centres.map((c2, i) => `<tr><td>${i + 1}</td><td>${c2.descriptor}</td><td>${esc(c2.branches.map((b) => groupLabelFn(mol, c2.atom, b.atom)).join(' > '))}</td></tr>`).join('');
+      side.innerHTML = centres.length
+        ? `<table class="ktab"><thead><tr><th>#</th><th>R/S</th><th>${esc(t('m3ColRank'))}</th></tr></thead><tbody>${rows}</tbody></table>${
+            mode === 'isomers' && iso ? `<p class="kfig">${esc(t('m3IsoCount', { n: iso.count, c: centres.length }))}</p>` : ''
+          }`
+        : `<p>${esc(t('m3NoCentre'))}</p>`;
+      return;
+    }
     const c = centres[0];
     if (!c) {
       side.innerHTML = `<p>${esc(t('m3NoCentre'))}</p>`;
@@ -276,17 +508,49 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     v = constrain(p) as typeof v;
     mol = build();
     centres = stereocentres(mol);
+    if (mode === 'isomers') await analyse();
     draw();
     sideTable();
-    const key = `${v.mol}|${v.look}|${v.mirror}|${v.swap}`;
+    const key = `${v.mol}|${v.look}|${v.mirror}|${v.swap}|${v.inv}`;
     if (key !== lastKey) view();
     lastKey = key;
+    const twoD = mode === 'projections' && v.view !== '3d';
+    cv2.hidden = !twoD;
+    cv.style.visibility = twoD ? 'hidden' : '';
+    if (twoD) {
+      if (v.view === 'wedge') {
+        await loadWedge();
+        drawWedge();
+      } else if (v.view === 'newman') drawNewman();
+      else drawFischer();
+    }
     cv.setAttribute('aria-label', t('m3Aria', { name: specs.find((s) => s.id === v.mol)!.name, d: centres.map((c) => c.descriptor).join(', ') || '—' }));
     needs = true;
   };
 
+  const descList = () => centres.map((c2, i) => `${i + 1}: ${c2.descriptor}`).join(t('listSep'));
   const conclusion = () => {
     const spec = specs.find((s) => s.id === v.mol)!;
+    if (mode === 'isomers') {
+      if (!centres.length || !iso) return t('m3NoCentre');
+      const parts = [t('m3IsoSummary', { name: spec.name, list: descList() })];
+      parts.push(t(`m3Rel_${iso.relation}` as 'm3Rel_identical'));
+      if (iso.meso) parts.push(t('m3Meso'));
+      parts.push(t('m3IsoCount', { n: iso.count, c: centres.length }));
+      return parts.join(' ');
+    }
+    if (mode === 'projections') {
+      const parts = [centres.length ? t('m3ProjSummary', { name: spec.name, list: descList() }) : t('m3ProjNone', { name: spec.name })];
+      if (v.view === 'newman' || v.view === '3d') {
+        const c2 = conformation();
+        if (c2) parts.push(t('m3ConfLine', { f: c2.f, b: c2.b, d: c2.d.toFixed(0), name: t(`m3Conf_${c2.name}` as 'm3Conf_anti') }));
+      }
+      if (v.view === 'fischer') parts.push(t('m3FischerRule'));
+      if (v.view === 'wedge') parts.push(t('m3WedgeRule'));
+      if (v.view === 'newman') parts.push(t('m3NewmanRule'));
+      if (v.rot) parts.push(t('m3RotSame'));
+      return parts.join(' ');
+    }
     const c = centres[0];
     if (!c) return t('m3NoCentre');
     const parts = [
@@ -304,13 +568,27 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     set,
     action,
     conclusion,
-    legend: () => `<div>${t('m3LegendRank')}</div><div><span class="sw" style="background:#c8372d"></span>${t('m3LegendArrow')}</div><div>${t('m3LegendCpk')}</div>`,
+    legend: () =>
+      mode === 'cip'
+        ? `<div>${t('m3LegendRank')}</div><div><span class="sw" style="background:#c8372d"></span>${t('m3LegendArrow')}</div><div>${t('m3LegendCpk')}</div>`
+        : `<div>${t('m3LegendCpk')}</div>`,
     canvas: () => {
+      if (!cv2.hidden) return cv2;
       renderer.render(scene, camera);
       return cv;
     },
     debug: () => ({
       mol: v.mol,
+      mode,
+      inv: v.inv,
+      view: v.view,
+      rot: v.rot,
+      relation: iso?.relation ?? '',
+      meso: iso?.meso ?? false,
+      isomers: iso?.count ?? 0,
+      fischer: mode === 'projections' && specOf(v.mol).fischer ? fischer(mol, specOf(v.mol).fischer!).map((r) => [r.left, r.right]) : [],
+      dihedral: conformation()?.d ?? -1,
+      wedge: !!wedgeImg,
       atoms: mol.atoms.length,
       centres: centres.map((c) => ({ atom: c.atom, descriptor: c.descriptor, ranks: c.branches.map((b) => mol.atoms[b.atom].el) })),
       mirror: v.mirror,
@@ -329,6 +607,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
       arrowMat.dispose();
       renderer.dispose();
       cv.remove();
+      cv2.remove();
       side.innerHTML = '';
     },
   };

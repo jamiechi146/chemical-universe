@@ -204,7 +204,7 @@
 | M13 | `organometallic/reformatsky` | Reformatsky 反应（锌烯醇盐，六元椅式过渡态） | 金属有机第 3 批 |
 | M14 | `organometallic/monsanto` | 甲醇羰基化（Monsanto，SN2 式氧化加成决速） | 金属有机第 3 批 |
 
-### 知识（7 / 27）
+### 知识（12 / 27）
 
 - 目录 `docs/catalog/organic-knowledge.md` 已批准（2026-11-26）：7 个模块、27 个条目。
 - 扩展方案已批准（2026-11-26）。
@@ -215,7 +215,8 @@
 - 试点已确认（2026-11-27）。
 - 第 1 批已完成：K01 杂化轨道（`hybrid-orbital`）、K02 σ 键与 π 键（`mo-diagram` 双中心模式，重叠积分数值计算并与 Mulliken 解析式核对）、K03 超共轭（`mo-diagram` 超共轭模式）、K04 烯丙基、K05 直链共轭多烯（`huckel` 直链模式，π 电荷与键级）。结构与成键模块已完成 7 / 8（剩 K07、K08）。
 - 学科总览页：反应、知识两部分和每个模块卡片都可以折叠，默认折叠；模块分列排布，展开一个模块不移动其他列。
-- 下一批：K07–K09、K11、K12（`pka-ladder` 新类型；`huckel` 加杂原子；`molecule-3d` 的多立体中心与投影式）。
+- 第 2 批已完成：K07 杂环芳香性（`huckel` 分子模式，Streitwieser 杂原子参数）、K08 前线轨道（`mo-diagram` FMO 模式）、K09 影响酸性的结构因素（新类型 `pka-ladder`，pKa 为文献值，部分标“待核实”）、K11 对映体 / 非对映体 / 内消旋体、K12 楔形式 / Newman / Fischer 投影（`molecule-3d` 的 isomers、projections 模式）。结构与成键、酸碱两个模块完成；立体化学完成 3 / 4。
+- 下一批：K13–K17（前手性；`conformer-energy`、`energy-surface` 两个新类型）。
 
 ## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

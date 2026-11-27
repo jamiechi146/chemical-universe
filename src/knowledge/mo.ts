@@ -118,13 +118,47 @@ export function hyperconjugation(thetas: number[], electronsInP: 0 | 1) {
 /** dihedral angles of the three C–H bonds of a methyl group rotated by θ */
 export const methylAngles = (theta: number) => [theta, theta + (2 * Math.PI) / 3, theta + (4 * Math.PI) / 3];
 
+/**
+ * Two orbitals of different energy with overlap: solves det(H − ES) = 0 for H = [[a, b], [b, c]],
+ * S = [[1, s], [s, 1]], with b = K·s·(a + c)/2 (Wolfsberg–Helmholz).
+ */
+export function generalTwoLevel(a: number, c: number, s: number, K = 1.75): { lower: number; upper: number; b: number } {
+  const b = (K * s * (a + c)) / 2;
+  const A = 1 - s * s;
+  const B = -(a + c - 2 * b * s);
+  const C = a * c - b * b;
+  const disc = Math.sqrt(Math.max(0, B * B - 4 * A * C));
+  return { lower: (-B - disc) / (2 * A), upper: (-B + disc) / (2 * A), b };
+}
+
+/**
+ * Frontier-orbital interaction (illustrative units): a filled donor orbital (HOMO) at −1 − gap/2 and an acceptor
+ * orbital at −1 + gap/2, overlap s.
+ *   2 electrons (HOMO–LUMO, acceptor empty): overlap neglected in the secular problem (Hückel-type), coupling
+ *     β = −K·s; dE = −(√(gap² + 4β²) − gap), whose second-order limit is −2β²/gap.
+ *   4 electrons (HOMO–HOMO, both filled): without overlap the shifts cancel exactly, so overlap is kept
+ *     (det(H − ES) = 0, Wolfsberg–Helmholz); the net change is positive — closed-shell repulsion.
+ * dE < 0 is stabilizing.
+ */
+export function fmo(gap: number, s: number, electrons: 2 | 4, K = 1.75) {
+  const hi = -1 + gap / 2;
+  const lo = -1 - gap / 2;
+  if (electrons === 2) {
+    const beta = -K * s;
+    const t2 = twoLevel(lo, hi, beta);
+    return { donor: lo, acceptor: hi, lower: t2.lower, upper: t2.upper, dE: 2 * (t2.lower - lo), secondOrder: gap > 0 ? (-2 * beta * beta) / gap : -Infinity };
+  }
+  const t2 = generalTwoLevel(lo, hi, s, K);
+  return { donor: lo, acceptor: hi, lower: t2.lower, upper: t2.upper, dE: 2 * (t2.lower - lo) + 2 * (t2.upper - hi), secondOrder: NaN };
+}
+
 /* ---------- data of the "mo-diagram" visualization type ---------- */
 
-export type MoData = { mode: 'two-centre'; kinds: OverlapKind[] } | { mode: 'hyperconjugation' };
+export type MoData = { mode: 'two-centre'; kinds: OverlapKind[] } | { mode: 'hyperconjugation' } | { mode: 'fmo' };
 
 export function checkMoData(d: unknown): string[] {
   const x = d as Partial<{ mode: string; kinds: string[] }> | undefined;
-  if (!x || (x.mode !== 'two-centre' && x.mode !== 'hyperconjugation')) return ['mo-diagram: data.mode 必须是 two-centre 或 hyperconjugation'];
+  if (!x || !['two-centre', 'hyperconjugation', 'fmo'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation 或 fmo'];
   if (x.mode === 'two-centre') {
     if (!Array.isArray(x.kinds) || !x.kinds.length) return ['mo-diagram: data.kinds 不能为空'];
     const ok: OverlapKind[] = ['ss', 'pp-sigma', 'pp-pi', 'sp3-sigma'];

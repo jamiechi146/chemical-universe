@@ -295,6 +295,32 @@ for (const d of readdirSync(join(root, 'src/data'))) {
         for (const q of [1, 0, -1]) if (Math.abs(Hk.chainSystem(3, q).ePi - Hk.chainSystem(3, q).eLoc - (2 * Math.SQRT2 - 2)) > 1e-9) issues.push(`${w}: 烯丙基（电荷 ${q}）离域能不是 2√2 − 2`);
         if (Math.abs(Hk.chainSystem(3, 1).charges[0] - 0.5) > 1e-9) issues.push(`${w}: 烯丙基正离子端点电荷不是 +0.5`);
       }
+      if (d.mode === 'molecules') {
+        for (const m of (k.data as { molecules: { id: string; ring: string[]; charge: number }[] }).molecules) {
+          const h = Hk.heteroSystem(m);
+          const M = Hk.heteroMatrix(m.ring);
+          h.mos.forEach((o: { x: number; c: number[] }, i: number) => {
+            if (Hk.residual(M, o) > 1e-9) issues.push(`${w}: ${m.id} 轨道 ${i + 1} 不是本征向量`);
+          });
+          const trace = M.reduce((a: number, r: number[], i: number) => a + r[i], 0);
+          if (Math.abs(h.mos.reduce((a: number, o: { x: number }) => a + o.x, 0) - trace) > 1e-9) issues.push(`${w}: ${m.id} 本征值之和不等于矩阵的迹`);
+          const sumQ = h.charges.reduce((a: number, b: number) => a + b, 0);
+          if (Math.abs(sumQ + m.charge) > 1e-9 && Math.abs(sumQ - m.charge) > 1e-9) issues.push(`${w}: ${m.id} π 电荷之和与总电荷不符`);
+          if (h.electrons !== 6 || h.cls !== '4n+2' || h.unpaired !== 0) issues.push(`${w}: ${m.id} 应为 6 个 π 电子的闭壳层`);
+        }
+        // pyridine: N negative, C2/C4 positive, LUMO below benzene; pyrrole: N positive, HOMO above benzene
+        const mol = (id: string) => (k.data as { molecules: { id: string }[] }).molecules.find((x) => x.id === id);
+        const py = mol('pyridine');
+        const pr = mol('pyrrole');
+        if (py) {
+          const h = Hk.heteroSystem(py);
+          if (!(h.charges[0] < 0 && h.charges[1] > 0 && h.charges[3] > 0 && h.mos[h.lumo].x > -1)) issues.push(`${w}: 吡啶的 π 电荷或 LUMO 不符合预期`);
+        }
+        if (pr) {
+          const h = Hk.heteroSystem(pr);
+          if (!(h.charges[0] > 0 && h.mos[h.homo].x < 1)) issues.push(`${w}: 吡咯的 π 电荷或 HOMO 不符合预期`);
+        }
+      }
       for (let n = d.nMin; n <= d.nMax && d.mode === 'monocycle'; n++) {
         const M = Hk.polyeneMatrix(n, false);
         const jac = Hk.jacobi(M);
@@ -408,6 +434,98 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     const ser = [0, 1, 2, 3].map((g) => Mo.hyperconjugation(Array.from({ length: g }, () => Mo.methylAngles(0)).flat(), 0).stabilization);
     if (!ser.every((x, i) => i === 0 || x > ser[i - 1])) issues.push('mo: 稳定化没有随甲基数增大');
     if (Math.abs(Mo.hyperconjugation([Math.PI / 2], 0).stabilization) > 1e-12) issues.push('mo: θ = 90° 时单根 C–H 键的稳定化应为零');
+  }
+  // mo-diagram FMO mode: 2-electron stabilization grows as the gap shrinks and the overlap grows, and tends to
+  // the second-order value for large gaps; 4-electron interaction is repulsive and zero without overlap
+  if (Object.values(knowledge).some((k) => k.viz === 'mo-diagram' && (k.data as { mode: string }).mode === 'fmo')) {
+    const Mo = await import(pathToFileURL(join(root, 'src/knowledge/mo.ts')).href);
+    const gaps = [0.1, 0.5, 1, 2, 3];
+    for (const sv of [0.05, 0.15, 0.3]) {
+      const e2 = gaps.map((g) => Mo.fmo(g, sv, 2).dE);
+      if (!e2.every((x, i) => x < 0 && (i === 0 || x > e2[i - 1]))) issues.push(`mo: FMO 稳定化应随能隙增大而减小（S = ${sv}）`);
+      const e4 = gaps.map((g) => Mo.fmo(g, sv, 4).dE);
+      if (!e4.every((x) => x > 0 && Number.isFinite(x))) issues.push(`mo: 四电子相互作用应为排斥（S = ${sv}）`);
+    }
+    if (Math.abs(Mo.fmo(1, 0, 4).dE) > 1e-12) issues.push('mo: 无重叠时四电子相互作用应为零');
+    const big = Mo.fmo(3, 0.05, 2);
+    if (Math.abs(big.dE - big.secondOrder) > 0.05 * Math.abs(big.dE)) issues.push('mo: 大能隙时二阶近似应接近精确解');
+  }
+  // pka-ladder: data complete; the series of each factor is ordered as its explanation states (checked by the
+  // members' order: pKa decreases along the listed order, i.e. acidity increases)
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'pka-ladder')) {
+    const Pk = await import(pathToFileURL(join(root, 'src/knowledge/pka.ts')).href);
+    issues.push(...Pk.checkPkaData(k.data).map((p: string) => `knowledge ${k.id}: ${p}`));
+    const d = k.data as { acids: { id: string; pKa: number; smiles: string; base: string }[]; factors: { id: string; members: string[] }[] };
+    for (const f of d.factors) {
+      const ps = f.members.map((m) => d.acids.find((a) => a.id === m)?.pKa ?? NaN);
+      if (!ps.every((p, i) => i === 0 || p < ps[i - 1])) issues.push(`knowledge ${k.id}: 因素 ${f.id} 中的酸应按酸性从弱到强排列`);
+    }
+    // conjugate base = acid minus one proton (formula check with OpenChemLib)
+    const OCL = (await import('openchemlib')).default;
+    for (const a of d.acids) {
+      const fa = OCL.Molecule.fromSmiles(a.smiles);
+      const fb = OCL.Molecule.fromSmiles(a.base);
+      fa.addImplicitHydrogens();
+      fb.addImplicitHydrogens();
+      const h = (m: InstanceType<typeof OCL.Molecule>) => Array.from({ length: m.getAllAtoms() }, (_, i) => m.getAtomicNo(i)).filter((z) => z === 1).length;
+      const heavy = (m: InstanceType<typeof OCL.Molecule>) => Array.from({ length: m.getAllAtoms() }, (_, i) => m.getAtomicNo(i)).filter((z) => z > 1).sort().join(',');
+      const charge = (m: InstanceType<typeof OCL.Molecule>) => Array.from({ length: m.getAllAtoms() }, (_, i) => m.getAtomCharge(i)).reduce((x, y) => x + y, 0);
+      if (heavy(fa) !== heavy(fb) || h(fa) - h(fb) !== 1 || charge(fb) - charge(fa) !== -1) issues.push(`knowledge ${k.id}: ${a.id} 的共轭碱不是酸失去一个质子`);
+    }
+  }
+  // molecule-3d isomers / projections: inverting single centres agrees with OpenChemLib (toggled SMILES);
+  // meso forms are their own mirror images; rotation about the Newman bond keeps R/S; Fischer left/right
+  // swap when the molecule is mirrored
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'molecule-3d' && (x.data as { mode?: string }).mode)) {
+    const C = await import(pathToFileURL(join(root, 'src/knowledge/cip.ts')).href);
+    const { MOLECULES } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/molecules.generated.ts')).href);
+    const { MOLECULE_LIST } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/list.ts')).href);
+    const OCL = (await import('openchemlib')).default;
+    const cipOf = (smi: string) => {
+      const m = OCL.Molecule.fromSmiles(smi);
+      m.ensureHelperArrays(OCL.Molecule.cHelperCIP);
+      const o: string[] = [];
+      for (let i = 0; i < m.getAtoms(); i++) {
+        const p = m.getAtomCIPParity(i);
+        if (p === 1 || p === 2) o.push(`${i}${p === 1 ? 'R' : 'S'}`);
+      }
+      return o.join(',');
+    };
+    const mine = (mol: unknown) => C.stereocentres(mol).map((c: { atom: number; descriptor: string }) => `${c.atom}${c.descriptor}`).join(',');
+    for (const id of (k.data as { molecules: string[] }).molecules) {
+      const spec = MOLECULE_LIST.find((x: { id: string }) => x.id === id);
+      const mol = MOLECULES[id];
+      const all = C.stereocentres(mol).map((c: { atom: number }) => c.atom);
+      for (let mask = 0; mask < 1 << all.length; mask++) {
+        let m = mol;
+        const inv = all.filter((_: number, i: number) => mask & (1 << i));
+        for (const a of inv) m = C.invertCentre(m, a, all.filter((x: number) => x !== a)) ?? m;
+        if (mine(m) !== cipOf(C.invertSmiles(spec.smiles, inv))) issues.push(`knowledge ${k.id}: ${id} 翻转 ${inv.join(',') || '无'} 后的 R/S 与 OpenChemLib 不一致`);
+      }
+      if (spec.newman) {
+        for (const deg of [60, 120, 180, 300]) if (mine(C.rotateBack(mol, spec.newman[0], spec.newman[1], (deg * Math.PI) / 180)) !== mine(mol)) issues.push(`knowledge ${k.id}: ${id} 绕 Newman 键旋转后 R/S 改变`);
+      }
+      if (spec.fischer) {
+        const f0 = C.fischer(mol, spec.fischer);
+        const f1 = C.fischer(C.mirror(mol), spec.fischer);
+        if (!f0.every((r: { left: string; right: string }, i: number) => r.left === f1[i].right && r.right === f1[i].left)) issues.push(`knowledge ${k.id}: ${id} 镜像后 Fischer 投影的左右没有对调`);
+      }
+    }
+    // textbook checks: D-glyceraldehyde (R) has OH on the right, L-alanine (S) NH₂ on the left
+    if ((k.data as { molecules: string[] }).molecules.includes('glyceraldehyde')) {
+      const f = C.fischer(MOLECULES['glyceraldehyde'], [1, 2, 4]);
+      if (f[0].right !== 'OH' || mine(MOLECULES['glyceraldehyde']) !== '2R') issues.push(`knowledge ${k.id}: (R)-甘油醛的 Fischer 投影中 OH 应在右侧（D 构型）`);
+    }
+    if ((k.data as { molecules: string[] }).molecules.includes('alanine')) {
+      const f = C.fischer(MOLECULES['alanine'], [3, 1, 2]);
+      if (f[0].left !== 'NH₂' || mine(MOLECULES['alanine']) !== '1S') issues.push(`knowledge ${k.id}: (S)-丙氨酸的 Fischer 投影中 NH₂ 应在左侧（L 构型）`);
+    }
+    if ((k.data as { molecules: string[] }).molecules.includes('tartaric-acid')) {
+      const smi = MOLECULE_LIST.find((x: { id: string }) => x.id === 'tartaric-acid').smiles;
+      const id1 = (x: string) => OCL.Molecule.fromSmiles(x).getIDCode();
+      const one = C.invertSmiles(smi, [3]);
+      if (id1(one) !== id1(C.invertSmiles(one, [3, 5]))) issues.push(`knowledge ${k.id}: 酒石酸的 (R,S) 构型应为内消旋体`);
+    }
   }
   const nK = Object.keys(knowledge).length;
   knowledgeCount = nK;

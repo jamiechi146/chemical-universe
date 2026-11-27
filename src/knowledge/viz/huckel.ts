@@ -10,7 +10,7 @@
 // Everything is computed in src/knowledge/huckel.ts; nothing is drawn by hand.
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
-import { chainNodes, chainSystem, checkHuckelData, monocycle, polyeneMatrix, populations, residual, ringNodalPlanes, type HuckelData, type Mo } from '../huckel.ts';
+import { HETERO, chainNodes, chainSystem, checkHuckelData, heteroMatrix, heteroSystem, monocycle, polyeneMatrix, populations, residual, ringNodalPlanes, type HuckelData, type Mo } from '../huckel.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
 
 const PH_A = '#2f6fde';
@@ -42,9 +42,12 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const data = item.data as HuckelData;
   const problems = checkHuckelData(data);
   if (problems.length) throw new Error(problems.join('; '));
-  const ring = data.mode === 'monocycle';
-  const qMin = data.qMin ?? -2;
-  const qMax = data.qMax ?? 2;
+  const molMode = data.mode === 'molecules';
+  const ring = data.mode !== 'chain';
+  const mols = data.molecules ?? [];
+  const qMin = molMode ? 0 : data.qMin ?? -2;
+  const qMax = molMode ? 0 : data.qMax ?? 2;
+  const spec = () => mols.find((m) => m.id === v.mol) ?? mols[0];
 
   const cv = document.createElement('canvas');
   cv.tabIndex = 0;
@@ -53,21 +56,33 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   host.appendChild(cv);
   const ctx = cv.getContext('2d')!;
 
-  let v = { n: data.nMin, q: 0, mo: 1, frost: true, chain: false, pop: false };
-  let rs = monocycle(Math.max(3, data.nMin), 0);
-  let cs = chainSystem(data.nMin, 0);
+  let v = { n: data.nMin ?? 3, q: 0, mo: 1, frost: true, chain: false, pop: false, mol: mols[0]?.id ?? '' };
+  let rs = monocycle(Math.max(3, data.nMin ?? 3), 0);
+  let cs = chainSystem(Math.max(2, data.nMin ?? 2), 0);
+  let hs = mols.length ? heteroSystem(mols[0]) : null;
   let cur: View = cs;
 
   const constrain = (p: ParamValues): ParamValues => {
+    if (molMode) {
+      const m = mols.find((x) => x.id === p.mol) ?? mols[0];
+      const nn = m.ring.length;
+      return { n: nn, q: 0, mo: Math.min(nn, Math.max(1, int(p.mo, 1))), frost: false, chain: false, pop: p.pop === true, mol: m.id };
+    }
     const n = Math.min(data.nMax, Math.max(data.nMin, int(p.n, data.nMin)));
     const q = Math.min(qMax, Math.max(qMin, int(p.q, 0)));
     const mo = Math.min(n, Math.max(1, int(p.mo, 1)));
-    return { n, q, mo, frost: p.frost !== false, chain: ring && p.chain === true, pop: p.pop === true };
+    return { n, q, mo, frost: p.frost !== false, chain: ring && p.chain === true, pop: p.pop === true, mol: '' };
   };
 
   const params = (p: ParamValues): ParamSpec[] => {
     const c = constrain(p);
     const out: ParamSpec[] = [];
+    if (molMode) {
+      out.push({ id: 'mol', label: t('m3Mol'), type: 'select', options: mols.map((m) => ({ value: m.id, label: m.name })) });
+      out.push({ id: 'mo', label: t('hkMo'), type: 'int', min: 1, max: c.n as number, step: 1 });
+      out.push({ id: 'pop', label: t('hkPop'), type: 'toggle' });
+      return out;
+    }
     if (data.nMin < data.nMax) out.push({ id: 'n', label: t(ring ? 'hkN' : 'hkNChain'), type: 'int', min: data.nMin, max: data.nMax, step: 1 });
     if (qMin < qMax) out.push({ id: 'q', label: t('hkCharge'), type: 'int', min: qMin, max: qMax, step: 1 });
     out.push({ id: 'mo', label: t('hkMo'), type: 'int', min: 1, max: c.n as number, step: 1 });
@@ -182,7 +197,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
       });
     }
     // coefficients: circle area ∝ c², i.e. radius ∝ |c|; the largest possible coefficient fills 40 % of a bond
-    const cMax = ring ? Math.sqrt(2 / n) : Math.max(...cur.mos.flatMap((m) => m.c.map(Math.abs)));
+    const cMax = ring && !molMode ? Math.sqrt(2 / n) : Math.max(...cur.mos.flatMap((m) => m.c.map(Math.abs)));
     const rMax = 0.4 * bondLen;
     for (let j = 0; j < n; j++) {
       const [x, y] = pos(j);
@@ -195,10 +210,24 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
         ctx.fill();
         ctx.globalAlpha = 1;
       }
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.arc(x, y, 2.6, 0, 2 * Math.PI);
-      ctx.fill();
+      const het = molMode ? spec().ring[j] : 'C';
+      if (het !== 'C') {
+        // heteroatom: element symbol (NH for the pyrrole-type nitrogen)
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(x, y, 11, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = het === 'O2' ? '#c0281f' : '#2840c8';
+        ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(het === 'N2' ? 'NH' : HETERO[het].el, x, y);
+        ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+      } else {
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.6, 0, 2 * Math.PI);
+        ctx.fill();
+      }
       // coefficient (or π charge) next to the atom
       const [ox, oy] = ring ? [(x - cx) / R, (y - cy) / R] : [0, y > cy ? 1 : -1];
       ctx.fillStyle = v.pop ? INK : MUTED;
@@ -265,7 +294,8 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
         const twin = cur.mos.findIndex((o, k) => k !== i && Math.abs(o.x - m.x) < 1e-6);
         side = twin < 0 ? 0 : twin > i ? -1 : 1;
       }
-      return { mo: m, i, x: fx + side * rad * Math.sin(a), y: Y(m.x) };
+      const dx = molMode ? side * rad * 0.45 : side * rad * Math.sin(a);
+      return { mo: m, i, x: fx + dx, y: Y(m.x) };
     });
     const drawLevel = (x: number, y: number, m: Mo, hi: boolean) => {
       ctx.strokeStyle = hi ? ACCENT : INK;
@@ -298,7 +328,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.font = '13px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(t(ring ? 'hkRingTitle' : 'hkChainTitle', { n }), fx, lvBottom + 14);
+    ctx.fillText(molMode ? spec().name : t(ring ? 'hkRingTitle' : 'hkChainTitle', { n }), fx, lvBottom + 14);
     if (v.chain) {
       const chx = lvLeft + colW + (lvW - colW) / 2;
       ctx.fillText(t('hkChainTitle', { n }), chx, lvBottom + 14);
@@ -318,7 +348,9 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     const rows = cur.mos
       .map((m, i) => `<tr${i === v.mo - 1 ? ' class="cur"' : ''}><td>ψ${i + 1}</td><td>${esc(energyLabel(m.x))}</td><td>${m.occ}</td></tr>`)
       .join('');
-    const extra = ring
+    const extra = molMode && hs
+      ? t('hkEpiMol', { e: `${hs.electrons}α + ${fmt(hs.ePi)}β` })
+      : ring
       ? t('hkEpi', { ring: `${rs.electrons}α + ${fmt(rs.eRing)}β`, chain: `${rs.electrons}α + ${fmt(rs.eChain)}β`, d: fmt(rs.eRing - rs.eChain) })
       : t('hkEpiChain', { e: `${cs.electrons}α + ${fmt(cs.ePi)}β`, loc: `${cs.electrons}α + ${fmt(cs.eLoc)}β`, d: fmt(cs.ePi - cs.eLoc) });
     side.innerHTML = `<table class="ktab"><thead><tr><th>${esc(t('hkColMo'))}</th><th>${esc(t('hkColE'))}</th><th>${esc(t('hkColOcc'))}</th></tr></thead><tbody>${rows}</tbody></table><p class="kfig">${esc(extra)}</p>`;
@@ -326,7 +358,10 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
 
   const set = async (p: ParamValues) => {
     v = constrain(p) as typeof v;
-    if (ring) {
+    if (molMode) {
+      hs = heteroSystem(spec());
+      cur = { n: hs.n, q: 0, electrons: hs.electrons, mos: hs.mos, ePi: hs.ePi, unpaired: hs.unpaired, charges: hs.charges, bondOrders: hs.bondOrders };
+    } else if (ring) {
       rs = monocycle(v.n, v.q);
       cur = { n: v.n, q: v.q, electrons: rs.electrons, mos: rs.ring, ePi: rs.eRing, unpaired: rs.unpaired, ...populations(rs.ring, false) };
     } else {
@@ -335,13 +370,21 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
     }
     draw();
     sideTable();
-    cv.setAttribute('aria-label', t(ring ? 'hkAria' : 'hkAriaChain', { n: v.n, e: cur.electrons }));
+    cv.setAttribute('aria-label', molMode ? t('hkAriaMol', { name: spec().name, e: cur.electrons }) : t(ring ? 'hkAria' : 'hkAriaChain', { n: v.n, e: cur.electrons }));
   };
 
   const conclusion = () => {
     const q = v.q > 0 ? `+${v.q}` : String(v.q);
     const parts: string[] = [];
-    if (ring) {
+    if (molMode && hs) {
+      const m0 = spec();
+      parts.push(t('hkSummaryMol', { name: m0.name, e: hs.electrons, cls: hs.cls }));
+      parts.push(t(hs.cls === '4n+2' && hs.unpaired === 0 ? 'hkMolAromatic' : 'hkMolNot'));
+      parts.push(t('hkMolFrontier', { h: energyLabel(hs.mos[hs.homo].x), l: hs.lumo >= 0 ? energyLabel(hs.mos[hs.lumo].x) : '—' }));
+      const het = m0.ring.map((a, i) => (a !== 'C' ? `${HETERO[a].el}${i + 1} ${signed(hs!.charges[i])}` : '')).filter(Boolean);
+      if (het.length) parts.push(t('hkMolCharge', { list: het.join(t('listSep')) }));
+      parts.push(m0.note);
+    } else if (ring) {
       parts.push(t('hkSummary', { n: v.n, q, e: rs.electrons }));
       if (rs.cls === '4n+2') parts.push(t('hk4n2'));
       else if (rs.cls === '4n') parts.push(t('hk4n', { u: rs.unpaired }));
@@ -358,8 +401,10 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
       if (v.n % 2 && Math.abs(ends[0]) > 0.005) parts.push(t('hkEnds', { c: signed(ends[0]) }));
     }
     const m = cur.mos[v.mo - 1];
-    const k = ring ? ringNodalPlanes(m).length : chainNodes(m, v.n).length;
-    parts.push(t('hkMoLine', { i: v.mo, e: energyLabel(m.x), k, occ: m.occ }));
+    if (!molMode) {
+      const k = ring ? ringNodalPlanes(m).length : chainNodes(m, v.n).length;
+      parts.push(t('hkMoLine', { i: v.mo, e: energyLabel(m.x), k, occ: m.occ }));
+    } else parts.push(t('hkMoLineMol', { i: v.mo, e: energyLabel(m.x), occ: m.occ }));
     return parts.join(' ');
   };
 
@@ -373,16 +418,19 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
       `<div><span class="sw" style="background:var(--ph-a)"></span>${t('knPhasePlus')}　<span class="sw" style="background:var(--ph-b)"></span>${t('knPhaseMinus')}</div><div>${t('hkLegendSize')}</div><div>${t('hkLegendE')}</div>`,
     canvas: () => cv,
     debug: () => {
-      const M = polyeneMatrix(v.n, !ring);
+      const M = molMode ? heteroMatrix(spec().ring) : polyeneMatrix(v.n, !ring);
       const m = cur.mos[v.mo - 1];
       return {
         mode: data.mode,
+        mol: v.mol,
+        homoX: molMode && hs ? hs.mos[hs.homo].x : 0,
+        lumoX: molMode && hs && hs.lumo >= 0 ? hs.mos[hs.lumo].x : 0,
         n: v.n,
         q: v.q,
         electrons: cur.electrons,
         ePi: cur.ePi,
         unpaired: cur.unpaired,
-        cls: ring ? rs.cls : '',
+        cls: molMode && hs ? hs.cls : ring ? rs.cls : '',
         eRing: ring ? rs.eRing : 0,
         eChain: ring ? rs.eChain : 0,
         eLoc: ring ? 0 : cs.eLoc,
@@ -390,7 +438,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
         charges: cur.charges,
         bondOrders: cur.bondOrders,
         moX: m.x,
-        nodalPlanes: ring ? ringNodalPlanes(m).length : chainNodes(m, v.n).length,
+        nodalPlanes: molMode ? 0 : ring ? ringNodalPlanes(m).length : chainNodes(m, v.n).length,
         residual: Math.max(...cur.mos.map((o) => residual(M, o))),
       };
     },
