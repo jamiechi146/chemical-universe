@@ -12,6 +12,7 @@ import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
 import { HETERO, chainNodes, chainSystem, checkHuckelData, heteroMatrix, heteroSystem, monocycle, polyeneMatrix, populations, residual, ringNodalPlanes, type HuckelData, type Mo } from '../huckel.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
+import { mountWh } from './huckel-wh.ts';
 
 const PH_A = '#2f6fde';
 const PH_B = '#e0812a';
@@ -42,6 +43,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const data = item.data as HuckelData;
   const problems = checkHuckelData(data);
   if (problems.length) throw new Error(problems.join('; '));
+  if (data.mode === 'wh') return mountWh(host, side, data);
   const molMode = data.mode === 'molecules';
   const ring = data.mode !== 'chain';
   const mols = data.molecules ?? [];

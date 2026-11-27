@@ -2,7 +2,7 @@
 // lazily loaded renderer (src/knowledge/viz/<type>.ts) that defines its own parameters. Item data files
 // live at src/data/<subject>/<module>/<item>.ts like reactions and default-export a Knowledge object.
 
-export type VizType = 'atomic-orbital' | 'huckel' | 'molecule-3d' | 'hybrid-orbital' | 'mo-diagram' | 'pka-ladder' | 'conformer-energy' | 'energy-surface';
+export type VizType = 'atomic-orbital' | 'huckel' | 'molecule-3d' | 'hybrid-orbital' | 'mo-diagram' | 'pka-ladder' | 'conformer-energy' | 'energy-surface' | 'lfer-plot';
 
 export interface Knowledge {
   kind: 'knowledge';
@@ -82,4 +82,5 @@ export const VIZ: Record<VizType, () => Promise<VizModule>> = {
   'pka-ladder': () => import('./viz/pka-ladder.ts'),
   'conformer-energy': () => import('./viz/conformer-energy.ts'),
   'energy-surface': () => import('./viz/energy-surface.ts'),
+  'lfer-plot': () => import('./viz/lfer-plot.ts'),
 };

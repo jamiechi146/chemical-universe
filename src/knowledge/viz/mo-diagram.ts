@@ -8,7 +8,7 @@
 // Every number comes from src/knowledge/mo.ts; energies are qualitative (illustrative units).
 import * as THREE from 'three';
 import { Orbit } from '../../engine/viewer3d.ts';
-import { checkMoData, fmo, fragment, hyperconjugation, methylAngles, overlap, whEnergies, HC, type MoData, type OverlapKind } from '../mo.ts';
+import { checkMoData, fmo, fragment, hyperconjugation, methylAngles, overlap, stereoelectronic, whEnergies, HC, type MoData, type OverlapKind, type StereoPreset } from '../mo.ts';
 import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
 import OrbitalWorker from './orbital.worker.ts?worker&inline';
 import { t } from '../../i18n/index.ts';
@@ -58,6 +58,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const data = item.data as MoData;
   const problems = checkMoData(data);
   if (problems.length) throw new Error(problems.join('; '));
+  if (data.mode === 'stereo') return stereoView(host, side, data.presets);
   return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : data.mode === 'fmo' ? fmoView(host, side) : hyperconj(host, side);
 }
 
@@ -655,6 +656,147 @@ function fmoView(host: HTMLElement, side: HTMLElement): VizInstance {
       const res = r();
       return { electrons: v.electrons, gap: v.gap, s: v.s, dE: res.dE, secondOrder: Number.isFinite(res.secondOrder) ? res.secondOrder : 0 };
     },
+    destroy() {
+      ro.disconnect();
+      cv.remove();
+      side.innerHTML = '';
+    },
+  };
+}
+
+/* =========================== stereoelectronic effects (2D) =========================== */
+
+function stereoView(host: HTMLElement, side: HTMLElement, presets: StereoPreset[]): VizInstance {
+  const cv = document.createElement('canvas');
+  cv.tabIndex = 0;
+  cv.setAttribute('role', 'img');
+  host.appendChild(cv);
+  const ctx = cv.getContext('2d')!;
+  let v = { preset: presets[0].id, theta: 180 };
+  const pr = () => presets.find((p) => p.id === v.preset) ?? presets[0];
+  const constrain = (p: ParamValues): ParamValues => ({
+    preset: presets.some((x) => x.id === p.preset) ? p.preset : presets[0].id,
+    theta: Math.min(180, Math.max(0, num(p.theta, 180))),
+  });
+  const params = (): ParamSpec[] => [
+    { id: 'preset', label: t('seCase'), type: 'select', options: presets.map((x) => ({ value: x.id, label: x.label })) },
+    { id: 'theta', label: t('seTheta'), type: 'range', min: 0, max: 180, step: 5 },
+  ];
+  const r = () => stereoelectronic(v.theta, pr().delta);
+  const draw = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(320, host.clientWidth || 640);
+    const H = Math.max(320, host.clientHeight || 480);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+    }
+    cv.style.width = '100%';
+    cv.style.height = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#f7f9fb';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    const narrow = W < 640;
+    const top = 96;
+    const bottom = H - 84;
+    // Newman projection: donor on the front atom points up; the acceptor bond on the back atom at θ
+    const cx = narrow ? W / 2 : W * 0.25;
+    const cy = narrow ? top + (bottom - top) * 0.25 : (top + bottom) / 2;
+    const R = Math.min(60, W * 0.06);
+    const L = R * 2;
+    const th = (v.theta * Math.PI) / 180;
+    ctx.strokeStyle = MUTED;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+    ctx.stroke();
+    // acceptor σ*(C–X) on the back carbon, with its large back lobe (qualitative)
+    const ax = Math.sin(th);
+    const ay = -Math.cos(th);
+    ctx.strokeStyle = MUTED;
+    ctx.beginPath();
+    ctx.moveTo(cx + ax * R, cy + ay * R);
+    ctx.lineTo(cx + ax * L, cy + ay * L);
+    ctx.stroke();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(pr().acceptor, cx + ax * (L + 22), cy + ay * (L + 22));
+    // donor on the front carbon (pointing up)
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy - L * 0.95);
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.fillText(pr().donor, cx, cy - L * 0.95 - 18);
+    // highlight the alignment
+    const res = r();
+    ctx.strokeStyle = RED;
+    ctx.globalAlpha = Math.min(1, res.overlap);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.55, -Math.PI / 2, -Math.PI / 2 + th, false);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = INK;
+    ctx.fillText(`θ = ${v.theta.toFixed(0)}°`, cx, cy + L + 40);
+    // stabilization against θ
+    const x0 = narrow ? 60 : W * 0.5;
+    const x1 = W - 30;
+    const y0 = narrow ? top + (bottom - top) * 0.6 : top + 20;
+    const y1 = bottom;
+    const vals = Array.from({ length: 181 }, (_, d) => stereoelectronic(d, pr().delta).stabilization);
+    const vmax = Math.max(...vals) * 1.15;
+    const X = (d: number) => x0 + (d / 180) * (x1 - x0);
+    const Y = (e: number) => y1 - (e / vmax) * (y1 - y0);
+    ctx.strokeStyle = '#d4dbe3';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0, y1);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.strokeStyle = ACCENT;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    vals.forEach((e, d) => (d ? ctx.lineTo(X(d), Y(e)) : ctx.moveTo(X(d), Y(e))));
+    ctx.stroke();
+    ctx.fillStyle = RED;
+    ctx.beginPath();
+    ctx.arc(X(v.theta), Y(res.stabilization), 5.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.font = '12px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = MUTED;
+    for (const d of [0, 60, 90, 120, 180]) ctx.fillText(String(d), X(d), y1 + 14);
+    ctx.fillText(t('seCurve'), (x0 + x1) / 2, y0 - 14);
+    ctx.fillText(t('seAxisTheta'), (x0 + x1) / 2, y1 + 30);
+  };
+  const ro = new ResizeObserver(() => draw());
+  ro.observe(host);
+  const name = (d: number) => (d >= 165 ? 'seAnti' : d <= 15 ? 'seSyn' : Math.abs(d - 90) <= 15 ? 'seOrtho' : 'seGauche');
+  return {
+    params,
+    constrain,
+    set: async (p: ParamValues) => {
+      v = constrain(p) as typeof v;
+      draw();
+      const res = r();
+      side.innerHTML =
+        levelSvg({ left: -pr().delta, right: 0, lower: res.lower, upper: res.upper, eLower: 2, eUpper: 0, lo: Math.min(-pr().delta, res.lower) - 0.2, hi: Math.max(0, res.upper) + 0.25, labels: [pr().donor, pr().acceptor, t('moBonding'), t('moAntibonding')] }) +
+        `<p class="kfig">${esc(t('seLine', { s: res.stabilization.toFixed(3), o: res.overlap.toFixed(2) }))}</p>`;
+      cv.setAttribute('aria-label', t('seAria', { th: v.theta.toFixed(0) }));
+    },
+    conclusion: () => {
+      const res = r();
+      return [t('seSummary', { c: pr().label, th: v.theta.toFixed(0), name: t(name(v.theta) as 'seAnti'), s: res.stabilization.toFixed(3) }), t('seRule'), pr().note].join(' ');
+    },
+    hint: () => '',
+    legend: () => `<div>${t('seLegend')}</div>`,
+    canvas: () => cv,
+    debug: () => ({ ...v, ...r() }),
     destroy() {
       ro.disconnect();
       cv.remove();

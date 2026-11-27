@@ -152,13 +152,43 @@ export function fmo(gap: number, s: number, electrons: 2 | 4, K = 1.75) {
   return { donor: lo, acceptor: hi, lower: t2.lower, upper: t2.upper, dE: 2 * (t2.lower - lo) + 2 * (t2.upper - hi), secondOrder: NaN };
 }
 
+/**
+ * Stereoelectronic donor → acceptor interaction across a C–C (or C–O) bond as a function of the dihedral θ between
+ * the donor orbital and the acceptor bond (θ = 180°: antiperiplanar, 0°: synperiplanar). The overlap goes as |cos θ|,
+ * but the large back lobe of σ* faces the antiperiplanar donor, so the synperiplanar overlap is scaled by `front`
+ * (illustrative 0.5). Stabilization of the two donor electrons from the 2 × 2 problem (no overlap integral).
+ */
+export function stereoelectronic(thetaDeg: number, delta: number, beta0 = 0.6, front = 0.5) {
+  const c = Math.cos((thetaDeg * Math.PI) / 180);
+  const overlap = c < 0 ? -c : c * front;
+  const t2 = twoLevel(-delta, 0, beta0 * overlap);
+  return { overlap, lower: t2.lower, upper: t2.upper, stabilization: 2 * (-delta - t2.lower) };
+}
+
+export interface StereoPreset {
+  id: string;
+  /** label (content) */
+  label: string;
+  donor: string;
+  acceptor: string;
+  /** donor–acceptor energy gap (illustrative units) */
+  delta: number;
+  /** what the dihedral means for this example (content) */
+  note: string;
+}
+
 /* ---------- data of the "mo-diagram" visualization type ---------- */
 
-export type MoData = { mode: 'two-centre'; kinds: OverlapKind[] } | { mode: 'hyperconjugation' } | { mode: 'fmo' };
+export type MoData =
+  | { mode: 'two-centre'; kinds: OverlapKind[] }
+  | { mode: 'hyperconjugation' }
+  | { mode: 'fmo' }
+  | { mode: 'stereo'; presets: StereoPreset[] };
 
 export function checkMoData(d: unknown): string[] {
   const x = d as Partial<{ mode: string; kinds: string[] }> | undefined;
-  if (!x || !['two-centre', 'hyperconjugation', 'fmo'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation 或 fmo'];
+  if (!x || !['two-centre', 'hyperconjugation', 'fmo', 'stereo'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation、fmo 或 stereo'];
+  if (x.mode === 'stereo') return (x as { presets?: StereoPreset[] }).presets?.length ? [] : ['mo-diagram: stereo 模式需要 presets'];
   if (x.mode === 'two-centre') {
     if (!Array.isArray(x.kinds) || !x.kinds.length) return ['mo-diagram: data.kinds 不能为空'];
     const ok: OverlapKind[] = ['ss', 'pp-sigma', 'pp-pi', 'sp3-sigma'];

@@ -845,3 +845,67 @@ test('knowledge batch 3: prochirality, conformations, ring strain and the Hammon
   await page.screenshot({ path: join(SHOTS, 'knowledge-pes-late.png') });
   w.check();
 });
+
+test('knowledge batch 4: Curtin–Hammett, Hammett, isotope effects, stereoelectronics and Woodward–Hoffmann give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as Record<string, unknown>);
+  const setP = async (id: string, v: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof v === 'boolean') await el.setChecked(v);
+    else if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v);
+    else
+      await el.evaluate((i, val) => {
+        (i as HTMLInputElement).value = val;
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await page.waitForTimeout(300);
+    await ready();
+  };
+  // Curtin–Hammett: fast interconversion → ratio = exp(−ΔΔG‡/RT); slow → conformer ratio
+  await page.goto('./#/organic/physical-organic/curtin-hammett');
+  await ready();
+  let d = await viz();
+  expect((d.ratio as number) / (d.chLimit as number)).toBeCloseTo(1, 2);
+  await setP('barrier', '115');
+  d = await viz();
+  expect((d.ratio as number) / (d.quenchLimit as number)).toBeCloseTo(1, 2);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-curtin-hammett.png') });
+  // Hammett: benzoic acid, p-NO₂: log(K/K₀) = σp = 0.78; cumyl chloride uses σ⁺ (p-OCH₃: ρσ⁺ = +3.5)
+  await page.goto('./#/organic/physical-organic/hammett');
+  await ready();
+  expect((await viz()).log as number).toBeCloseTo(0.78, 6);
+  await setP('rx', 'cumyl');
+  await setP('sub', 'OCH3');
+  expect((await viz()).log as number).toBeCloseTo(-4.54 * -0.78, 6);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-hammett-cumyl.png') });
+  // KIE: about 7 for a symmetric transition state at 298 K, 1 when the stretch survives
+  await page.goto('./#/organic/physical-organic/kinetic-isotope-effect');
+  await ready();
+  expect((await viz()).ratio as number).toBeGreaterThan(6.5);
+  await setP('x', '0');
+  expect((await viz()).ratio as number).toBeCloseTo(1, 6);
+  // stereoelectronics: antiperiplanar best, orthogonal zero
+  await page.goto('./#/organic/physical-organic/stereoelectronics');
+  await ready();
+  const anti = (await viz()).stabilization as number;
+  await setP('theta', '90');
+  expect((await viz()).stabilization as number).toBeCloseTo(0, 9);
+  await setP('theta', '0');
+  expect((await viz()).stabilization as number).toBeLessThan(anti);
+  // Woodward–Hoffmann: 4π thermal conrotatory, photochemical disrotatory; 6π thermal disrotatory
+  await page.goto('./#/organic/physical-organic/woodward-hoffmann');
+  await ready();
+  d = await viz();
+  expect(d.allowed).toBe('con');
+  expect(d.bonding).toBe(true);
+  await setP('mode', 'dis');
+  expect((await viz()).bonding).toBe(false);
+  await setP('light', 'photo');
+  expect((await viz()).allowed).toBe('dis');
+  await setP('n', '6');
+  await setP('light', 'thermal');
+  expect((await viz()).allowed).toBe('dis');
+  await page.screenshot({ path: join(SHOTS, 'knowledge-wh-6pi.png') });
+  w.check();
+});

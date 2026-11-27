@@ -614,7 +614,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   }
   // energy-surface (LEPS): the Morse asymptote is −D; the symmetric surface has a symmetric saddle point with zero
   // gradient; making the new bond stronger moves the saddle point towards the reactants and lowers the barrier
-  for (const k of Object.values(knowledge).filter((x) => x.viz === 'energy-surface')) {
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'energy-surface' && (x.data as { mode: string }).mode === 'leps')) {
     const Pe = await import(pathToFileURL(join(root, 'src/knowledge/pes.ts')).href);
     issues.push(...Pe.checkPesData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
     const d = k.data as { bond: { D: number; r0: number } };
@@ -638,6 +638,66 @@ for (const d of readdirSync(join(root, 'src/data'))) {
       prevLate = late;
       prevEa = Ea;
     }
+  }
+  // lfer-plot: H is the reference (σ = 0); benzoic-acid ionization has ρ = 1; the least-squares line through the
+  // plotted points has slope ρ for every reaction
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'lfer-plot')) {
+    const Lf = await import(pathToFileURL(join(root, 'src/knowledge/lfer.ts')).href);
+    issues.push(...Lf.checkLferData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const d = k.data as { substituents: { id: string }[]; reactions: { id: string; rho: number }[] };
+    const benz = d.reactions.find((r) => r.id === 'benzoic');
+    if (benz && benz.rho !== 1) issues.push(`knowledge ${k.id}: 苯甲酸电离的 ρ 应为 1`);
+    for (const r of d.reactions)
+      for (const pos of ['meta', 'para']) {
+        const xs = d.substituents.map((sb) => Lf.sigmaOf(sb, pos, r));
+        const ys = xs.map((x: number) => Lf.hammett(r.rho, x).log);
+        if (!xs.every(Number.isFinite)) issues.push(`knowledge ${k.id}: ${r.id} 缺少 ${pos} 位的 σ`);
+        else if (Math.abs(Lf.fitLine(xs, ys).slope - r.rho) > 1e-9) issues.push(`knowledge ${k.id}: ${r.id} 拟合斜率不等于 ρ`);
+      }
+  }
+  // energy-surface curtin-hammett / kie: limits of the exact kinetics; zero-point energies
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'energy-surface' && (x.data as { mode: string }).mode !== 'leps')) {
+    const Pe = await import(pathToFileURL(join(root, 'src/knowledge/pes.ts')).href);
+    const mode = (k.data as { mode: string }).mode;
+    if (mode === 'curtin-hammett') {
+      for (const dG of [-10, 0, 4, 10])
+        for (const dTS of [-10, -3, 0, 10]) {
+          const fast = Pe.curtinHammett({ dG, barrier: 30, tsA: 80, dTS, T: 298 });
+          const slow = Pe.curtinHammett({ dG, barrier: 120, tsA: 80, dTS, T: 298 });
+          if (Math.abs(fast.ratio / fast.chLimit - 1) > 0.01) issues.push(`knowledge ${k.id}: 快速互变时产物比应等于 Curtin–Hammett 极限（ΔG = ${dG}, ΔΔG‡ = ${dTS}）`);
+          if (Math.abs(slow.ratio / slow.quenchLimit - 1) > 0.01) issues.push(`knowledge ${k.id}: 慢速互变时产物比应等于构象比例（ΔG = ${dG}, ΔΔG‡ = ${dTS}）`);
+          const end = fast.at(1e15);
+          if (Math.abs(end.PA + end.PB - 1) > 1e-6 || !Number.isFinite(fast.ratio)) issues.push(`knowledge ${k.id}: 产物总量不守恒`);
+        }
+    }
+    if (mode === 'kie') {
+      const r = Pe.kie(3000, 0.5, 298);
+      if (Math.abs(3000 / r.nuD - 1.36) > 0.01) issues.push(`knowledge ${k.id}: ν(C–H)/ν(C–D) 应约为 1.36`);
+      if (!(r.max > 6.5 && r.max < 7.3)) issues.push(`knowledge ${k.id}: 298 K 时 k_H/k_D 的上限应约为 7（得到 ${r.max.toFixed(2)}）`);
+      if (Math.abs(Pe.kie(3000, 0, 298).ratio - 1) > 1e-12) issues.push(`knowledge ${k.id}: 伸缩零点能未失去时 k_H/k_D 应为 1`);
+      if (!(Pe.kie(3000, 0.5, 400).ratio < r.ratio)) issues.push(`knowledge ${k.id}: 温度升高时同位素效应应减小`);
+    }
+  }
+  // mo-diagram stereo: antiperiplanar > synperiplanar > orthogonal (= 0)
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'mo-diagram' && (x.data as { mode: string }).mode === 'stereo')) {
+    const Mo = await import(pathToFileURL(join(root, 'src/knowledge/mo.ts')).href);
+    for (const pr of (k.data as { presets: { id: string; delta: number }[] }).presets) {
+      const s180 = Mo.stereoelectronic(180, pr.delta).stabilization;
+      const s0 = Mo.stereoelectronic(0, pr.delta).stabilization;
+      const s90 = Mo.stereoelectronic(90, pr.delta).stabilization;
+      if (!(s180 > s0 && s0 > 0 && Math.abs(s90) < 1e-12)) issues.push(`knowledge ${k.id}: ${pr.id} 立体电子稳定化的次序不对`);
+    }
+  }
+  // huckel wh: the computed selection rules agree with the Woodward–Hoffmann table
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'huckel' && (x.data as { mode: string }).mode === 'wh')) {
+    const Hk = await import(pathToFileURL(join(root, 'src/knowledge/huckel.ts')).href);
+    for (const n of [4, 6, 8])
+      for (const photo of [false, true]) {
+        const e = Hk.electrocyclic(n, photo);
+        const want = (n % 4 === 0) !== photo ? 'con' : 'dis';
+        if (e.allowed !== want) issues.push(`knowledge ${k.id}: ${n}π ${photo ? '光照' : '加热'} 应为 ${want === 'con' ? '顺旋' : '对旋'}`);
+        if (!Hk.terminalOverlap(e.c1, e.cn, e.allowed) || Hk.terminalOverlap(e.c1, e.cn, e.allowed === 'con' ? 'dis' : 'con')) issues.push(`knowledge ${k.id}: ${n}π 端点相位判断不一致`);
+      }
   }
   const nK = Object.keys(knowledge).length;
   knowledgeCount = nK;

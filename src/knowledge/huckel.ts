@@ -279,6 +279,46 @@ export function heteroSystem(m: HuckelMolecule) {
   return { n, electrons, mos, M, ePi: piEnergy(mos), charges, bondOrders: pop.bondOrders, unpaired: unpaired(mos), homo, lumo, cls: huckelClass(electrons) };
 }
 
+/* ---------- electrocyclic reactions (Woodward–Hoffmann, frontier-orbital form) ---------- */
+
+/**
+ * Ring closure of a linear polyene C_n (n even, n π electrons). The frontier orbital is the HOMO of the ground
+ * state (thermal) or the singly occupied former LUMO of the first excited state (photochemical). Closing the ring
+ * joins the terminal p lobes: conrotatory motion brings together the upper lobe of C1 and the lower lobe of Cn,
+ * disrotatory motion the two upper lobes. The motion is allowed when the lobes that meet have the same phase:
+ * conrotatory if c₁·c_n < 0, disrotatory if c₁·c_n > 0.
+ * Symmetry labels of orbital k (c_j ∝ sin(jkπ/(n+1))): under the mirror plane σ (kept by disrotation) S for odd k,
+ * A for even k; under the C₂ axis (kept by conrotation) the opposite.
+ */
+export function electrocyclic(n: number, photo: boolean) {
+  const mos = chainOrbitals(n);
+  const homo = n / 2 - 1;
+  const used = photo ? homo + 1 : homo;
+  fill(mos, n);
+  if (photo) {
+    mos[homo].occ = 1;
+    mos[homo + 1].occ = 1;
+  }
+  const f = mos[used];
+  const prod = f.c[0] * f.c[n - 1];
+  return {
+    mos,
+    used,
+    c1: f.c[0],
+    cn: f.c[n - 1],
+    allowed: (prod < 0 ? 'con' : 'dis') as 'con' | 'dis',
+    sym: mos.map((_, i) => ({ sigma: (i + 1) % 2 ? 'S' : 'A', c2: (i + 1) % 2 ? 'A' : 'S' })),
+    cls: huckelClass(n),
+  };
+}
+
+/** lobes that meet at the end of the motion: same sign → bonding (allowed) */
+export function terminalOverlap(c1: number, cn: number, mode: 'con' | 'dis') {
+  const left = Math.sign(c1);
+  const right = mode === 'dis' ? Math.sign(cn) : -Math.sign(cn);
+  return left * right > 0;
+}
+
 /* ---------- data of the "huckel" visualization type ---------- */
 
 export interface HuckelData {
@@ -286,7 +326,7 @@ export interface HuckelData {
    * 'monocycle': planar ring C_n; 'chain': linear conjugated chain C_n (both carbon only, size and charge are
    * parameters); 'molecules': a list of planar rings, possibly with heteroatoms
    */
-  mode: 'monocycle' | 'chain' | 'molecules';
+  mode: 'monocycle' | 'chain' | 'molecules' | 'wh';
   /** sizes offered (nMin = nMax fixes the size); not used by 'molecules' */
   nMin: number;
   nMax: number;
@@ -299,8 +339,9 @@ export interface HuckelData {
 
 export function checkHuckelData(d: unknown): string[] {
   const x = d as Partial<HuckelData> | undefined;
-  if (!x || !['monocycle', 'chain', 'molecules'].includes(x.mode as string)) return ['huckel: data.mode 必须是 monocycle、chain 或 molecules'];
+  if (!x || !['monocycle', 'chain', 'molecules', 'wh'].includes(x.mode as string)) return ['huckel: data.mode 必须是 monocycle、chain、molecules 或 wh'];
   const out: string[] = [];
+  if (x.mode === 'wh') return x.nMin! >= 4 && x.nMax! <= 8 && x.nMin! % 2 === 0 && x.nMax! % 2 === 0 ? [] : ['huckel: wh 模式的 n 应为 4–8 的偶数'];
   if (x.mode === 'molecules') {
     if (!x.molecules?.length) return ['huckel: molecules 模式需要分子列表'];
     for (const m of x.molecules) {
