@@ -406,6 +406,14 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .kp { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .kp input[type=range] { width: 120px; }
 .kp output { font-family: var(--mono); color: var(--ink); min-width: 2.6em; }
+.kp select { max-width: 260px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); }
+.kact[disabled] { opacity: .5; cursor: not-allowed; }
+.ktab { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+.ktab th, .ktab td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.ktab th { color: var(--muted); font-weight: 600; }
+.ktab tr.cur td { background: var(--accent-weak); font-weight: 600; }
+.kfig { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+#right .na { color: var(--faint-text); }
 #ovBusy { left: 14px; bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
 .kformulas { margin: 0; padding-left: 20px; }
 .kformulas li { margin: 0 0 8px; }

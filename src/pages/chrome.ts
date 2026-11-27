@@ -21,7 +21,7 @@ export function topbar(s?: Subject, section?: { href: string; label: string }) {
     /** breadcrumb: library / subject / module / item */
     setCurrent(moduleId: string, name: string) {
       if (!s) return;
-      const mm = s.reactions.modules.find((m) => m.id === moduleId);
+      const mm = [...s.reactions.modules, ...s.knowledge.modules].find((m) => m.id === moduleId);
       const mz = mm ? moduleName(mm) : moduleId;
       el.querySelector('.more')!.innerHTML = ` <span>/</span> <a href="#/${s.id}?m=${esc(moduleId)}">${esc(mz)}</a> <span>/</span> <span class="cur">${esc(name)}</span>`;
     },

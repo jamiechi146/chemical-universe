@@ -5,8 +5,9 @@ import { clamp } from '../engine/geom.ts';
 import { Viewer, type Layers } from '../engine/viewer3d.ts';
 import { ProfileView } from '../engine/profile.ts';
 import { CycleView } from '../engine/cycle.ts';
-import { entryById, isImplemented, reactionHref, reviewOf, type Subject } from '../registry.ts';
+import { entryById, isImplemented, reactionHref, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
+import { reviewBadge } from './review-badge.ts';
 import { markTerms } from '../glossary.ts';
 import { $, esc, reduceMotion, richText, toast } from '../dom.ts';
 import { topbar } from './chrome.ts';
@@ -551,11 +552,4 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       if (window.__CU__ === debug) delete window.__CU__;
     },
   };
-}
-
-/** review-status badge shown next to the item title */
-function reviewBadge(s: Subject, module: string, id: string): string {
-  const r = reviewOf(s, module, id);
-  const label = r.status === 'reviewed' && r.reviewer && r.date ? t('reviewedBy', { who: r.reviewer, date: r.date }) : t(`review_${r.status}`);
-  return ` <span class="rev rev-${r.status}" title="${esc(t('reviewStatus'))}${r.note ? ': ' + esc(r.note) : ''}">${esc(label)}</span>`;
 }

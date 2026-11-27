@@ -2,7 +2,7 @@
 // lazily loaded renderer (src/knowledge/viz/<type>.ts) that defines its own parameters. Item data files
 // live at src/data/<subject>/<module>/<item>.ts like reactions and default-export a Knowledge object.
 
-export type VizType = 'atomic-orbital';
+export type VizType = 'atomic-orbital' | 'huckel' | 'molecule-3d';
 
 export interface Knowledge {
   kind: 'knowledge';
@@ -11,7 +11,9 @@ export interface Knowledge {
   /** the visualization type this item uses */
   viz: VizType;
   /** starting values of the type's parameters (ids defined by the visualization type) */
-  defaults?: Record<string, number | boolean>;
+  defaults?: ParamValues;
+  /** type-specific data for the visualization (checked by the type's own check function) */
+  data?: unknown;
   /** key formulas (TeX) with their conditions of validity / conventions */
   formulas: { tex: string; note: string }[];
   /** conventions the formulas depend on (sign conventions, units, real or complex functions, ...) */
@@ -32,13 +34,17 @@ export interface Knowledge {
 export interface ParamSpec {
   id: string;
   label: string;
-  type: 'int' | 'range' | 'toggle';
+  /** int / range: slider; toggle: checkbox; select: one of `options`; action: a button handled by VizInstance.action */
+  type: 'int' | 'range' | 'toggle' | 'select' | 'action';
   min?: number;
   max?: number;
   step?: number;
+  options?: { value: string; label: string }[];
+  /** action buttons that do not apply in the current state */
+  disabled?: boolean;
 }
 
-export type ParamValues = Record<string, number | boolean>;
+export type ParamValues = Record<string, number | boolean | string>;
 
 /** a mounted visualization */
 export interface VizInstance {
@@ -52,15 +58,23 @@ export interface VizInstance {
   conclusion(): string;
   /** canvas for PNG export */
   canvas(): HTMLCanvasElement;
+  /** perform an action button; returns the new parameter values */
+  action?(id: string, values: ParamValues): ParamValues;
+  /** interaction hint for the overlay ('' hides it; default: rotate / zoom / reset for 3D views) */
+  hint?(): string;
+  /** legend HTML for the overlay (default: orbital phases, nodes, axes) */
+  legend?(): string;
   /** numbers for tests */
   debug(): Record<string, unknown>;
   destroy(): void;
 }
 
 export interface VizModule {
-  mount(host: HTMLElement, side: HTMLElement): VizInstance;
+  mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance;
 }
 
 export const VIZ: Record<VizType, () => Promise<VizModule>> = {
   'atomic-orbital': () => import('./viz/atomic-orbital.ts'),
+  huckel: () => import('./viz/huckel.ts'),
+  'molecule-3d': () => import('./viz/molecule-3d.ts'),
 };

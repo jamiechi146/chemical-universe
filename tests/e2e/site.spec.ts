@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { join } from 'node:path';
-import { SHOTS, implemented, openReaction, watchErrors } from './util.ts';
+import { SHOTS, implemented, implementedKnowledge, openReaction, watchErrors } from './util.ts';
 import { CATALOG } from '../../src/data/organic/catalog.generated.ts';
 import { CATALOG as KCATALOG, MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
 
@@ -92,11 +92,13 @@ test('all eight subjects are registered; empty parts show under construction', a
       await expect(page.locator('#part-knowledge .building')).toContainText('建设中');
     }
   }
-  // organic knowledge: the approved catalogue is listed, every item still pending
+  // organic knowledge: the approved catalogue is listed; implemented items link to their pages
   await page.goto('./#/organic');
+  const kDone = implementedKnowledge();
   await expect(page.locator('#part-knowledge .mod')).toHaveCount(KMODULES.length);
   await expect(page.locator('#part-knowledge li')).toHaveCount(KCATALOG.length);
-  await expect(page.locator('#part-knowledge li .badge')).toHaveCount(KCATALOG.length);
+  await expect(page.locator('#part-knowledge li .badge')).toHaveCount(KCATALOG.length - kDone.length);
+  for (const k of kDone) await expect(page.locator(`#part-knowledge a[href="#/organic/${k.module}/${k.id}"]`)).toHaveCount(1);
   await page.goto('./#/inorganic');
   await page.screenshot({ path: join(SHOTS, 'overview-empty.png') });
   w.check();
@@ -480,4 +482,145 @@ test('offline install: manifest, service worker, visited pages open offline', as
   await ctx.setOffline(false);
   w.check();
   await ctx.close();
+});
+
+/* ---------- knowledge items: every parameter to both ends, every option and action ---------- */
+for (const k of implementedKnowledge()) {
+  test(`knowledge item ${k.module}/${k.id}: all parameters, options and actions`, async ({ page }) => {
+    const w = watchErrors(page);
+    await page.goto(`./#/organic/${k.module}/${k.id}`);
+    const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+    await ready();
+    const healthy = async () => {
+      await ready();
+      await expect(page.locator('#kconcl')).not.toBeEmpty();
+      await expect(page.locator('#kconcl')).not.toContainText(/NaN|Infinity|undefined/);
+      const d = JSON.stringify(await page.evaluate(() => window.__KN__!.viz()));
+      expect(d).not.toMatch(/null|NaN/);
+    };
+    await healthy();
+    // page frame: breadcrumb, review badge, report link with the page location, links in the right panel
+    await expect(page.locator('.crumbs')).toContainText('有机化学');
+    await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');
+    expect(await page.locator('#bReport').getAttribute('href')).toContain(encodeURIComponent(`#/organic/${k.module}/${k.id}`));
+    await expect(page.locator('#list [aria-current="page"]')).toHaveCount(1);
+    await page.screenshot({ path: join(SHOTS, `knowledge-${k.id}.png`) });
+    const ids = await page.locator('.kparams [data-p], .kparams [data-a]').evaluateAll((els) =>
+      els.map((e) => ({ id: (e as HTMLElement).dataset.p ?? (e as HTMLElement).dataset.a!, tag: e.tagName, type: (e as HTMLInputElement).type })),
+    );
+    for (const c of ids) {
+      const sel = c.tag === 'BUTTON' ? `.kparams [data-a="${c.id}"]` : `.kparams [data-p="${c.id}"]`;
+      const el = page.locator(sel);
+      if (c.tag === 'BUTTON') {
+        if (await el.isDisabled()) continue;
+        await el.click();
+        await healthy();
+        await page.locator(sel).click();
+        await healthy();
+      } else if (c.tag === 'SELECT') {
+        const opts = await el.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+        for (const o of opts) {
+          await page.locator(sel).selectOption(o);
+          await page.waitForTimeout(200);
+          await healthy();
+        }
+        await page.locator(sel).selectOption(opts[0]);
+        await page.waitForTimeout(200);
+      } else if (c.type === 'checkbox') {
+        for (const v of [false, true, false]) {
+          await page.locator(sel).setChecked(v);
+          await page.waitForTimeout(200);
+          await healthy();
+        }
+      } else {
+        for (const end of ['min', 'max']) {
+          await page.locator(sel).evaluate((i, e) => {
+            const r = i as HTMLInputElement;
+            r.value = e === 'min' ? r.min : r.max;
+            r.dispatchEvent(new Event('input', { bubbles: true }));
+          }, end);
+          await page.waitForTimeout(200);
+          await healthy();
+        }
+      }
+    }
+    w.check();
+  });
+}
+
+test('knowledge pilots: Hückel aromaticity and CIP R/S give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const setRange = async (id: string, v: string) => {
+    await page.locator(`.kparams [data-p="${id}"]`).evaluate((i, val) => {
+      (i as HTMLInputElement).value = val;
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    await page.waitForTimeout(200);
+    await ready();
+  };
+  await page.goto('./#/organic/structure-bonding/aromaticity');
+  await ready();
+  type H = { electrons: number; cls: string; unpaired: number; eRing: number; eChain: number; nodalPlanes: number };
+  const hk = () => page.evaluate(() => window.__KN__!.viz() as unknown as H);
+  // benzene: 6 electrons, closed shell, 8β; one level per vertex of the Frost hexagon
+  let d = await hk();
+  expect(d).toMatchObject({ electrons: 6, cls: '4n+2', unpaired: 0 });
+  expect(d.eRing).toBeCloseTo(8, 6);
+  await expect(page.locator('#kconcl')).toContainText('闭壳层');
+  await expect(page.locator('#kside tbody tr')).toHaveCount(6);
+  // cyclobutadiene: open shell, higher than butadiene by 0.472|β|
+  await setRange('n', '4');
+  d = await hk();
+  expect(d).toMatchObject({ electrons: 4, cls: '4n', unpaired: 2 });
+  expect(d.eRing - d.eChain).toBeCloseTo(-0.472, 3);
+  await expect(page.locator('#kconcl')).toContainText('开壳层');
+  // cyclopentadienyl anion and tropylium: 6 electrons
+  await setRange('n', '5');
+  await setRange('q', '-1');
+  expect((await hk()).cls).toBe('4n+2');
+  await setRange('n', '7');
+  await setRange('q', '1');
+  expect((await hk()).cls).toBe('4n+2');
+  // highest orbital of benzene: three nodal planes
+  await setRange('n', '6');
+  await setRange('q', '0');
+  await setRange('mo', '6');
+  expect((await hk()).nodalPlanes).toBe(3);
+  await expect(page.locator('#ovHint')).toBeHidden();
+  // search finds knowledge items by English name, with the part in the location
+  await page.locator('.gsearch input').fill('aromaticity');
+  await expect(page.locator('.gsearch .hit').first()).toContainText('知识');
+
+  await page.goto('./#/organic/stereochemistry/chirality-cip');
+  await ready();
+  type M = { centres: { descriptor: string; ranks: string[] }[] };
+  const m3 = () => page.evaluate(() => window.__KN__!.viz() as unknown as M);
+  expect((await m3()).centres[0]).toMatchObject({ descriptor: 'R', ranks: ['Br', 'Cl', 'F', 'H'] });
+  await page.locator('.kparams [data-a="mirror"]').click();
+  await ready();
+  expect((await m3()).centres[0].descriptor).toBe('S');
+  await page.locator('.kparams [data-a="swap"]').click();
+  await ready();
+  expect((await m3()).centres[0].descriptor).toBe('R');
+  await expect(page.locator('#kconcl')).toContainText('两次反转');
+  // L-alanine is S, D-glyceraldehyde is R
+  await page.locator('.kparams [data-a="mirror"]').click();
+  await ready();
+  await page.locator('.kparams [data-a="swap"]').click();
+  await ready();
+  await page.locator('.kparams [data-p="mol"]').selectOption('alanine');
+  await ready();
+  await page.waitForTimeout(200);
+  expect((await m3()).centres[0].descriptor).toBe('S');
+  await page.locator('.kparams [data-p="mol"]').selectOption('glyceraldehyde');
+  await page.waitForTimeout(200);
+  await ready();
+  expect((await m3()).centres[0].descriptor).toBe('R');
+  await expect(page.locator('#kside')).toContainText('C (O, O, H)');
+  await page.locator('.kparams [data-p="look"]').setChecked(true);
+  await page.waitForTimeout(200);
+  await ready();
+  await page.screenshot({ path: join(SHOTS, 'knowledge-cip-look.png') });
+  w.check();
 });

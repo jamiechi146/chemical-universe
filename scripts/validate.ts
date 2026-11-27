@@ -7,6 +7,7 @@ import { validateReaction } from '../src/engine/validate.ts';
 import type { Reaction } from '../src/engine/types.ts';
 import { CJK, MARKERS, sourceStrings, type RxDict, type TLang } from '../src/i18n/rx-paths.ts';
 import { existsSync } from 'node:fs';
+import type { Knowledge } from '../src/knowledge/types.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const issues: string[] = [];
@@ -40,10 +41,26 @@ for (const e of [...parsed.entries, ...kParsed.entries]) if (!e.level || !LEVEL_
 const dataDir = join(root, 'src/data/organic');
 let count = 0;
 let glossaryCount = 0;
+let knowledgeCount = 0;
 const loaded: Record<string, Reaction> = {};
+const knowledge: Record<string, Knowledge> = {};
 for (const mod of readdirSync(dataDir)) {
   const dir = join(dataDir, mod);
   if (!statSync(dir).isDirectory()) continue;
+  if (kParsed.modules.some((m) => m.id === mod)) {
+    // knowledge items are checked in section 2h
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
+      const id = f.replace(/\.ts$/, '');
+      try {
+        const k = (await import(pathToFileURL(join(dir, f)).href)).default as Knowledge;
+        if (!k) issues.push(`${mod}/${id}: 没有默认导出`);
+        else knowledge[`${mod}/${id}`] = k;
+      } catch (e) {
+        issues.push(`${mod}/${id}: 载入失败：${(e as Error).message}`);
+      }
+    }
+    continue;
+  }
   if (!parsed.modules.some((m) => m.id === mod)) issues.push(`目录 ${mod} 不是目录中的模块`);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
     const id = f.replace(/\.ts$/, '');
@@ -97,7 +114,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   const { REVIEW } = (await import(pathToFileURL(join(root, 'src/data/review.ts')).href)) as typeof import('../src/data/review.ts');
   for (const [key, r] of Object.entries(REVIEW)) {
     const [subj, mod, id] = key.split('/');
-    if (!subjectIds.includes(subj) || !loaded[`${mod}/${id}`] || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
+    if (!subjectIds.includes(subj) || !(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]) || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
     if (!['unreviewed', 'reviewed', 'questioned'].includes(r.status)) issues.push(`review: ${key} 的状态 ${r.status} 无效`);
     if (r.status === 'reviewed' && (!r.reviewer || !/^\d{4}-\d{2}-\d{2}$/.test(r.date ?? ''))) issues.push(`review: ${key} 已审核但缺少审核人或日期（YYYY-MM-DD）`);
     if (r.status === 'questioned' && !r.note) issues.push(`review: ${key} 有疑问但没有说明`);
@@ -210,6 +227,114 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   }
 }
 
+// 2h. knowledge items (src/data/<subject>/<knowledge module>/<item>.ts): catalogue entry, required fields,
+//     formulas render with KaTeX, cross-links / prerequisites resolve (and match the catalogue), and the
+//     checks of the item's visualization type over its whole adjustable range
+{
+  const katex = (await import('katex')).default;
+  const { VIZ } = await import(pathToFileURL(join(root, 'src/knowledge/types.ts')).href);
+  const exists = (path: string) => {
+    const [subj, mod, id] = path.split('/');
+    return subj === 'organic' && [...parsed.entries, ...kParsed.entries].some((e) => e.module === mod && e.id === id);
+  };
+  const pathOfCode = (code: string) => {
+    const e = [...parsed.entries, ...kParsed.entries].find((x) => x.code === code);
+    return e ? `organic/${e.module}/${e.id}` : `?${code}`;
+  };
+  for (const [key, k] of Object.entries(knowledge)) {
+    const [mod, id] = key.split('/');
+    const entry = kParsed.entries.find((e) => e.module === mod && e.id === id);
+    const w = `knowledge ${key}`;
+    if (!entry) issues.push(`${w}: 不在知识目录中`);
+    if (k.kind !== 'knowledge' || k.id !== id) issues.push(`${w}: kind 或 id 不对`);
+    if (!(k.viz in VIZ)) issues.push(`${w}: 可视化类型 ${k.viz} 未注册`);
+    if (entry && entry.viz !== k.viz) issues.push(`${w}: 可视化类型 ${k.viz} 与目录中的 ${entry.viz} 不一致`);
+    if (!k.title || !k.formulas.length || !k.conventions.length || !k.steps.length) issues.push(`${w}: 标题、公式、约定、分步说明都不能为空`);
+    for (const f of k.formulas) {
+      if (!f.note) issues.push(`${w}: 公式 ${f.tex.slice(0, 30)} 缺少适用条件说明`);
+      try {
+        katex.renderToString(f.tex, { throwOnError: true });
+      } catch (e) {
+        issues.push(`${w}: 公式无法渲染：${(e as Error).message}`);
+      }
+    }
+    for (const l of [...k.crossLinks, ...k.prerequisites]) if (!exists(l)) issues.push(`${w}: 链接 ${l} 找不到目标`);
+    if (entry) {
+      const want = (entry.prerequisites ?? []).map(pathOfCode).sort().join(',');
+      if ([...k.prerequisites].sort().join(',') !== want) issues.push(`${w}: 先修条目与目录不一致（目录：${want || '无'}）`);
+    }
+    if (k.viz === 'huckel') {
+      const Hk = await import(pathToFileURL(join(root, 'src/knowledge/huckel.ts')).href);
+      issues.push(...Hk.checkHuckelData(k.data).map((p: string) => `${w}: ${p}`));
+      const d = k.data as { nMin: number; nMax: number };
+      for (let n = d.nMin; n <= d.nMax; n++) {
+        const M = Hk.polyeneMatrix(n, false);
+        const jac = Hk.jacobi(M);
+        const ring = Hk.ringOrbitals(n);
+        // closed-form orbitals: eigenvectors of M, orthonormal, same eigenvalues as the numerical solution
+        ring.forEach((m: { x: number; c: number[] }, i: number) => {
+          if (Hk.residual(M, m) > 1e-9) issues.push(`${w}: C${n} 轨道 ${i + 1} 不是本征向量`);
+          if (Math.abs(m.x - jac.values[i]) > 1e-9) issues.push(`${w}: C${n} 轨道 ${i + 1} 的本征值与数值解不一致`);
+          ring.forEach((o: { c: number[] }, j: number) => {
+            const dot = m.c.reduce((s2: number, v: number, a: number) => s2 + v * o.c[a], 0);
+            if (Math.abs(dot - (i === j ? 1 : 0)) > 1e-9) issues.push(`${w}: C${n} 轨道 ${i + 1}、${j + 1} 不正交归一`);
+          });
+          if (Hk.ringNodalPlanes(m).length !== (m as { k: number }).k) issues.push(`${w}: C${n} 轨道 ${i + 1} 节面数不对`);
+        });
+        if (Math.abs(jac.values.reduce((a: number, b: number) => a + b, 0)) > 1e-9) issues.push(`${w}: C${n} 本征值之和不等于矩阵的迹`);
+        const chain = Hk.chainOrbitals(n);
+        const jc = Hk.jacobi(Hk.polyeneMatrix(n, true));
+        chain.forEach((m: { x: number }, i: number) => {
+          if (Math.abs(m.x - jc.values[i]) > 1e-9) issues.push(`${w}: 链 C${n} 轨道 ${i + 1} 与数值解不一致`);
+        });
+        for (let q = -2; q <= 2; q++) {
+          const sys = Hk.monocycle(n, q);
+          if (![sys.eRing, sys.eChain].every(Number.isFinite)) issues.push(`${w}: C${n} 电荷 ${q} 出现非有限值`);
+          if (sys.cls === '4n+2' && sys.unpaired !== 0) issues.push(`${w}: C${n} 电荷 ${q}：4n+2 体系应为闭壳层`);
+          if (sys.cls === '4n' && sys.unpaired !== 2) issues.push(`${w}: C${n} 电荷 ${q}：4n 体系应有 2 个未成对电子`);
+          if (sys.ring.reduce((a: number, m: { occ: number }) => a + m.occ, 0) !== sys.electrons) issues.push(`${w}: C${n} 电荷 ${q} 电子数不守恒`);
+        }
+      }
+    }
+    if (k.viz === 'molecule-3d') {
+      const C = await import(pathToFileURL(join(root, 'src/knowledge/cip.ts')).href);
+      const { MOLECULES } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/molecules.generated.ts')).href);
+      const { MOLECULE_LIST } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/list.ts')).href);
+      const OCL = (await import('openchemlib')).default;
+      issues.push(...C.checkMolecule3dData(k.data, Object.keys(MOLECULES)).map((p: string) => `${w}: ${p}`));
+      for (const id of (k.data as { molecules: string[] }).molecules) {
+        const mol = MOLECULES[id];
+        const spec = MOLECULE_LIST.find((x: { id: string }) => x.id === id);
+        if (!mol || !spec) continue;
+        if (!mol.atoms.every((a: { x: number; y: number; z: number }) => [a.x, a.y, a.z].every(Number.isFinite))) issues.push(`${w}: ${id} 坐标不是有限值`);
+        // independent check: OpenChemLib's CIP assignment from the SMILES
+        const m = OCL.Molecule.fromSmiles(spec.smiles);
+        m.addImplicitHydrogens();
+        m.ensureHelperArrays(OCL.Molecule.cHelperCIP);
+        if (m.getAllAtoms() !== mol.atoms.length || m.getAllBonds() !== mol.bonds.length) issues.push(`${w}: ${id} 原子或键的数目与 SMILES 不一致`);
+        const ocl: string[] = [];
+        for (let i = 0; i < m.getAtoms(); i++) {
+          const p = m.getAtomCIPParity(i);
+          if (p === 1 || p === 2) ocl.push(`${i}${p === 1 ? 'R' : 'S'}`);
+        }
+        const mine = C.stereocentres(mol).map((c: { atom: number; descriptor: string }) => `${c.atom}${c.descriptor}`);
+        if (ocl.join(',') !== mine.join(',')) issues.push(`${w}: ${id} 的 R/S（${mine.join(',') || '无'}）与 OpenChemLib（${ocl.join(',') || '无'}）不一致`);
+        const flip = (x: string) => x.replace(/R$/, 'r').replace(/S$/, 'R').replace(/r$/, 'S');
+        const mir = C.stereocentres(C.mirror(mol)).map((c: { atom: number; descriptor: string }) => `${c.atom}${c.descriptor}`);
+        if (mir.join(',') !== mine.map(flip).join(',')) issues.push(`${w}: ${id} 镜像后构型没有全部反转`);
+        const c0 = C.stereocentres(mol)[0];
+        if (c0) {
+          const [b1, b2, b3, b4] = c0.branches.map((b: { atom: number }) => b.atom);
+          const sw = C.swapBranches(mol, c0.atom, b3, b4, [b1, b2]);
+          if (sw && C.stereocentres(sw)[0]?.descriptor === c0.descriptor) issues.push(`${w}: ${id} 交换取代基后构型没有反转`);
+        }
+      }
+    }
+  }
+  const nK = Object.keys(knowledge).length;
+  knowledgeCount = nK;
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -264,3 +389,4 @@ if (issues.length) {
 console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实现 ${count} 个，全部通过。`);
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语`);
+console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);

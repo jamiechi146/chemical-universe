@@ -1,0 +1,195 @@
+// Simple Hückel molecular orbital (HMO) theory, written for the "huckel" visualization type and the
+// validation script (pure functions, no DOM).
+//
+// Conventions: α = Coulomb integral of a carbon 2p orbital, β = resonance integral between bonded
+// neighbours (β < 0), overlap neglected (S = 0). Orbital energies are written E = α + xβ; the matrix that is
+// diagonalized is M with M_ij = 1 for bonded carbons and 0 otherwise (heteroatoms: M_ii = h, M_ij = k), so
+// its eigenvalues are the x values. Because β < 0, a larger x means a lower (more bonding) energy.
+
+/** eigenvalues (descending, i.e. most bonding first) and unit eigenvectors (columns) of a symmetric matrix */
+export function jacobi(A: number[][]): { values: number[]; vectors: number[][] } {
+  const n = A.length;
+  const a = A.map((r) => r.slice());
+  const v: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += a[i][j] * a[i][j];
+    if (off < 1e-24) break;
+    for (let p = 0; p < n; p++)
+      for (let q = p + 1; q < n; q++) {
+        if (Math.abs(a[p][q]) < 1e-15) continue;
+        const theta = (a[q][q] - a[p][p]) / (2 * a[p][q]);
+        const t = Math.sign(theta || 1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const c = 1 / Math.sqrt(t * t + 1);
+        const s = t * c;
+        for (let k = 0; k < n; k++) {
+          const akp = a[k][p];
+          const akq = a[k][q];
+          a[k][p] = c * akp - s * akq;
+          a[k][q] = s * akp + c * akq;
+        }
+        for (let k = 0; k < n; k++) {
+          const apk = a[p][k];
+          const aqk = a[q][k];
+          a[p][k] = c * apk - s * aqk;
+          a[q][k] = s * apk + c * aqk;
+        }
+        for (let k = 0; k < n; k++) {
+          const vkp = v[k][p];
+          const vkq = v[k][q];
+          v[k][p] = c * vkp - s * vkq;
+          v[k][q] = s * vkp + c * vkq;
+        }
+      }
+  }
+  const order = Array.from({ length: n }, (_, i) => i).sort((i, j) => a[j][j] - a[i][i]);
+  return { values: order.map((i) => a[i][i]), vectors: order.map((i) => v.map((row) => row[i])) };
+}
+
+/** Hückel matrix of a carbon chain (open = true) or ring of n atoms */
+export function polyeneMatrix(n: number, open: boolean): number[][] {
+  const M = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  for (let i = 0; i + 1 < n; i++) M[i][i + 1] = M[i + 1][i] = 1;
+  if (!open && n > 2) M[0][n - 1] = M[n - 1][0] = 1;
+  return M;
+}
+
+export interface Mo {
+  /** E = α + xβ */
+  x: number;
+  /** coefficients on the atoms (unit vector) */
+  c: number[];
+  /** electrons in this orbital (0, 1 or 2) */
+  occ: number;
+  /** monocycle orbitals: c_j = cos(kθ_j) or sin(kθ_j) with θ_j = 2πj/n */
+  k?: number;
+  form?: 'cos' | 'sin';
+}
+
+/** angles (0 ≤ φ < π) of the nodal planes of a monocycle orbital: the zeros of cos(kφ) or sin(kφ) */
+export function ringNodalPlanes(m: Mo): number[] {
+  if (!m.k || !m.form) return [];
+  return Array.from({ length: m.k }, (_, i) => ((m.form === 'cos' ? Math.PI / 2 : 0) + i * Math.PI) / m.k!);
+}
+
+/**
+ * Orbitals of a monocycle C_n with closed-form, real coefficients (the degenerate pairs as cos / sin
+ * combinations, so the pictures do not depend on an arbitrary rotation inside a degenerate pair):
+ *   x_k = 2 cos(2πk/n);  c_j ∝ cos(2πkj/n) and sin(2πkj/n),  j = 0 … n−1.
+ */
+export function ringOrbitals(n: number): Mo[] {
+  const out: Mo[] = [];
+  const norm = (c: number[]) => {
+    const s = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
+    return c.map((x) => x / s);
+  };
+  for (let k = 0; k <= Math.floor(n / 2); k++) {
+    const x = 2 * Math.cos((2 * Math.PI * k) / n);
+    const cos = Array.from({ length: n }, (_, j) => Math.cos((2 * Math.PI * k * j) / n));
+    out.push({ x, c: norm(cos), occ: 0, k, form: 'cos' });
+    if (k > 0 && 2 * k !== n) out.push({ x, c: norm(Array.from({ length: n }, (_, j) => Math.sin((2 * Math.PI * k * j) / n))), occ: 0, k, form: 'sin' });
+  }
+  return out.sort((a, b) => b.x - a.x);
+}
+
+/** orbitals of a linear chain C_n: x_k = 2 cos(kπ/(n+1)), c_j ∝ sin(jkπ/(n+1)), j = 1 … n */
+export function chainOrbitals(n: number): Mo[] {
+  const out: Mo[] = [];
+  for (let k = 1; k <= n; k++) {
+    const c = Array.from({ length: n }, (_, j) => Math.sin(((j + 1) * k * Math.PI) / (n + 1)));
+    const s = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
+    out.push({ x: 2 * Math.cos((k * Math.PI) / (n + 1)), c: c.map((v) => v / s), occ: 0 });
+  }
+  return out;
+}
+
+const DEG = 1e-6;
+
+/**
+ * Fill electrons by the Aufbau principle; inside a degenerate set that is only partly filled, Hund's rule
+ * (one electron per orbital first, parallel spins). Mutates and returns the list.
+ */
+export function fill(mos: Mo[], electrons: number): Mo[] {
+  let left = Math.max(0, Math.min(2 * mos.length, electrons));
+  for (const m of mos) m.occ = 0;
+  let i = 0;
+  while (left > 0 && i < mos.length) {
+    let j = i;
+    while (j + 1 < mos.length && Math.abs(mos[j + 1].x - mos[i].x) < DEG) j++;
+    const set = mos.slice(i, j + 1);
+    if (left >= 2 * set.length) {
+      for (const m of set) m.occ = 2;
+      left -= 2 * set.length;
+    } else {
+      // partly filled degenerate set
+      for (const m of set) if (left > 0) (m.occ = 1), left--;
+      for (const m of set) if (left > 0) (m.occ = 2), left--;
+      left = 0;
+    }
+    i = j + 1;
+  }
+  return mos;
+}
+
+/** total π energy in units of β beyond nα: E_π = Σ occ·x (multiply by β, which is negative) */
+export const piEnergy = (mos: Mo[]) => mos.reduce((s, m) => s + m.occ * m.x, 0);
+
+/** number of unpaired electrons (Hund's rule within degenerate sets) */
+export const unpaired = (mos: Mo[]) => mos.filter((m) => m.occ === 1).length;
+
+/** index of the HOMO and LUMO (−1 when absent) */
+export function frontier(mos: Mo[]): { homo: number; lumo: number } {
+  let homo = -1;
+  mos.forEach((m, i) => {
+    if (m.occ > 0) homo = i;
+  });
+  const lumo = mos.findIndex((m, i) => i > homo && m.occ === 0);
+  return { homo, lumo };
+}
+
+/** Hückel's rule for a planar monocycle: 4n+2 or 4n π electrons */
+export const huckelClass = (electrons: number): '4n+2' | '4n' | 'odd' =>
+  electrons % 2 ? 'odd' : electrons % 4 === 2 ? '4n+2' : '4n';
+
+/** M·c − x·c (largest component), for checks */
+export function residual(M: number[][], m: Mo): number {
+  let r = 0;
+  for (let i = 0; i < M.length; i++) r = Math.max(r, Math.abs(M[i].reduce((s, v, j) => s + v * m.c[j], 0) - m.x * m.c[i]));
+  return r;
+}
+
+/** the monocycle C_n with charge q: orbitals, filling and the comparison with the open chain C_n */
+export function monocycle(n: number, q: number) {
+  const electrons = n - q;
+  const ring = fill(ringOrbitals(n), electrons);
+  const chain = fill(chainOrbitals(n), electrons);
+  return {
+    n,
+    q,
+    electrons,
+    ring,
+    chain,
+    eRing: piEnergy(ring),
+    eChain: piEnergy(chain),
+    unpaired: unpaired(ring),
+    cls: huckelClass(electrons),
+  };
+}
+
+/* ---------- data of the "huckel" visualization type ---------- */
+
+export interface HuckelData {
+  /** 'monocycle': ring size and charge are parameters (C3–C8, charge −2 … +2) */
+  mode: 'monocycle';
+  /** ring sizes offered */
+  nMin: number;
+  nMax: number;
+}
+
+export function checkHuckelData(d: unknown): string[] {
+  const x = d as Partial<HuckelData> | undefined;
+  if (!x || x.mode !== 'monocycle') return ['huckel: data.mode 必须是 monocycle'];
+  const out: string[] = [];
+  if (!Number.isInteger(x.nMin) || !Number.isInteger(x.nMax) || x.nMin! < 3 || x.nMax! > 12 || x.nMin! > x.nMax!) out.push('huckel: nMin / nMax 无效（3 ≤ nMin ≤ nMax ≤ 12）');
+  return out;
+}

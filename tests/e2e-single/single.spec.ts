@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { dbg, implemented, settle, watchErrors } from '../e2e/util.ts';
+import { dbg, implemented, implementedKnowledge, settle, watchErrors } from '../e2e/util.ts';
 
 // The single-file build (release/chemical-universe.html) opened directly from disk (file://, no server).
 const FILE = pathToFileURL(join(process.cwd(), 'release', 'chemical-universe.html')).href;
@@ -20,6 +20,12 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/dev/knowledge');
   await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
   expect(await page.evaluate(() => ((window as unknown as { __KN__: { viz: () => { plusTris: number } } }).__KN__.viz().plusTris))).toBeGreaterThan(0);
+  // knowledge items (lazy chunks: KaTeX, the visualization types) open from file:// too
+  for (const k of implementedKnowledge()) {
+    await open(page, `#/organic/${k.module}/${k.id}`);
+    await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
+    await expect(page.locator('#kconcl')).not.toBeEmpty();
+  }
   await open(page, '#/dev/structure');
   await expect(page.locator('#sform')).toHaveText('C4H10O');
   await open(page, '#/library');

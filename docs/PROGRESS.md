@@ -26,7 +26,7 @@
 
 - 阶段 4（有机纵线）进行中。
   - 2026-11-26 已批准并实施：有机知识目录 `docs/catalog/organic-knowledge.md`（7 个模块、27 个条目，生成 `src/data/organic/knowledge-catalog.generated.ts`，总览页列出，全部“待添加”）；有机反应目录“学段”列（高中 12、大学 91、研究生 46），总览页可按学段和审核状态筛选。知识目录待确认问题第 5、7 条留待以后决定。
-  - 已交、待审批：扩展方案 `docs/proposals/organic-knowledge-extension.md`（12 种新可视化类型、共用改动、试点 OG-K06 与 OG-K10）。
+  - 2026-11-26 已批准：扩展方案 `docs/proposals/organic-knowledge-extension.md`（12 种新可视化类型、共用改动、试点 OG-K06 与 OG-K10）。试点已完成，待确认。
 - 阶段 4 其余部分的顺序（每一步做完停下等确认）：
   1. 知识目录审批 → 扩展方案（逐一说明 12 种可视化类型）→ 试点 1–2 个条目 → 分批实现。
   2. 学段列：已完成。
@@ -204,10 +204,15 @@
 | M13 | `organometallic/reformatsky` | Reformatsky 反应（锌烯醇盐，六元椅式过渡态） | 金属有机第 3 批 |
 | M14 | `organometallic/monsanto` | 甲醇羰基化（Monsanto，SN2 式氧化加成决速） | 金属有机第 3 批 |
 
-### 知识（0 / 27）
+### 知识（2 / 27）
 
 - 目录 `docs/catalog/organic-knowledge.md` 已批准（2026-11-26）：7 个模块、27 个条目。
-- 下一步：扩展方案 `docs/proposals/organic-knowledge-extension.md` 待审批，之后试点 OG-K06、OG-K10。
+- 扩展方案已批准（2026-11-26）。
+- 试点已完成（待确认）：OG-K06 芳香性（`huckel`，`src/data/organic/structure-bonding/aromaticity.ts`）、OG-K10 手性与 CIP 规则（`molecule-3d`，`src/data/organic/stereochemistry/chirality-cip.ts`）。
+  - 共用改动：知识条目路由 `#/organic/<module>/<item>`、总览页链接、全站搜索覆盖知识条目、`Knowledge.data`、`select` / `action` 参数、报错链接与审核状态。
+  - 分子库：`src/knowledge/molecules/list.ts`（SMILES）→ `node scripts/gen-molecules.ts` 生成三维坐标；校验脚本用 OpenChemLib 核对 R/S。
+  - 知识模块名和 27 个条目名补了英文名（供搜索和英文界面），日文、芬兰文暂缺（内容翻译暂停）。
+- 下一批（确认试点后）：K01–K05（`hybrid-orbital`、`mo-diagram`，以及 `huckel` 的直链与烯丙基模式）。
 
 ## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

@@ -11,7 +11,7 @@ const LEVEL_KEY: Record<Level, UiKey> = { 'high-school': 'levelHS', undergraduat
 
 const PART_TITLE: Record<PartId, 'partReactions' | 'partKnowledge'> = { reactions: 'partReactions', knowledge: 'partKnowledge' };
 
-function partHtml(s: Subject, id: PartId, p: Part): string {
+function partHtml(s: Subject, id: PartId, p: Part<unknown>): string {
   let h = `<section class="part" id="part-${id}" data-part="${id}"><h2 class="parth">${esc(t(PART_TITLE[id]))}</h2>`;
   if (isEmptyPart(p)) return h + `<p class="building">${esc(t('partBuilding'))}</p></section>`;
   h += '<div class="mods">';

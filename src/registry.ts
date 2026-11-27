@@ -2,20 +2,21 @@
 // A part with an empty catalog is shown as "under construction". Adding content to a subject only needs
 // data files plus its catalog module; nothing here is specific to one subject:
 //   src/data/<subject>/catalog.generated.ts            reaction catalog (exports MODULES, CATALOG)
-//   src/data/<subject>/knowledge-catalog.generated.ts  knowledge catalog (same shape; none yet)
+//   src/data/<subject>/knowledge-catalog.generated.ts  knowledge catalog (same shape)
 //   src/data/<subject>/<module>/<item>.ts               one data file per item
 import type { Reaction } from './engine/types.ts';
+import type { Knowledge } from './knowledge/types.ts';
 import type { CatalogEntry, ModuleMeta } from './data/organic/catalog-types.ts';
 import { REVIEW, type Review } from './data/review.ts';
 
 export type PartId = 'reactions' | 'knowledge';
 export const PARTS: PartId[] = ['reactions', 'knowledge'];
 
-export interface Part {
+export interface Part<T = Reaction> {
   modules: ModuleMeta[];
   catalog: CatalogEntry[];
   /** lazy loaders keyed by "<module>/<item id>" */
-  loaders: Record<string, () => Promise<Reaction>>;
+  loaders: Record<string, () => Promise<T>>;
 }
 
 export interface Subject {
@@ -24,7 +25,7 @@ export interface Subject {
   zh: string;
   en: string;
   reactions: Part;
-  knowledge: Part;
+  knowledge: Part<Knowledge>;
 }
 
 /** route words used by site sections; no subject may use them as its id */
@@ -45,44 +46,49 @@ const META: { id: string; zh: string; en: string }[] = [
 type CatalogModule = { MODULES: ModuleMeta[]; CATALOG: CatalogEntry[] };
 const REACTION_CATALOGS = import.meta.glob('./data/*/catalog.generated.ts', { eager: true }) as Record<string, CatalogModule>;
 const KNOWLEDGE_CATALOGS = import.meta.glob('./data/*/knowledge-catalog.generated.ts', { eager: true }) as Record<string, CatalogModule>;
-const DATA = import.meta.glob('./data/*/*/*.ts') as Record<string, () => Promise<{ default: Reaction }>>;
+const DATA = import.meta.glob('./data/*/*/*.ts') as Record<string, () => Promise<{ default: unknown }>>;
 
-function part(subject: string, catalogs: Record<string, CatalogModule>, file: string): Part {
+function part<T>(subject: string, catalogs: Record<string, CatalogModule>, file: string): Part<T> {
   const c = catalogs[`./data/${subject}/${file}`];
   const modules = c?.MODULES ?? [];
   const own = new Set(modules.map((m) => m.id));
-  const loaders: Part['loaders'] = {};
+  const loaders: Part<T>['loaders'] = {};
   for (const path in DATA) {
     const m = path.match(/^\.\/data\/([^/]+)\/([^/]+)\/([^/]+)\.ts$/);
     if (!m || m[1] !== subject || !own.has(m[2])) continue;
-    loaders[`${m[2]}/${m[3]}`] = () => DATA[path]().then((mod) => mod.default);
+    loaders[`${m[2]}/${m[3]}`] = () => DATA[path]().then((mod) => mod.default as T);
   }
   return { modules, catalog: c?.CATALOG ?? [], loaders };
 }
 
 export const SUBJECTS: Subject[] = META.map((m) => ({
   ...m,
-  reactions: part(m.id, REACTION_CATALOGS, 'catalog.generated.ts'),
-  knowledge: part(m.id, KNOWLEDGE_CATALOGS, 'knowledge-catalog.generated.ts'),
+  reactions: part<Reaction>(m.id, REACTION_CATALOGS, 'catalog.generated.ts'),
+  knowledge: part<Knowledge>(m.id, KNOWLEDGE_CATALOGS, 'knowledge-catalog.generated.ts'),
 }));
 
 export const subjectById = (id: string) => SUBJECTS.find((s) => s.id === id);
 
 /** a part is "under construction" while its catalog is empty */
-export const isEmptyPart = (p: Part) => p.catalog.length === 0;
+export const isEmptyPart = (p: Part<unknown>) => p.catalog.length === 0;
 export const isEmptySubject = (s: Subject) => PARTS.every((p) => isEmptyPart(s[p]));
 
 /** which part a module belongs to (module ids are unique within a subject) */
 export const partOfModule = (s: Subject, moduleId: string): PartId | undefined =>
   PARTS.find((p) => s[p].modules.some((m) => m.id === moduleId));
 
-export const isImplemented = (s: Subject, e: { module: string; id: string }) => `${e.module}/${e.id}` in s.reactions.loaders;
+export const isImplemented = (s: Subject, e: { module: string; id: string }) =>
+  `${e.module}/${e.id}` in s.reactions.loaders || `${e.module}/${e.id}` in s.knowledge.loaders;
 
 export const reactionHref = (s: Subject, e: { module: string; id: string }) => `#/${s.id}/${e.module}/${e.id}`;
 
 export function entryById(s: Subject, id: string) {
   return s.reactions.catalog.find((e) => e.id === id);
 }
+
+/** catalog entry of either part by "<module>/<item>" */
+export const entryByPath = (s: Subject, module: string, id: string) =>
+  [...s.reactions.catalog, ...s.knowledge.catalog].find((e) => e.module === module && e.id === id);
 
 /** review status of an item; items not listed in src/data/review.ts are unreviewed */
 export const reviewOf = (s: Subject, module: string, id: string): Review => REVIEW[`${s.id}/${module}/${id}`] ?? { status: 'unreviewed' };

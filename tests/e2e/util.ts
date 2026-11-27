@@ -1,21 +1,28 @@
 import { expect, type Page } from '@playwright/test';
 import { readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { MODULES as RMODULES } from '../../src/data/organic/catalog.generated.ts';
+import { MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
 
 export const SHOTS = join(process.cwd(), 'tests', 'screenshots');
 mkdirSync(SHOTS, { recursive: true });
 
-/** every implemented reaction: src/data/organic/<module>/<id>.ts */
-export function implemented(): { module: string; id: string }[] {
+function dataFiles(modules: string[]): { module: string; id: string }[] {
   const base = join(process.cwd(), 'src', 'data', 'organic');
   const out: { module: string; id: string }[] = [];
   for (const m of readdirSync(base)) {
     const dir = join(base, m);
-    if (!statSync(dir).isDirectory()) continue;
+    if (!statSync(dir).isDirectory() || !modules.includes(m)) continue;
     for (const f of readdirSync(dir)) if (f.endsWith('.ts')) out.push({ module: m, id: f.slice(0, -3) });
   }
   return out;
 }
+
+/** every implemented reaction: src/data/organic/<reaction module>/<id>.ts */
+export const implemented = () => dataFiles(RMODULES.map((m) => m.id));
+
+/** every implemented knowledge item: src/data/organic/<knowledge module>/<id>.ts */
+export const implementedKnowledge = () => dataFiles(KMODULES.map((m) => m.id));
 
 /** collect console errors and uncaught exceptions; call check() at the end of a test */
 export function watchErrors(page: Page) {

@@ -5,20 +5,39 @@
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
 import { esc, richText } from '../dom.ts';
-import { t } from '../i18n/index.ts';
+import { reactionName, t } from '../i18n/index.ts';
 import { VIZ, type Knowledge, type ParamValues, type VizInstance } from '../knowledge/types.ts';
 import { panelLayout } from './panels.ts';
 import { topbar } from './chrome.ts';
+import { reviewBadge } from './review-badge.ts';
+import { entryByPath, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
+import { reportHref } from '../site.ts';
 import type { Page } from '../router.ts';
 
 export interface KnowledgeContext {
-  /** breadcrumb section and the list in the left panel */
+  /** breadcrumb section (pages outside a subject) and the list in the left panel; items without href are pending */
   section: { href: string; label: string };
-  items: { id: string; title: string; href: string }[];
+  items: { id: string; title: string; href?: string }[];
   item: Knowledge;
   /** review badge HTML (status of this item) */
   review?: string;
+  /** subject and module of a catalogued item (breadcrumb: library / subject / module / item) */
+  subject?: Subject;
+  module?: string;
 }
+
+/** label and link of a cross-link / prerequisite "<subject>/<module>/<item>" (no link while pending) */
+function linkInfo(path: string): { label: string; href?: string } {
+  const [sid, mod, id] = path.split('/');
+  const s = subjectById(sid);
+  const e = s && mod && id ? entryByPath(s, mod, id) : undefined;
+  if (!s || !e) return { label: path };
+  return isImplemented(s, e) ? { label: reactionName(e), href: reactionHref(s, e) } : { label: `${reactionName(e)}（${t('pending')}）` };
+}
+const linkHtml = (path: string) => {
+  const l = linkInfo(path);
+  return l.href ? `<a href="${esc(l.href)}">${esc(l.label)}</a>` : `<span class="na">${esc(l.label)}</span>`;
+};
 
 declare global {
   interface Window {
@@ -41,7 +60,7 @@ const SHELL = (k: KnowledgeContext) => `
     <aside id="left" class="panel" aria-label="${t('listAria')}">
       <div class="search"><input id="q" type="search" placeholder="${t('searchModule')}" aria-label="${t('searchModule')}"><button class="fold" id="foldL" aria-controls="left" aria-expanded="true" title="${t('foldL')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5-1.4 1.4L2.2 8l6.9-6.9z"/></svg></button></div>
       <div class="flabel" aria-hidden="true">${t('listLabel')}</div>
-      <nav id="list">${k.items.map((x) => `<a class="item" href="${esc(x.href)}"${x.id === k.item.id ? ' aria-current="page"' : ''}><span class="nm">${esc(x.title)}</span></a>`).join('')}</nav>
+      <nav id="list">${k.items.map((x) => (x.href ? `<a class="item" href="${esc(x.href)}"${x.id === k.item.id ? ' aria-current="page"' : ''}><span class="nm">${esc(x.title)}</span></a>` : `<span class="item na"><span class="nm">${esc(x.title)}</span><span class="badge">${t('pending')}</span></span>`)).join('')}</nav>
     </aside>
     <div class="gut" id="gutL" role="separator" aria-orientation="vertical" aria-label="${t('gutL')}" tabindex="0"></div>
     <main id="stage" class="panel">
@@ -65,14 +84,15 @@ const SHELL = (k: KnowledgeContext) => `
       <section class="sec"><h3>${t('knConventions')}</h3><ul class="kconv">${k.item.conventions.map((c) => `<li>${richText(c)}</li>`).join('')}</ul></section>
       <section class="sec"><h3>${t('stepsH')}</h3><ol class="ksteps">${k.item.steps.map((s) => `<li><b>${esc(s.title)}</b> ${richText(s.text)}</li>`).join('')}</ol></section>
       <section class="sec"><h3>${t('knLinks')}</h3>
-        <p><b>${t('termRelated')}</b> ${k.item.crossLinks.map((x) => `<a href="#/${esc(x)}">${esc(x)}</a>`).join(' · ') || '—'}</p>
-        <p><b>${t('knPrereq')}</b> ${k.item.prerequisites.map((x) => `<a href="#/${esc(x)}">${esc(x)}</a>`).join(' · ') || '—'}</p>
+        <p><b>${t('termRelated')}</b> ${k.item.crossLinks.map(linkHtml).join(' · ') || '—'}</p>
+        <p><b>${t('knPrereq')}</b> ${k.item.prerequisites.map(linkHtml).join(' · ') || '—'}</p>
         <p><b>${t('knSources')}</b> ${k.item.sources.length ? k.item.sources.map(esc).join('；') : `<span class="tbd">${t('knSourcePending')}</span>`}</p>
       </section>
     </aside>
     <footer id="ctrl" class="panel">
       <div class="kparams" role="group" aria-label="${t('knParams')}"></div>
       <button class="btn" id="bPng"><svg viewBox="0 0 16 16"><path d="M7 1h2v7l2.5-2.5L13 7l-5 5-5-5 1.5-1.5L7 8zM2 13h12v2H2z"/></svg>${t('exportPng')}</button>
+      <a class="ctlfoot" id="bReport" href="${esc(reportHref('chemistry-error', location.hash))}" target="_blank" rel="noopener" title="${t('reportErrorTitle')}">${t('reportError')}</a>
       <a class="ctlfoot" href="#/about">${t('about')}</a>
     </footer>
   </div>
@@ -81,9 +101,9 @@ const SHELL = (k: KnowledgeContext) => `
 export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   root.innerHTML = SHELL(k);
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-  const bar = topbar(undefined, k.section);
+  const bar = k.subject ? topbar(k.subject) : topbar(undefined, k.section);
   q('.topbar-slot').replaceWith(bar.el);
-  bar.setCurrent('', k.item.title);
+  bar.setCurrent(k.module ?? '', k.item.title);
   const layout = panelLayout(q('.vgrid'), q('#left'), q('#right'), q('#gutL'), q('#gutR'), q('#foldL'), q('#foldR'));
   document.title = `${k.item.title} · CHEMICAL UNIVERSE`;
 
@@ -107,6 +127,9 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
       .map((p) => {
         const val = values[p.id];
         if (p.type === 'toggle') return `<label class="chip"><input type="checkbox" data-p="${p.id}"${val !== false ? ' checked' : ''}>${esc(p.label)}</label>`;
+        if (p.type === 'select')
+          return `<label class="kp ksel"><span>${esc(p.label)}</span><select data-p="${p.id}" aria-label="${esc(p.label)}">${(p.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.value === String(val) ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+        if (p.type === 'action') return `<button type="button" class="btn kact" data-a="${p.id}"${p.disabled ? ' disabled' : ''}>${esc(p.label)}</button>`;
         return `<label class="kp"><span>${esc(p.label)}</span><input type="range" data-p="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" aria-label="${esc(p.label)}"${p.min === p.max ? ' disabled' : ''}><output>${p.type === 'int' ? val : Number(val).toFixed(2)}</output></label>`;
       })
       .join('');
@@ -131,11 +154,19 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
     const el = e.target as HTMLInputElement;
     const id = el.dataset.p;
     if (!id) return;
-    values = { ...values, [id]: el.type === 'checkbox' ? el.checked : Number(el.value) };
+    values = { ...values, [id]: el.tagName === 'SELECT' ? el.value : el.type === 'checkbox' ? el.checked : Number(el.value) };
     const out = el.parentElement?.querySelector('output');
     if (out) out.textContent = el.step === '1' ? el.value : Number(el.value).toFixed(2);
     clearTimeout(timer);
     timer = window.setTimeout(apply, 120);
+  });
+
+  q('.kparams').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]');
+    if (!b || !viz?.action) return;
+    values = viz.action(b.dataset.a!, values);
+    clearTimeout(timer);
+    void apply();
   });
 
   q('#bPng').addEventListener('click', () => {
@@ -154,7 +185,13 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
     .then((mod) => {
       if (destroyed) return;
       try {
-        viz = mod.mount(q('#gl'), q('#kside'));
+        viz = mod.mount(q('#gl'), q('#kside'), k.item);
+        if (viz.legend) q('#ovLegend').innerHTML = viz.legend();
+        if (viz.hint) {
+          const h = viz.hint();
+          q('#ovHint').textContent = h;
+          q('#ovHint').hidden = !h;
+        }
       } catch (err) {
         q('#errmsg').textContent = t('noWebgl') + String((err as Error)?.message ?? err);
         q('#err').hidden = false;
@@ -177,6 +214,45 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
       layout.destroy();
       bar.destroy();
       if (window.__KN__ === debug) delete window.__KN__;
+    },
+  };
+}
+
+/** catalogued knowledge item #/<subject>/<module>/<item> */
+export function knowledgeItemPage(root: HTMLElement, s: Subject, module: string, id: string): Page {
+  const load = s.knowledge.loaders[`${module}/${id}`];
+  const entry = entryByPath(s, module, id);
+  if (!load || !entry) {
+    root.innerHTML = `<div class="notyet"><h2>${t('notFound')}</h2><p>${t('notFoundBody', { h: `<code>${esc(location.hash)}</code>` })}</p><p><a href="#/">${t('backHome')}</a></p></div>`;
+    return { kind: 'missing', destroy() {} };
+  }
+  root.innerHTML = `<div class="notyet">${t('loading')}</div>`;
+  let inner: Page | null = null;
+  let dead = false;
+  load().then(
+    (item) => {
+      if (dead) return;
+      root.innerHTML = '';
+      inner = knowledgePage(root, {
+        section: { href: `#/${s.id}`, label: s.zh },
+        items: s.knowledge.catalog
+          .filter((e) => e.module === module)
+          .map((e) => ({ id: e.id, title: reactionName(e), href: isImplemented(s, e) ? reactionHref(s, e) : undefined })),
+        item,
+        review: reviewBadge(s, module, id),
+        subject: s,
+        module,
+      });
+    },
+    (err) => {
+      if (!dead) root.innerHTML = `<div class="notyet"><h2>${t('loadFail')}</h2><p>${esc(String(err))}</p></div>`;
+    },
+  );
+  return {
+    kind: `knowledge:${s.id}/${module}/${id}`,
+    destroy() {
+      dead = true;
+      inner?.destroy();
     },
   };
 }

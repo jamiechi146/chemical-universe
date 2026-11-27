@@ -51,6 +51,9 @@ export function startRouter(root: HTMLElement) {
       // reaction modules (and unknown modules, which the reaction page reports as not found)
       kind = 'reaction:' + subj.id;
       params = [parts[1], parts[2]];
+    } else if (parts.length === 3) {
+      kind = 'knowledge:' + subj.id;
+      params = [parts[1], parts[2]];
     } else kind = 'missing';
 
     if (!force && page && page.kind === kind && page.update) {
@@ -92,6 +95,20 @@ export function startRouter(root: HTMLElement) {
           if (token !== nav) return;
           root.innerHTML = '';
           page = m.reactionPage(root, subj!, params[0], params[1]);
+        },
+        (err) => {
+          if (token === nav) root.innerHTML = `<div class="notyet"><h2>${t('loadFail')}</h2><p>${esc(String(err))}</p></div>`;
+        },
+      );
+    } else if (kind.startsWith('knowledge:')) {
+      // knowledge pages (KaTeX, the visualization type) are separate chunks too
+      root.innerHTML = `<div class="notyet">${t('loading')}</div>`;
+      page = { kind: 'loading', destroy() {} };
+      import('./pages/knowledge.ts').then(
+        (m) => {
+          if (token !== nav) return;
+          root.innerHTML = '';
+          page = m.knowledgeItemPage(root, subj!, params[0], params[1]);
         },
         (err) => {
           if (token === nav) root.innerHTML = `<div class="notyet"><h2>${t('loadFail')}</h2><p>${esc(String(err))}</p></div>`;
