@@ -226,9 +226,10 @@ export interface Molecule3dData {
   /**
    * 'cip' (default): priorities and R/S, mirror image, exchange of substituents 3 and 4, view from opposite 4;
    * 'isomers': invert single stereocentres, relation to the starting isomer (identical / enantiomer /
-   * diastereomer), meso forms; 'projections': wedge-and-dash, Newman and Fischer drawings of the same molecule
+   * diastereomer), meso forms; 'projections': wedge-and-dash, Newman and Fischer drawings of the same molecule;
+   * 'prochiral': Re / Si faces of trigonal carbons, pro-R / pro-S hydrogens, hydride addition to either face
    */
-  mode?: 'cip' | 'isomers' | 'projections';
+  mode?: 'cip' | 'isomers' | 'projections' | 'prochiral';
 }
 
 export function checkMolecule3dData(d: unknown, known: string[]): string[] {
@@ -294,7 +295,8 @@ export function groupLabel(mol: Mol, from: number, first: number): string {
     H1: 'H', F1: 'F', Cl1: 'Cl', Br1: 'Br', I1: 'I', H1O1: 'OH', H2N1: 'NH₂', C1H3: 'CH₃', C2H5: 'CH₂CH₃',
     C1H1O1: 'CHO', C1H1O2: 'COOH', C1H3O1: 'CH₂OH',
   };
-  return known[key] ?? key.replace(/1(?=[A-Z]|$)/g, '');
+  const SUBSCRIPT = '₀₁₂₃₄₅₆₇₈₉';
+  return known[key] ?? key.replace(/1(?=[A-Z]|$)/g, '').replace(/\d/g, (d) => SUBSCRIPT[Number(d)]);
 }
 
 /**
@@ -384,4 +386,108 @@ export function newman(mol: Mol, front: number, back: number) {
     front: fs.map((a) => ({ atom: a, angle: ang(F, a), label: groupLabel(mol, front, a) })),
     back: bs.map((a) => ({ atom: a, angle: ang(B, a), label: groupLabel(mol, back, a) })),
   };
+}
+
+/* ---------- prochirality ---------- */
+
+type V3 = [number, number, number];
+const sub3 = (a: MolAtom, b: MolAtom): V3 => [a.x - b.x, a.y - b.y, a.z - b.z];
+const cross3 = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm3 = (a: V3): V3 => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+
+/** rank the given substituents of an atom by rule 1a; null if two of them tie */
+function rankAround(mol: Mol, centre: number, subs: number[]): number[] | null {
+  const nb = neighbours(mol);
+  const nodes = subs.map((atom) => ({ z: ATOMIC_NUMBER[mol.atoms[atom].el] ?? 0, atom, dup: false, parent: centre, path: new Set([centre, atom]) }));
+  const sorted = [...nodes].sort((a, b) => -compareNodes(mol, nb, a, b).cmp);
+  for (let i = 0; i + 1 < sorted.length; i++) if (compareNodes(mol, nb, sorted[i], sorted[i + 1]).cmp === 0) return null;
+  return sorted.map((n) => n.atom);
+}
+
+export interface TrigonalCentre {
+  atom: number;
+  /** substituents in CIP order (1, 2, 3) */
+  ranked: number[];
+  /** unit normal pointing to the Re face (seen from there, 1 → 2 → 3 runs clockwise); the Si face is opposite */
+  re: V3;
+}
+
+/** prochiral carbonyl-type carbons: three neighbours, a double bond to a heteroatom, ranked without a tie */
+export function trigonalCentres(mol: Mol): TrigonalCentre[] {
+  const nb = neighbours(mol);
+  const out: TrigonalCentre[] = [];
+  mol.atoms.forEach((a, i) => {
+    if (a.el !== 'C' || nb[i].length !== 3 || !nb[i].some((x) => x.order === 2 && mol.atoms[x.atom].el !== 'C')) return;
+    const ranked = rankAround(mol, i, nb[i].map((x) => x.atom));
+    if (!ranked) return;
+    const [p, q, r] = ranked.map((j) => sub3(mol.atoms[j], a));
+    // N = p×q + q×r + r×p points to the side from which p → q → r runs anticlockwise (Si); Re is opposite
+    const N = [0, 1, 2].map((k) => cross3(p, q)[k] + cross3(q, r)[k] + cross3(r, p)[k]) as V3;
+    out.push({ atom: i, ranked, re: norm3([-N[0], -N[1], -N[2]]) });
+  });
+  return out;
+}
+
+export interface ProchiralCentre {
+  atom: number;
+  /** the two enantiotopic hydrogens */
+  proR: number;
+  proS: number;
+}
+
+/**
+ * sp³ atoms bearing two hydrogens and two different other substituents: replacing one hydrogen by D (which
+ * ranks just above H) makes a stereocentre; the hydrogen whose replacement gives R is pro-R.
+ */
+export function prochiralCentres(mol: Mol): ProchiralCentre[] {
+  const nb = neighbours(mol);
+  const out: ProchiralCentre[] = [];
+  mol.atoms.forEach((a, i) => {
+    if (a.el !== 'C' || nb[i].length !== 4 || nb[i].some((x) => x.order !== 1)) return;
+    const hs = nb[i].filter((x) => mol.atoms[x.atom].el === 'H').map((x) => x.atom);
+    if (hs.length !== 2) return;
+    const others = nb[i].filter((x) => mol.atoms[x.atom].el !== 'H').map((x) => x.atom);
+    const ranked = rankAround(mol, i, others);
+    if (!ranked) return;
+    const d = descriptor(mol, i, [ranked[0], ranked[1], hs[0]]);
+    out.push({ atom: i, proR: d === 'R' ? hs[0] : hs[1], proS: d === 'R' ? hs[1] : hs[0] });
+  });
+  return out;
+}
+
+/**
+ * Add a hydride (H) to a trigonal carbon from the Re or the Si face: the C=X double bond becomes single, X gets
+ * a hydrogen (an alcohol from a ketone or aldehyde), the new C–H points along the face normal and the three
+ * old substituents are pushed back so that the carbon becomes tetrahedral.
+ */
+export function addToFace(mol: Mol, t: TrigonalCentre, face: 'Re' | 'Si'): Mol {
+  const n = face === 'Re' ? t.re : ([-t.re[0], -t.re[1], -t.re[2]] as V3);
+  const C = mol.atoms[t.atom];
+  const nb = neighbours(mol);
+  const atoms = mol.atoms.map((a) => ({ ...a }));
+  // pyramidalize: move each substituent branch 0.36 Å away from the incoming hydrogen
+  for (const s of nb[t.atom]) {
+    for (const k of branchAtoms(mol, t.atom, s.atom) ?? []) {
+      atoms[k].x -= 0.36 * n[0];
+      atoms[k].y -= 0.36 * n[1];
+      atoms[k].z -= 0.36 * n[2];
+    }
+  }
+  const bonds = mol.bonds.map((b) => [...b] as [number, number, number]);
+  const dbl = bonds.find((b) => (b[0] === t.atom || b[1] === t.atom) && b[2] === 2)!;
+  dbl[2] = 1;
+  const X = dbl[0] === t.atom ? dbl[1] : dbl[0];
+  const hC = atoms.length;
+  atoms.push({ el: 'H', x: C.x + 1.09 * n[0], y: C.y + 1.09 * n[1], z: C.z + 1.09 * n[2] });
+  bonds.push([t.atom, hC, 1]);
+  // hydrogen on X, roughly anti to the carbon in the plane of X's neighbours
+  const XA = atoms[X];
+  const away = norm3([XA.x - C.x, XA.y - C.y, XA.z - C.z]);
+  const hX = atoms.length;
+  atoms.push({ el: 'H', x: XA.x + 0.97 * (0.5 * away[0] - 0.6 * n[0]), y: XA.y + 0.97 * (0.5 * away[1] - 0.6 * n[1]), z: XA.z + 0.97 * (0.5 * away[2] - 0.6 * n[2]) });
+  bonds.push([X, hX, 1]);
+  return { atoms, bonds };
 }

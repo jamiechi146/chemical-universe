@@ -24,4 +24,8 @@ export const MOLECULE_LIST: MoleculeSpec[] = [
   { id: 'tartaric-acid', smiles: 'OC(=O)[C@@H](O)[C@H](O)C(=O)O', name: '酒石酸（tartaric acid）', fischer: [1, 3, 5, 7], newman: [3, 5] },
   { id: '1,2-dimethylcyclohexane', smiles: 'C[C@@H]1CCCC[C@H]1C', name: '1,2-二甲基环己烷（1,2-dimethylcyclohexane）' },
   { id: 'butane', smiles: 'CCCC', name: '丁烷（butane）', newman: [1, 2] },
+  { id: 'acetophenone', smiles: 'CC(=O)c1ccccc1', name: '苯乙酮（acetophenone）' },
+  { id: 'butan-2-one', smiles: 'CCC(C)=O', name: '2-丁酮（butan-2-one）' },
+  { id: 'acetaldehyde', smiles: 'CC=O', name: '乙醛（acetaldehyde）' },
+  { id: 'ethanol', smiles: 'CCO', name: '乙醇（ethanol）' },
 ];

@@ -527,6 +527,118 @@ for (const d of readdirSync(join(root, 'src/data'))) {
       if (id1(one) !== id1(C.invertSmiles(one, [3, 5]))) issues.push(`knowledge ${k.id}: 酒石酸的 (R,S) 构型应为内消旋体`);
     }
   }
+  // molecule-3d prochiral mode: hydride addition to the Re / Si face gives opposite configurations, agreeing with
+  // OpenChemLib's own assignment from the 3D product (molfile); acetophenone + H⁻ on the Re face → (S)-1-phenylethanol;
+  // pro-R / pro-S hydrogens swap in the mirror image
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'molecule-3d' && (x.data as { mode?: string }).mode === 'prochiral')) {
+    const C = await import(pathToFileURL(join(root, 'src/knowledge/cip.ts')).href);
+    const { MOLECULES } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/molecules.generated.ts')).href);
+    const OCL = (await import('openchemlib')).default;
+    const molfile = (m: { atoms: { el: string; x: number; y: number; z: number }[]; bonds: number[][] }) =>
+      [
+        '',
+        '  validate',
+        '',
+        `${String(m.atoms.length).padStart(3)}${String(m.bonds.length).padStart(3)}  0  0  0  0  0  0  0  0999 V2000`,
+        ...m.atoms.map((a2) => `${a2.x.toFixed(4).padStart(10)}${a2.y.toFixed(4).padStart(10)}${a2.z.toFixed(4).padStart(10)} ${a2.el.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`),
+        ...m.bonds.map(([x, y, o]) => `${String(x + 1).padStart(3)}${String(y + 1).padStart(3)}${String(o).padStart(3)}  0`),
+        'M  END',
+      ].join('\n');
+    for (const id of (k.data as { molecules: string[] }).molecules) {
+      const mol = MOLECULES[id];
+      for (const tc of C.trigonalCentres(mol)) {
+        const res: string[] = [];
+        for (const f of ['Re', 'Si']) {
+          const p2 = C.addToFace(mol, tc, f);
+          const mine = C.stereocentres(p2).find((c: { atom: number }) => c.atom === tc.atom)?.descriptor ?? '';
+          const o = OCL.Molecule.fromMolfile(molfile(p2));
+          o.ensureHelperArrays(OCL.Molecule.cHelperCIP);
+          const q = o.getAtomCIPParity(tc.atom);
+          const ocl = q === 1 ? 'R' : q === 2 ? 'S' : '';
+          if (mine !== ocl) issues.push(`knowledge ${k.id}: ${id} ${f} 面加成的构型（${mine || '无'}）与 OpenChemLib（${ocl || '无'}）不一致`);
+          res.push(mine);
+        }
+        if (res[0] && res[0] === res[1]) issues.push(`knowledge ${k.id}: ${id} 两面加成得到了相同构型`);
+        if (id === 'acetophenone' && res[0] !== 'S') issues.push(`knowledge ${k.id}: 苯乙酮 Re 面加 H⁻ 应得到 (S)-1-苯乙醇`);
+      }
+      const pc = C.prochiralCentres(mol);
+      const pcm = C.prochiralCentres(C.mirror(mol));
+      pc.forEach((x: { proR: number; proS: number }, i: number) => {
+        if (pcm[i]?.proR !== x.proS || pcm[i]?.proS !== x.proR) issues.push(`knowledge ${k.id}: ${id} 镜像后 pro-R / pro-S 没有对调`);
+      });
+    }
+  }
+  // conformer-energy: the torsion fit passes through the literature points; populations are normalized; the
+  // equatorial fraction lies between ½ and 1 and falls with temperature; the idealized chair has C–C 1.53 Å;
+  // strain energies are zero for cyclohexane and positive for the others
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'conformer-energy')) {
+    const Ce = await import(pathToFileURL(join(root, 'src/knowledge/conformer.ts')).href);
+    issues.push(...Ce.checkConformerData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const d = k.data as { mode: string; molecules?: { id: string; e: number[]; ranges: { id: string; from: number; to: number }[] }[]; substituents?: { id: string; A: number }[]; rings?: { n: number; perCH2: number }[]; reference?: number };
+    if (d.mode === 'torsion')
+      for (const m of d.molecules!) {
+        const a2 = Ce.fitTorsion(...m.e);
+        [0, 60, 120, 180].forEach((deg, i) => {
+          if (Math.abs(Ce.torsionV(a2, deg) - m.e[i]) > 1e-9) issues.push(`knowledge ${k.id}: ${m.id} 扭转曲线没有通过 ${deg}° 的数据点`);
+        });
+        for (const T of [100, 298, 600]) {
+          const pops = Ce.torsionPopulations(a2, T, m.ranges);
+          const sum = Object.values(pops as Record<string, number>).reduce((x, y) => x + y, 0);
+          if (Math.abs(sum - 1) > 1e-9) issues.push(`knowledge ${k.id}: ${m.id} 在 ${T} K 的构象比例之和不为 1`);
+        }
+        if (Ce.torsionV(a2, 90) !== Ce.torsionV(a2, 90) || Math.abs(Ce.torsionV(a2, 100) - Ce.torsionV(a2, 260)) > 1e-9) issues.push(`knowledge ${k.id}: ${m.id} 扭转曲线应关于 180° 对称`);
+      }
+    if (d.mode === 'ring-flip') {
+      for (const sb of d.substituents!) {
+        const f1 = Ce.equatorialFraction(sb.A, 200);
+        const f2 = Ce.equatorialFraction(sb.A, 500);
+        if (!(f1 > 0.5 && f1 < 1 + 1e-12 && f2 < f1 + 1e-12)) issues.push(`knowledge ${k.id}: ${sb.id} 的平伏比例不合理`);
+      }
+      for (const flip of [false, true]) {
+        const ch = Ce.chair(flip);
+        for (let i = 0; i < 6; i++) {
+          const p1 = ch.atoms[i];
+          const p2 = ch.atoms[(i + 1) % 6];
+          if (Math.abs(Math.hypot(p1.x - p2.x, p1.y - p2.y, p1.z - p2.z) - 1.53) > 1e-9) issues.push(`knowledge ${k.id}: 椅式 C–C 键长不是 1.53 Å`);
+        }
+      }
+      if (Math.abs(Ce.equatorialFraction(7.3, 298) - 0.95) > 0.01) issues.push(`knowledge ${k.id}: 甲基环己烷室温平伏比例应约为 95%`);
+    }
+    if (d.mode === 'strain') {
+      for (const r of d.rings!) {
+        const e = Ce.strainEnergy(r.n, r.perCH2, d.reference!);
+        if (r.n === 6 ? Math.abs(e) > 1 : !(e > 0)) issues.push(`knowledge ${k.id}: C${r.n} 张力能不合理（${e.toFixed(1)}）`);
+      }
+      if (Math.abs(Ce.baeyerDeviation(3) - (60 - 109.47)) > 1e-9) issues.push(`knowledge ${k.id}: Baeyer 角偏差计算错误`);
+    }
+  }
+  // energy-surface (LEPS): the Morse asymptote is −D; the symmetric surface has a symmetric saddle point with zero
+  // gradient; making the new bond stronger moves the saddle point towards the reactants and lowers the barrier
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'energy-surface')) {
+    const Pe = await import(pathToFileURL(join(root, 'src/knowledge/pes.ts')).href);
+    issues.push(...Pe.checkPesData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
+    const d = k.data as { bond: { D: number; r0: number } };
+    const s0 = Pe.surfaceFor(k.data, 0);
+    if (Math.abs(Pe.lepsV(s0, 30, d.bond.r0) + d.bond.D) > 1e-6) issues.push(`knowledge ${k.id}: 反应物渐近线不等于 −D`);
+    const p0 = Pe.lepsPath(s0);
+    if (Math.abs(p0.ts.r1 - p0.ts.r2) > 1e-3) issues.push(`knowledge ${k.id}: 对称势能面的鞍点不对称`);
+    let prevLate = Infinity;
+    let prevEa = Infinity;
+    for (const delta of [-0.3, -0.15, 0, 0.15, 0.3]) {
+      const s1 = Pe.surfaceFor(k.data, delta);
+      const p1 = Pe.lepsPath(s1);
+      const g = Pe.lepsGrad(s1, p1.ts.r1, p1.ts.r2);
+      if (Math.hypot(g[0], g[1]) > 1e-3) issues.push(`knowledge ${k.id}: δ = ${delta} 的鞍点梯度不为零`);
+      const late = Pe.tsLateness(s1, p1.ts);
+      const Ea = p1.ts.V - p1.reactant.V;
+      const dE = p1.product.V - p1.reactant.V;
+      if (!(late < prevLate) || !(Ea < prevEa)) issues.push(`knowledge ${k.id}: 新键越强，过渡态应越早、能垒应越低（δ = ${delta}）`);
+      if (Ea < Math.max(0, dE) - 1e-9) issues.push(`knowledge ${k.id}: 能垒低于反应吸热（δ = ${delta}）`);
+      if (![Ea, dE, late].every(Number.isFinite)) issues.push(`knowledge ${k.id}: δ = ${delta} 出现非有限值`);
+      prevLate = late;
+      prevEa = Ea;
+    }
+  }
   const nK = Object.keys(knowledge).length;
   knowledgeCount = nK;
 }

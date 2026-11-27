@@ -776,3 +776,72 @@ test('knowledge batch 2: heteroaromatics, FMO, pKa, stereoisomers and projection
   await page.waitForFunction(() => (window.__KN__!.viz() as { wedge: boolean }).wedge === true);
   w.check();
 });
+
+test('knowledge batch 3: prochirality, conformations, ring strain and the Hammond postulate give the textbook answers', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  const viz = () => page.evaluate(() => window.__KN__!.viz() as Record<string, unknown>);
+  const setP = async (id: string, v: string | boolean) => {
+    const el = page.locator(`.kparams [data-p="${id}"]`);
+    if (typeof v === 'boolean') await el.setChecked(v);
+    else if ((await el.evaluate((e) => e.tagName)) === 'SELECT') await el.selectOption(v);
+    else
+      await el.evaluate((i, val) => {
+        (i as HTMLInputElement).value = val;
+        i.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await page.waitForTimeout(300);
+    await ready();
+  };
+  const act = async (id: string) => {
+    await page.locator(`.kparams [data-a="${id}"]`).click();
+    await page.waitForTimeout(200);
+    await ready();
+  };
+  // hydride on the Re face of acetophenone → (S)-1-phenylethanol; Si face → (R)
+  await page.goto('./#/organic/stereochemistry/prochirality');
+  await ready();
+  await act('addRe');
+  expect(((await viz()).centres as { descriptor: string }[])[0].descriptor).toBe('S');
+  await act('addSi');
+  expect(((await viz()).centres as { descriptor: string }[])[0].descriptor).toBe('R');
+  await page.screenshot({ path: join(SHOTS, 'knowledge-prochiral-si.png') });
+  await setP('mol', 'ethanol');
+  expect(((await viz()).proR as number[]).length).toBe(1);
+  // butane: anti is the minimum and about 70 % at 298 K; gauche at 60°
+  await page.goto('./#/organic/conformation/acyclic-conformations');
+  await ready();
+  let d = await viz();
+  expect(d.E as number).toBeCloseTo(0, 6);
+  expect((d.pops as Record<string, number>).anti).toBeGreaterThan(0.6);
+  await setP('phi', '60');
+  expect((await viz()).E as number).toBeCloseTo(3.8, 1);
+  // methylcyclohexane: about 95 % equatorial at 298 K; tert-butyl almost completely
+  await page.goto('./#/organic/conformation/cyclohexane');
+  await ready();
+  expect((await viz()).eq as number).toBeCloseTo(0.95, 2);
+  await act('flip');
+  expect((await viz()).flip).toBe(true);
+  await setP('sub', 'tbu');
+  expect((await viz()).eq as number).toBeGreaterThan(0.999);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-cyclohexane-flip.png') });
+  // ring strain: cyclopropane ≈ 115 kJ/mol, cyclohexane ≈ 0
+  await page.goto('./#/organic/conformation/ring-strain');
+  await ready();
+  expect((await viz()).strain as number).toBeCloseTo(115.5, 0);
+  await setP('n', '6');
+  expect(Math.abs((await viz()).strain as number)).toBeLessThan(1);
+  // Hammond: a stronger new bond (exothermic) gives an earlier transition state and a lower barrier
+  await page.goto('./#/organic/physical-organic/energy-surfaces');
+  await ready();
+  d = await viz();
+  expect(d.late as number).toBeCloseTo(0.5, 3);
+  await setP('delta', '0.2');
+  const ex = await viz();
+  expect(ex.late as number).toBeLessThan(0.3);
+  expect(ex.Ea as number).toBeLessThan(d.Ea as number);
+  await setP('delta', '-0.2');
+  expect((await viz()).late as number).toBeGreaterThan(0.7);
+  await page.screenshot({ path: join(SHOTS, 'knowledge-pes-late.png') });
+  w.check();
+});
