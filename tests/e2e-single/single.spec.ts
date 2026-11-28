@@ -34,6 +34,7 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await expect(page.locator('#part-reactions .mod')).toHaveCount(10);
   await open(page, '#/organic/organometallic/suzuki');
   await page.waitForFunction(() => (window as unknown as { __CU__?: { ready: boolean } }).__CU__?.ready === true);
+  await expect(page.locator('#sources li')).not.toHaveCount(0);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#bPng').click()]);
   expect(dl.suggestedFilename()).toMatch(/\.png$/);
   w.check();

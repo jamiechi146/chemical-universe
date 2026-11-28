@@ -8,6 +8,7 @@ import { CycleView } from '../engine/cycle.ts';
 import { entryById, isImplemented, reactionHref, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
 import { reviewBadge } from './review-badge.ts';
+import { reactionSources, sourcesHtml } from '../sources.ts';
 import { markTerms } from '../glossary.ts';
 import { $, esc, reduceMotion, richText, toast } from '../dom.ts';
 import { topbar } from './chrome.ts';
@@ -93,6 +94,10 @@ const SHELL = () => `
       <section class="sec">
         <h3>${t('notesH')}</h3>
         <ul id="caveats"></ul>
+      </section>
+      <section class="sec" id="srcSec">
+        <h3>${t('srcH')}</h3>
+        <ul id="sources" class="srclist"></ul>
       </section>
     </aside>
     <footer id="ctrl" class="panel">
@@ -291,7 +296,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       q('#ovTitle h2').textContent = e ? reactionName(e) : id;
       q('#ovTitle .eq').textContent = '';
       showNotFound(e ? t('notImplMsg') : t('notInCatalog'));
-      ['#steps', '#factors', '#concl', '#caveats', '#prof', '#ovStep'].forEach((sel) => (q(sel).innerHTML = ''));
+      ['#steps', '#factors', '#concl', '#caveats', '#sources', '#prof', '#ovStep'].forEach((sel) => (q(sel).innerHTML = ''));
       cyc.draw(undefined);
       q('#cycWrap').hidden = true;
       return;
@@ -338,6 +343,13 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       )
       .join('');
     q('#caveats').innerHTML = (rx.caveats ?? []).map((c) => `<li>${richText(c)}</li>`).join('');
+    // sources live in a separate data file (the reaction data files are not changed); loaded without holding up
+    // the scene set-up below
+    void reactionSources(s.id, mod, id).then((refs) => {
+      // the page may have been left meanwhile: then the element is gone
+      const el = root.querySelector('#sources');
+      if (el && token === ui.token) el.innerHTML = sourcesHtml(refs);
+    });
     updateFactors();
     onTime();
     setPlaying(!reduceMotion());

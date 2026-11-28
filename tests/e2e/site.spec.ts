@@ -302,6 +302,9 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   // item page: review badge, report link with the page location, about link; no AI notice in the footer
   await openReaction(page, 'substitution', 'sn2');
   await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');
+  // sources section: entries from src/data/organic/reaction-sources.ts, or "source to be added"
+  await expect(page.locator('#srcSec h3')).toHaveText('出处');
+  await expect(page.locator('#sources li')).not.toHaveCount(0);
   const report = page.locator('#bReport');
   await report.focus();
   const href = await report.getAttribute('href');

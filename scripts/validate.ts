@@ -88,7 +88,7 @@ if (subjectIds.length !== 8) issues.push(`registry: 应注册 8 个学科，实�
 if (reserved.length === 0) issues.push('registry: 找不到保留路由词 RESERVED');
 for (const id of subjectIds) if (reserved.includes(id)) issues.push(`registry: 学科 ID ${id} 是保留路由词`);
 for (const d of readdirSync(join(root, 'src/data'))) {
-  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
+  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books', 'sources'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
 }
 
 // 2c. interface dictionary: every key has text in all four languages (the type already forces the keys;
@@ -774,6 +774,33 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   knowledgeCount = nK;
 }
 
+// 2i. reaction sources (src/data/sources/books.ts, src/data/<subject>/reaction-sources.ts): every key names an
+//     implemented reaction, every book is registered, a "checked" book reference names a chapter that is in the
+//     book's table of contents, a "checked" paper has a DOI; reactions without sources are counted
+let sourcesPending = 0;
+{
+  const { BOOKS } = (await import(pathToFileURL(join(root, 'src/data/sources/books.ts')).href)) as typeof import('../src/data/sources/books.ts');
+  const ids = new Set<string>();
+  for (const b of BOOKS) {
+    if (ids.has(b.id)) issues.push(`sources: 书目 ${b.id} 重复`);
+    ids.add(b.id);
+    if (!b.authors || !b.title || !b.edition || !b.publisher || !b.year) issues.push(`sources: 书目 ${b.id} 信息不完整`);
+  }
+  const file = join(root, 'src/data/organic/reaction-sources.ts');
+  const { SOURCES } = existsSync(file) ? ((await import(pathToFileURL(file).href)) as typeof import('../src/data/organic/reaction-sources.ts')) : { SOURCES: {} };
+  for (const [key, refs] of Object.entries(SOURCES)) {
+    if (!loaded[key]) issues.push(`sources: ${key} 不是已实现的反应`);
+    for (const r of refs) {
+      if ('book' in r) {
+        const b = BOOKS.find((x) => x.id === r.book);
+        if (!b) issues.push(`sources: ${key} 引用了未登记的书 ${r.book}`);
+        else if (r.status === 'checked' && !b.toc.some((c) => c.n === r.chapter)) issues.push(`sources: ${key} 标为已核对，但 ${r.book} 的目录中没有第 ${r.chapter} 章`);
+      } else if (r.status === 'checked' && !/^10\.\d{4,}\//.test(r.doi)) issues.push(`sources: ${key} 的论文标为已核对，但没有有效的 DOI`);
+    }
+  }
+  sourcesPending = Object.keys(loaded).filter((k) => !(SOURCES as Record<string, unknown[]>)[k]?.length).length;
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -829,3 +856,4 @@ console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实�
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
+console.log(`反应出处：${count - sourcesPending} 个反应已有出处，${sourcesPending} 个显示“出处待补”`);
