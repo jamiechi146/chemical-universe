@@ -21,7 +21,7 @@
   - 有机合成路线：Nicolaou 等《Classics in Total Synthesis》各册、Corey & Cheng《The Logic of Chemical Synthesis》；
   - 有机转化图：Larock《Comprehensive Organic Transformations》、Carey & Sundberg《Advanced Organic Chemistry, Part B》。
 - 其他包含相关内容的书都可以作为来源，包括书库中已经登记的书。
-- 书名和版次以我提供的 PDF 为准；我没有提供 PDF 的书不能作为来源。PDF 的路径由我告诉你，不复制进项目，也不提交到 git。
+- 书名和版次以我提供的 PDF 为准；我没有提供 PDF 的书不能作为来源。课本 PDF 可以放进项目的 `课本/`，按学段和学科分类；这个文件夹只在本机，已写进 `.gitignore`，不提交到 git，也不发布；不在里面的，路径由我告诉你。
 
 ## 一、合成路线
 
