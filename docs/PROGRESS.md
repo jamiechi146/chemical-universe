@@ -6,7 +6,7 @@
 
 - 路线图阶段 1“结构调整”已完成：首页（临时样式：标题、化学库入口、全站搜索、语言切换）、化学库 `#/library`（N₂ 价层分子轨道能级图，8 个学科入口，样式和可点击宽度一致）、学科总览分“反应 / 知识”两部分、注册表登记全部 8 个学科（目录为空的部分显示“建设中”）、关于页 `#/about`、页脚（关于入口）、保留路由词的“建设中”占位页。
 - 路线图阶段 2“公开基础”已完成（未推送、未部署）：
-  - 仓库：https://github.com/garnettdonnie7-svg/chemical-universe（私有）；部署平台：GitHub Pages（`.github/workflows/pages.yml`，只能手动触发）。
+  - 仓库：https://github.com/garnettdonnie7-svg/chemical-universe（公开，2026-12-22 确认）；部署平台：GitHub Pages（`.github/workflows/pages.yml`，只能手动触发）。
   - `LICENSE`（MIT）、`LICENSE-CONTENT`（CC BY 4.0，引用官方法律文本链接）、`THIRD_PARTY_LICENSES.md`；中英双语 README、CONTRIBUTING（含翻译规范）；issue 模板（化学错误 / 网站问题）与 PR 模板。
   - 条目页“报告错误”链接（自动带上页面位置和当前关键帧）；审核状态 `src/data/review.ts`（条目页徽标、总览页筛选）；勘误页 `#/errata`（读取 `docs/ERRATA.md`）。
   - 无障碍：3D 视图可用键盘操作（方向键旋转、+ / − 缩放、0 复位）并有文字替代说明；浅色文字调深以满足 WCAG AA 对比度（脚本检查 8 个页面）。
@@ -36,7 +36,7 @@
   6. 有机术语表补全（随内容同步补充）：2026-12-22 由 42 个补到 143 个，只收站内实际出现的词；芬兰文 12 个已由 Finto（芬兰国家图书馆词表）核实，其余日文、芬兰文写明佐证并标“待核实”。
   7. 有机学习路径（先修关系生成，审批前显示“草案”）。2026-12-22 方案 `docs/proposals/learning-paths.md` 已批准并实现：5 条路径覆盖 176 个条目；先修条目写在 `docs/catalog.md` 新列；数据 `src/data/paths/organic.ts`，计算 `src/paths.ts`，页面 `src/pages/paths.ts`；“学过了”只存本机浏览器（`cu.learnt`）。各阶段的说明文字待审核。
   8. 开放数据导出（先导出有机内容）。2026-12-22 **已完成**：18 个数据集，各有 JSON 和 CSV；主包 CC BY 4.0，水中 pKa 单独打包（CC BY-NC 4.0）。代码 `scripts/export/`，构建时写到 `dist/open-data/`，单文件版把两个包放在页面里；入口在“关于”页；格式版本 1.0 写在 README。以后新增数据集：在 `scripts/export/datasets.ts` 加一项，并在 README 记一行版本。
-- 待确认：推送到 GitHub、仓库公开、首次部署。
+- 2026-12-22 已推送到 GitHub（公开仓库）。待确认：首次部署；引用数据的版权条款。
 
 ## 站点框架
 
