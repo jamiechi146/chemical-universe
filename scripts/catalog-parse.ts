@@ -41,11 +41,11 @@ export function parseCatalog(md: string): ParsedCatalog {
     const row = line.match(/^\|\s*([A-Z]\d\d)\s*\|\s*`([a-z0-9-]+)`\s*\|(.*)\|$/);
     if (!row) continue;
     const cells = row[3].split('|').map((c) => c.trim());
-    if (cells.length !== 5) {
+    if (cells.length !== 6) {
       problems.push(`${row[1]}：列数不对`);
       continue;
     }
-    const [name, substrate, cross, disp, lv] = cells;
+    const [name, substrate, cross, disp, lv, prereq] = cells;
     const level = LEVEL_ZH[lv];
     if (!level) problems.push(`${row[1]}：学段列无法识别 “${lv}”`);
     const crossLinks: string[] = [];
@@ -59,7 +59,7 @@ export function parseCatalog(md: string): ParsedCatalog {
     if (!disputed) problems.push(`${row[1]}：争议列无法识别 “${disp}”`);
     const note = (disp.match(/（(.*)）/) ?? [])[1] ?? '';
     if (!current) problems.push(`${row[1]}：不在任何模块章节下`);
-    entries.push({ code: row[1], id: row[2], module: current, name, substrate, crossLinks, disputed: disputed ?? 'no', disputeNote: note, level: level ?? 'undergraduate' });
+    entries.push({ code: row[1], id: row[2], module: current, name, substrate, crossLinks, disputed: disputed ?? 'no', disputeNote: note, level: level ?? 'undergraduate', prerequisites: prereq === '—' ? [] : prereq.split('、').map((x) => x.trim()) });
   }
   const seen = new Set<string>();
   entries.forEach((e) => {

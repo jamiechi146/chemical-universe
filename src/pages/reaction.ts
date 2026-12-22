@@ -7,6 +7,7 @@ import { ProfileView } from '../engine/profile.ts';
 import { CycleView } from '../engine/cycle.ts';
 import { entryById, isImplemented, reactionHref, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
+import { mountPathBox } from './paths.ts';
 import { reviewBadge } from './review-badge.ts';
 import { reactionSources, sourcesHtml } from '../sources.ts';
 import { markTerms } from '../glossary.ts';
@@ -94,6 +95,10 @@ const SHELL = () => `
       <section class="sec">
         <h3>${t('notesH')}</h3>
         <ul id="caveats"></ul>
+      </section>
+      <section class="sec">
+        <h3>${t('paths')}</h3>
+        <div id="pathbox" class="pathbox"></div>
       </section>
       <section class="sec" id="srcSec">
         <h3>${t('srcH')}</h3>
@@ -343,6 +348,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       )
       .join('');
     q('#caveats').innerHTML = (rx.caveats ?? []).map((c) => `<li>${richText(c)}</li>`).join('');
+    mountPathBox(q('#pathbox'), s, e!, true);
     // sources live in a separate data file (the reaction data files are not changed); loaded without holding up
     // the scene set-up below
     void reactionSources(s.id, mod, id).then((refs) => {

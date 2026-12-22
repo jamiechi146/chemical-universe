@@ -1,10 +1,11 @@
-// Hash router: #/  ·  #/library  ·  #/about  ·  #/data/...  ·  #/<subject>[?m=<module>]  ·  #/<subject>/<module>/<item>
+// Hash router: #/  ·  #/library  ·  #/about  ·  #/data/...  ·  #/paths/...  ·  #/<subject>[?m=<module>]  ·  #/<subject>/<module>/<item>
 // Reserved section words (RESERVED) are matched before subjects; sections not built yet show a placeholder.
 import { RESERVED, partOfModule, subjectById } from './registry.ts';
 import { homePage } from './pages/home.ts';
 import { libraryPage } from './pages/library.ts';
 import { aboutPage, buildingPage, errataPage } from './pages/about.ts';
 import { glossaryPage } from './pages/glossary.ts';
+import { pathsPage } from './pages/paths.ts';
 import { wireTermCards } from './glossary.ts';
 import { overviewPage } from './pages/overview.ts';
 import { esc } from './dom.ts';
@@ -42,6 +43,7 @@ export function startRouter(root: HTMLElement) {
     else if (reserved) {
       // built sections are single pages for now; every other section word shows the placeholder
       if (['library', 'about', 'errata', 'glossary'].includes(parts[0])) kind = parts.length === 1 ? parts[0] : 'missing';
+      else if (parts[0] === 'paths') kind = `paths:${parts.slice(1).join('/')}`;
       else if (parts[0] === 'data') kind = `data:${parts.slice(1).join('/')}?${query}`;
       else if (parts[0] === 'dev') kind = parts.length === 2 ? 'dev:' + parts[1] : 'missing';
       else kind = 'building';
@@ -71,6 +73,7 @@ export function startRouter(root: HTMLElement) {
     else if (kind === 'about') page = aboutPage(root);
     else if (kind === 'errata') page = errataPage(root);
     else if (kind === 'glossary') page = glossaryPage(root, query);
+    else if (kind.startsWith('paths:')) page = pathsPage(root, parts.slice(1));
     else if (kind === 'building') page = buildingPage(root);
     else if (kind.startsWith('data:')) {
       // the data tables (element data, periodic table) are a separate chunk

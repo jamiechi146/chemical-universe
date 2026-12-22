@@ -56,7 +56,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K10",
+      "OG-K17"
+    ]
   },
   {
     "code": "S02",
@@ -70,7 +74,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "离子对效应的程度",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S01",
+      "OG-K03"
+    ]
   },
   {
     "code": "S03",
@@ -81,7 +89,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "离子对正面递送 vs 溶剂参与的两次翻转",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S02"
+    ]
   },
   {
     "code": "S04",
@@ -94,7 +105,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "syn / anti 选择性随体系变化",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S01",
+      "OG-K04"
+    ]
   },
   {
     "code": "S05",
@@ -107,7 +122,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "动力学进攻位置",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S02",
+      "OG-K04"
+    ]
   },
   {
     "code": "S06",
@@ -120,7 +139,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "α-内酯是否为真正中间体",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S01"
+    ]
   },
   {
     "code": "S07",
@@ -131,7 +153,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "π 络合物与单电子转移路径",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "S08",
@@ -142,7 +167,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "S07"
+    ]
   },
   {
     "code": "S09",
@@ -153,7 +181,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "亲电物种 SO₃ / HSO₃⁺",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "S07"
+    ]
   },
   {
     "code": "S10",
@@ -166,7 +197,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "是否生成游离伯碳正离子",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S08",
+      "S02"
+    ]
   },
   {
     "code": "S11",
@@ -177,7 +212,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "游离酰基正离子 vs 络合物",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S10"
+    ]
   },
   {
     "code": "S12",
@@ -188,7 +226,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "硅基离去的方式",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S09",
+      "OG-K06"
+    ]
   },
   {
     "code": "S13",
@@ -199,7 +241,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "部分体系为协同 SNAr",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K06",
+      "S21"
+    ]
   },
   {
     "code": "S14",
@@ -213,7 +259,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "E1cB 型 vs E2 型消除",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S13"
+    ]
   },
   {
     "code": "S15",
@@ -226,7 +275,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "引发方式；解离型电子转移",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S13",
+      "S19"
+    ]
   },
   {
     "code": "S16",
@@ -237,7 +290,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "游离芳基正离子 vs 溶剂预缔合",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S02",
+      "OG-K06"
+    ]
   },
   {
     "code": "S17",
@@ -251,7 +308,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "Cl 原子直接转移 vs Ar–Cu(III)",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K06",
+      "S19"
+    ]
   },
   {
     "code": "S18",
@@ -262,7 +323,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "消除步骤 E2 vs E1cB",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S13",
+      "C01"
+    ]
   },
   {
     "code": "S19",
@@ -275,7 +340,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "S20",
@@ -288,7 +356,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "Goldfinger vs Bloomfield 机理",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S19",
+      "OG-K04"
+    ]
   },
   {
     "code": "S21",
@@ -301,7 +373,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "S22",
@@ -314,7 +389,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K09"
+    ]
   },
   {
     "code": "S23",
@@ -327,7 +405,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "SE2(front) 与 SEi 的划分",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S01",
+      "M02"
+    ]
   },
   {
     "code": "S24",
@@ -338,7 +420,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "碱协助离解是否算严格 SE1",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S23",
+      "OG-K09"
+    ]
   },
   {
     "code": "S25",
@@ -351,7 +437,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "中间体还是过渡态；假旋转与构型保持",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S01"
+    ]
   },
   {
     "code": "A01",
@@ -364,7 +453,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "A02",
@@ -375,7 +467,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "A01"
+    ]
   },
   {
     "code": "A03",
@@ -386,7 +481,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "A01"
+    ]
   },
   {
     "code": "A04",
@@ -397,7 +495,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "OG-K11"
+    ]
   },
   {
     "code": "A05",
@@ -408,7 +510,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "脱汞步骤经自由基",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A02",
+      "A04"
+    ]
   },
   {
     "code": "A06",
@@ -421,7 +527,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A01",
+      "OG-K11"
+    ]
   },
   {
     "code": "A07",
@@ -434,7 +544,12 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A01",
+      "OG-K04",
+      "OG-K17"
+    ]
   },
   {
     "code": "A08",
@@ -447,7 +562,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A01",
+      "S19"
+    ]
   },
   {
     "code": "A09",
@@ -458,7 +577,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "乙烯基正离子 vs AdE3 三分子历程",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "A01"
+    ]
   },
   {
     "code": "A10",
@@ -469,7 +591,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "汞鎓离子的结构",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A05",
+      "A09"
+    ]
   },
   {
     "code": "A11",
@@ -482,7 +608,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A06",
+      "A10"
+    ]
   },
   {
     "code": "A12",
@@ -495,7 +625,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S21"
+    ]
   },
   {
     "code": "A13",
@@ -508,7 +641,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12"
+    ]
   },
   {
     "code": "A14",
@@ -522,7 +658,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A13"
+    ]
   },
   {
     "code": "A15",
@@ -535,7 +674,12 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "Felkin–Anh、Cram、螯合模型的适用范围",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "OG-K13",
+      "OG-K14",
+      "M01"
+    ]
   },
   {
     "code": "A16",
@@ -548,7 +692,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12",
+      "C01"
+    ]
   },
   {
     "code": "A17",
@@ -561,7 +709,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "A16",
+      "S01"
+    ]
   },
   {
     "code": "A18",
@@ -574,7 +726,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "OG-K11"
+    ]
   },
   {
     "code": "A19",
@@ -587,7 +743,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03"
+    ]
   },
   {
     "code": "A20",
@@ -600,7 +759,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "A19",
+      "OG-K11"
+    ]
   },
   {
     "code": "E01",
@@ -613,7 +776,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S01",
+      "OG-K14"
+    ]
   },
   {
     "code": "E02",
@@ -626,7 +793,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "A02"
+    ]
   },
   {
     "code": "E03",
@@ -639,7 +809,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E01",
+      "OG-K09"
+    ]
   },
   {
     "code": "E04",
@@ -650,7 +824,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E01",
+      "E02"
+    ]
   },
   {
     "code": "E05",
@@ -661,7 +839,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "Hofmann 规则的成因：空阻 vs 类 E1cB 酸性",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E04"
+    ]
   },
   {
     "code": "E06",
@@ -674,7 +855,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E07"
+    ]
   },
   {
     "code": "E07",
@@ -687,7 +871,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E01"
+    ]
   },
   {
     "code": "E08",
@@ -700,7 +887,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "E07"
+    ]
   },
   {
     "code": "E09",
@@ -713,7 +903,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "E06"
+    ]
   },
   {
     "code": "E10",
@@ -726,7 +919,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "E03",
+      "A19"
+    ]
   },
   {
     "code": "E11",
@@ -737,7 +934,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "E01"
+    ]
   },
   {
     "code": "E12",
@@ -748,7 +949,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "E01",
+      "A09"
+    ]
   },
   {
     "code": "R01",
@@ -761,7 +966,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "非经典碳正离子，如降冰片基",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S02"
+    ]
   },
   {
     "code": "R02",
@@ -772,7 +980,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "R01"
+    ]
   },
   {
     "code": "R03",
@@ -783,7 +994,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "R02",
+      "OG-K16"
+    ]
   },
   {
     "code": "R04",
@@ -796,7 +1011,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12",
+      "R02"
+    ]
   },
   {
     "code": "R05",
@@ -809,7 +1028,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "环丙酮中间体 vs 半二苯乙醇酸路径",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "C01",
+      "R04"
+    ]
   },
   {
     "code": "R06",
@@ -822,7 +1045,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "协同迁移 vs 经卡宾 / 氧杂环丙烯",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "R01",
+      "A19"
+    ]
   },
   {
     "code": "R07",
@@ -833,7 +1060,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A14",
+      "R01"
+    ]
   },
   {
     "code": "R08",
@@ -844,7 +1075,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S21",
+      "R01"
+    ]
   },
   {
     "code": "R09",
@@ -855,7 +1090,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "热反应协同；光解可经氮宾",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "R08"
+    ]
   },
   {
     "code": "R10",
@@ -866,7 +1104,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "R07",
+      "R09"
+    ]
   },
   {
     "code": "R11",
@@ -879,7 +1121,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12",
+      "R01"
+    ]
   },
   {
     "code": "R12",
@@ -893,7 +1139,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "R11"
+    ]
   },
   {
     "code": "R13",
@@ -906,7 +1155,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "分子内 vs 分子间",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S11"
+    ]
   },
   {
     "code": "R14",
@@ -919,7 +1171,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "自由基对 vs 协同",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "C12",
+      "S19"
+    ]
   },
   {
     "code": "R15",
@@ -932,7 +1188,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "自由基对 vs 协同",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "R14",
+      "M02"
+    ]
   },
   {
     "code": "P01",
@@ -945,7 +1205,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "内型选择性的次级轨道作用解释",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K08",
+      "OG-K11"
+    ]
   },
   {
     "code": "P02",
@@ -956,7 +1220,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "P01"
+    ]
   },
   {
     "code": "P03",
@@ -967,7 +1234,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K08"
+    ]
   },
   {
     "code": "P04",
@@ -978,7 +1248,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "P03"
+    ]
   },
   {
     "code": "P05",
@@ -991,7 +1264,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P03",
+      "OG-K22"
+    ]
   },
   {
     "code": "P06",
@@ -1002,7 +1279,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "烯酮光环加成经三线态双自由基，分步",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "P01"
+    ]
   },
   {
     "code": "P07",
@@ -1013,7 +1293,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "[π2s+π2a] 协同 vs 非同步",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P06"
+    ]
   },
   {
     "code": "P08",
@@ -1026,7 +1309,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "协同 vs 双自由基历史争论",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P01"
+    ]
   },
   {
     "code": "P09",
@@ -1039,7 +1325,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "P01",
+      "OG-K15"
+    ]
   },
   {
     "code": "P10",
@@ -1052,7 +1342,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "P09"
+    ]
   },
   {
     "code": "P11",
@@ -1065,7 +1358,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P09",
+      "OG-K22"
+    ]
   },
   {
     "code": "P12",
@@ -1078,7 +1375,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P10",
+      "M02"
+    ]
   },
   {
     "code": "P13",
@@ -1091,7 +1392,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P01"
+    ]
   },
   {
     "code": "P14",
@@ -1102,7 +1406,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P01",
+      "A20"
+    ]
   },
   {
     "code": "O01",
@@ -1113,7 +1421,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "O02",
@@ -1124,7 +1435,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "O01",
+      "E01"
+    ]
   },
   {
     "code": "O03",
@@ -1135,7 +1450,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "O01"
+    ]
   },
   {
     "code": "O04",
@@ -1148,7 +1466,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "OG-K11"
+    ]
   },
   {
     "code": "O05",
@@ -1161,7 +1483,12 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "活性物种的二聚体结构",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "O04",
+      "OG-K13",
+      "OG-K27"
+    ]
   },
   {
     "code": "O06",
@@ -1175,7 +1502,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "[3+2] vs [2+2] 机理",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "OG-K11"
+    ]
   },
   {
     "code": "O07",
@@ -1186,7 +1517,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "O06"
+    ]
   },
   {
     "code": "O08",
@@ -1199,7 +1533,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A03",
+      "A12"
+    ]
   },
   {
     "code": "O09",
@@ -1212,7 +1550,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "顺式 vs 反式羟基钯化",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "A05",
+      "OG-K27"
+    ]
   },
   {
     "code": "O10",
@@ -1223,7 +1565,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "O06"
+    ]
   },
   {
     "code": "O11",
@@ -1236,7 +1581,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "P12",
+      "P13"
+    ]
   },
   {
     "code": "O12",
@@ -1249,7 +1598,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "苄位 C–H 断裂方式",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S20",
+      "O07"
+    ]
   },
   {
     "code": "D01",
@@ -1262,7 +1615,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12"
+    ]
   },
   {
     "code": "D02",
@@ -1273,7 +1629,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D01"
+    ]
   },
   {
     "code": "D03",
@@ -1284,7 +1643,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D02"
+    ]
   },
   {
     "code": "D04",
@@ -1297,7 +1659,12 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "扭转张力 vs 空阻解释",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "D01",
+      "OG-K13",
+      "OG-K15"
+    ]
   },
   {
     "code": "D05",
@@ -1310,7 +1677,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "Horiuti–Polanyi 表面机理细节",
-    "level": "high-school"
+    "level": "high-school",
+    "prerequisites": [
+      "OG-K02"
+    ]
   },
   {
     "code": "D06",
@@ -1321,7 +1691,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D05",
+      "A09"
+    ]
   },
   {
     "code": "D07",
@@ -1334,7 +1708,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D06",
+      "S19"
+    ]
   },
   {
     "code": "D08",
@@ -1347,7 +1725,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "自由基负离子的质子化位置",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D07",
+      "OG-K06"
+    ]
   },
   {
     "code": "D09",
@@ -1358,7 +1740,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "机理至今不明确，可能经锌类卡宾",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D01"
+    ]
   },
   {
     "code": "D10",
@@ -1369,7 +1754,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A14",
+      "D09"
+    ]
   },
   {
     "code": "D11",
@@ -1382,7 +1771,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D01",
+      "O01"
+    ]
   },
   {
     "code": "D12",
@@ -1393,7 +1786,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "D01",
+      "OG-K13"
+    ]
   },
   {
     "code": "D13",
@@ -1406,7 +1803,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A14",
+      "D01"
+    ]
   },
   {
     "code": "C01",
@@ -1417,7 +1818,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K09",
+      "OG-K17"
+    ]
   },
   {
     "code": "C02",
@@ -1430,7 +1835,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "溶剂与反离子的影响",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "C01",
+      "S01"
+    ]
   },
   {
     "code": "C03",
@@ -1443,7 +1852,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C01",
+      "A12"
+    ]
   },
   {
     "code": "C04",
@@ -1454,7 +1867,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C03"
+    ]
   },
   {
     "code": "C05",
@@ -1465,7 +1881,12 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "C03",
+      "OG-K13",
+      "OG-K15"
+    ]
   },
   {
     "code": "C06",
@@ -1478,7 +1899,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C01",
+      "S21"
+    ]
   },
   {
     "code": "C07",
@@ -1489,7 +1914,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C06"
+    ]
   },
   {
     "code": "C08",
@@ -1502,7 +1930,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C06",
+      "S01"
+    ]
   },
   {
     "code": "C09",
@@ -1513,7 +1945,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C03",
+      "C08"
+    ]
   },
   {
     "code": "C10",
@@ -1526,7 +1962,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C03",
+      "A14"
+    ]
   },
   {
     "code": "C11",
@@ -1539,7 +1979,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C03",
+      "A16"
+    ]
   },
   {
     "code": "C12",
@@ -1552,7 +1996,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "氧杂磷杂环丁烷 vs 内鎓盐",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12",
+      "S01"
+    ]
   },
   {
     "code": "C13",
@@ -1563,7 +2011,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "C12"
+    ]
   },
   {
     "code": "C14",
@@ -1576,7 +2027,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "A14",
+      "A16"
+    ]
   },
   {
     "code": "C15",
@@ -1590,7 +2045,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "负氢转移 vs 单电子转移",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D01"
+    ]
   },
   {
     "code": "C16",
@@ -1601,7 +2059,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "C03"
+    ]
   },
   {
     "code": "X01",
@@ -1612,7 +2073,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "A08"
+    ]
   },
   {
     "code": "X02",
@@ -1625,7 +2089,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "X01"
+    ]
   },
   {
     "code": "X03",
@@ -1636,7 +2103,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "X02"
+    ]
   },
   {
     "code": "X04",
@@ -1647,7 +2117,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "电极表面步骤",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S19"
+    ]
   },
   {
     "code": "X05",
@@ -1660,7 +2133,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "D07",
+      "A12"
+    ]
   },
   {
     "code": "X06",
@@ -1674,7 +2151,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "二酮中间体还是直接偶联",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "X05"
+    ]
   },
   {
     "code": "X07",
@@ -1688,7 +2168,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "S20"
+    ]
   },
   {
     "code": "X08",
@@ -1699,7 +2182,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "S20",
+      "X01"
+    ]
   },
   {
     "code": "M01",
@@ -1712,7 +2199,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "Mg 表面单电子转移；加成为极性还是 SET",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "A12"
+    ]
   },
   {
     "code": "M02",
@@ -1725,7 +2215,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "“ate” 络合物 vs SET",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "M01"
+    ]
   },
   {
     "code": "M03",
@@ -1738,7 +2231,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "yes",
     "disputeNote": "是否经 Cu(III) 中间体",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "M02",
+      "A16"
+    ]
   },
   {
     "code": "M04",
@@ -1749,7 +2246,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "yes",
     "disputeNote": "转金属化：氧代钯路径 vs 硼酸盐路径",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K27"
+    ]
   },
   {
     "code": "M05",
@@ -1760,7 +2260,11 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "铜循环细节",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "M04",
+      "OG-K09"
+    ]
   },
   {
     "code": "M06",
@@ -1771,7 +2275,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "partial",
     "disputeNote": "中性 vs 阳离子路径",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "M04"
+    ]
   },
   {
     "code": "M07",
@@ -1782,7 +2289,10 @@ export const CATALOG: CatalogEntry[] = [
     "crossLinks": [],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M04"
+    ]
   },
   {
     "code": "M08",
@@ -1795,7 +2305,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M06"
+    ]
   },
   {
     "code": "M09",
@@ -1808,7 +2321,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "OG-K27",
+      "D05"
+    ]
   },
   {
     "code": "M10",
@@ -1821,7 +2338,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "partial",
     "disputeNote": "内层 vs 外层机理随催化剂而异",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M09",
+      "OG-K13"
+    ]
   },
   {
     "code": "M11",
@@ -1834,7 +2355,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M04",
+      "C08"
+    ]
   },
   {
     "code": "M12",
@@ -1847,7 +2372,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M09"
+    ]
   },
   {
     "code": "M13",
@@ -1860,7 +2388,11 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "undergraduate"
+    "level": "undergraduate",
+    "prerequisites": [
+      "M01",
+      "C03"
+    ]
   },
   {
     "code": "M14",
@@ -1873,6 +2405,10 @@ export const CATALOG: CatalogEntry[] = [
     ],
     "disputed": "no",
     "disputeNote": "",
-    "level": "graduate"
+    "level": "graduate",
+    "prerequisites": [
+      "M09",
+      "S01"
+    ]
   }
 ];

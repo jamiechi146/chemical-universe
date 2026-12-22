@@ -89,7 +89,7 @@ if (subjectIds.length !== 8) issues.push(`registry: 应注册 8 个学科，实�
 if (reserved.length === 0) issues.push('registry: 找不到保留路由词 RESERVED');
 for (const id of subjectIds) if (reserved.includes(id)) issues.push(`registry: 学科 ID ${id} 是保留路由词`);
 for (const d of readdirSync(join(root, 'src/data'))) {
-  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books', 'sources', 'tables'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
+  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books', 'sources', 'tables', 'paths'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
 }
 
 // 2c. interface dictionary: every key has text in all four languages (the type already forces the keys;
@@ -115,7 +115,10 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   const { REVIEW } = (await import(pathToFileURL(join(root, 'src/data/review.ts')).href)) as typeof import('../src/data/review.ts');
   for (const [key, r] of Object.entries(REVIEW)) {
     const [subj, mod, id] = key.split('/');
-    if (subj === 'data') {
+    if (subj === 'paths') {
+      const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/organic.ts')).href)) as typeof import('../src/data/paths/organic.ts');
+      if (!PATHS.some((p) => p.id === mod)) issues.push(`review: 找不到学习路径 ${key}`);
+    } else if (subj === 'data') {
       const { sectionById } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
       if (!sectionById(mod)?.tables.some((x) => x.id === id && x.ready)) issues.push(`review: 找不到数据表 ${key}`);
     } else if (!subjectIds.includes(subj) || !(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]) || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
@@ -983,6 +986,24 @@ let pkaDiff: string[] = [];
   for (const m of src.matchAll(/#\/organic\/([a-z-]+\/[a-z0-9-]+)/g)) if (!loaded[m[1]] && !knowledge[m[1]]) bad(`页面链接 #/organic/${m[1]} 找不到目标`);
 }
 
+// 2m. learning paths (src/data/paths/organic.ts): prerequisites exist, form no cycle and are not of a higher level;
+//     every item is on exactly one path, after its prerequisites; nothing redundant among the reaction prerequisites
+let pathCount = 0;
+{
+  const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/organic.ts')).href)) as typeof import('../src/data/paths/organic.ts');
+  const P = (await import(pathToFileURL(join(root, 'src/paths.ts')).href)) as typeof import('../src/paths.ts');
+  const g = P.graphOf(parsed.entries, kParsed.entries);
+  issues.push(...P.problems(g, PATHS, LEVEL_IDS).map((x) => `paths: ${x}`));
+  if (new Set(PATHS.map((p) => p.id)).size !== PATHS.length) issues.push('paths: 路径 ID 重复');
+  for (const p of PATHS) {
+    if (!subjectIds.includes(p.subject) || !p.zh || !p.en || !p.desc || p.stages.some((s) => !s.title || !s.why || !s.items.length)) issues.push(`paths: ${p.id} 信息不完整`);
+    if (!/^[a-z][a-z-]+$/.test(p.id)) issues.push(`paths: 路径 ID ${p.id} 应为小写字母和连字符`);
+  }
+  for (const e of parsed.entries)
+    for (const a of e.prerequisites ?? []) if ((e.prerequisites ?? []).some((b) => b !== a && P.closure(g, b).has(a))) issues.push(`paths: ${e.code} 的先修条目 ${a} 多余（已由其他先修推出）`);
+  pathCount = PATHS.length;
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -1038,6 +1059,7 @@ console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实�
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语（芬兰语已核实 ${glossaryVerified.fi} 个，日文已核实 ${glossaryVerified.ja} 个）`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
+console.log(`学习路径：${pathCount} 条`);
 console.log(`数据表：已完成 ${tableCount} 张`);
 if (pkaDiff.length) console.log(`pKa 与知识页 OG-K09 不同（知识页 / 数据表）：${pkaDiff.join('；')}`);
 console.log(`反应出处：${count - sourcesPending} 个反应已有出处，${sourcesPending} 个显示“出处待补”`);

@@ -21,7 +21,7 @@ export interface CatalogEntry {
   viz?: string;
   /** knowledge items: textbook chapters (as written in the catalogue) */
   chapters?: string;
-  /** knowledge items: prerequisite codes, e.g. OG-K02 */
+  /** codes of the items needed directly before this one, e.g. OG-K02, S01 */
   prerequisites?: string[];
   /** knowledge items: cross-links as written in the catalogue, e.g. organic/S01 */
   links?: string[];

@@ -13,6 +13,7 @@ import { reviewBadge } from './review-badge.ts';
 import { entryByPath, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
 import { markTerms } from '../glossary.ts';
+import { mountPathBox } from './paths.ts';
 import type { Page } from '../router.ts';
 
 export interface KnowledgeContext {
@@ -87,6 +88,7 @@ const SHELL = (k: KnowledgeContext) => `
       <section class="sec"><h3>${t('knLinks')}</h3>
         <p><b>${t('termRelated')}</b> ${k.item.crossLinks.map(linkHtml).join(' · ') || '—'}</p>
         <p><b>${t('knPrereq')}</b> ${k.item.prerequisites.map(linkHtml).join(' · ') || '—'}</p>
+        <div id="pathbox" class="pathbox"></div>
         <p><b>${t('knSources')}</b> ${k.item.sources.length ? k.item.sources.map(esc).join('；') : `<span class="tbd">${t('knSourcePending')}</span>`}</p>
       </section>
     </aside>
@@ -101,6 +103,8 @@ const SHELL = (k: KnowledgeContext) => `
 
 export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   root.innerHTML = SHELL(k);
+  const entry = k.subject && k.module ? entryByPath(k.subject, k.module, k.item.id) : undefined;
+  if (entry) mountPathBox(root.querySelector<HTMLElement>('#pathbox')!, k.subject!, entry, false);
   // hover / click definitions on the first occurrence of each glossary term (not in the live conclusion)
   markTerms(['.kformulas', '.kconv', '.ksteps'].map((c) => root.querySelector<HTMLElement>(c)));
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;

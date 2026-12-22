@@ -112,7 +112,7 @@ test('about page and reserved section routes', async ({ page }) => {
   await expect(page.locator('#about-license')).toContainText('MIT');
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
-  for (const r of ['books', 'paths', 'practice', 'synthesis', 'compute']) {
+  for (const r of ['books', 'practice', 'synthesis', 'compute']) {
     await page.goto(`./#/${r}`);
     await expect(page.locator('.notyet')).toContainText('建设中');
   }
@@ -694,6 +694,85 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
       expect(na.y + na.height).toBeLessThanOrEqual(c.y);
       await page.screenshot({ path: join(SHOTS, 'data-periodic-390-card.png') });
     }
+    w.check();
+    await ctx.close();
+  }
+});
+
+test('learning paths: list, order, reasons, marks kept in the browser, item pages', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./');
+  await page.locator('a.entry[href="#/paths"]').click();
+  await expect(page.locator('.pcardl')).toHaveCount(5);
+  await expect(page.locator('[data-subject="inorganic"]')).toContainText('建设中');
+  await page.locator('#plevel').selectOption('doctoral');
+  await expect(page.locator('[data-subject="organic"]')).toContainText('暂时没有路径');
+  await page.locator('#plevel').selectOption('graduate');
+  await expect(page.locator('.pcardl')).toHaveCount(3);
+  await page.locator('#plevel').selectOption('');
+  await page.screenshot({ path: join(SHOTS, 'paths.png'), fullPage: true });
+  let total = 0;
+  for (const [id, n] of [['organic-high-school', 17], ['organic-undergraduate', 107], ['organic-mechanism', 20], ['organic-pericyclic', 15], ['organic-stereo-catalysis', 17]] as const) {
+    await page.goto(`./#/paths/${id}`);
+    await expect(page.locator('.psteps > li')).toHaveCount(n);
+    total += n;
+    // in the page itself every "first learn" item of the same path stands before the item
+    const wrong = await page.locator('.psteps > li').evaluateAll((els) => {
+      const pos = new Map(els.map((e, i) => [e.querySelector('.pt a')!.getAttribute('href'), i]));
+      return els.flatMap((e, i) => [...e.querySelectorAll('.pw a')].map((a) => a.getAttribute('href')).filter((h) => (pos.get(h) ?? -1) > i));
+    });
+    expect(wrong).toEqual([]);
+  }
+  expect(total).toBe(176);
+  // marks: tick, reload, follow to the item page and back
+  await page.goto('./#/paths/organic-high-school');
+  await expect(page.locator('#pdone')).toHaveText('学过 0 / 17');
+  await page.locator('#step-OG-K01 .learnt input').check();
+  await page.locator('#step-OG-K02 .learnt input').check();
+  await expect(page.locator('#pdone')).toHaveText('学过 2 / 17');
+  await expect(page.locator('#step-A01 .pw a')).toHaveClass(/known/);
+  await page.reload();
+  await expect(page.locator('#pdone')).toHaveText('学过 2 / 17');
+  await page.screenshot({ path: join(SHOTS, 'path-high-school.png'), fullPage: true });
+  await page.locator('#step-A01 .pt a').click();
+  await page.waitForFunction(() => (window as unknown as { __CU__?: { ready: boolean } }).__CU__?.ready === true);
+  await expect(page.locator('#pathbox')).toContainText('高中有机化学');
+  await expect(page.locator('#pathbox')).toContainText('第 3 / 17 步');
+  await page.locator('#pathbox .learnt input').check();
+  await page.locator('#pathbox a', { hasText: '酸催化水合' }).click();
+  await expect(page.locator('#ovTitle h2')).toContainText('水合');
+  await expect(page.locator('#pathbox')).toContainText('第 4 / 17 步');
+  // knowledge pages carry the box as well
+  await page.goto('./#/organic/conformation/cyclohexane');
+  await expect(page.locator('#pathbox')).toContainText('大学有机化学');
+  await page.goto('./#/paths/organic-high-school');
+  await expect(page.locator('#pdone')).toHaveText('学过 3 / 17');
+  await page.locator('#preset').click();
+  await expect(page.locator('#pdone')).toHaveText('学过 0 / 17');
+  // graduate path: what is needed first is listed; P14 links to A20 on another path
+  await page.goto('./#/paths/organic-pericyclic');
+  await page.locator('.pneed summary').click();
+  await expect(page.locator('#pneed a').first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, 'path-pericyclic.png') });
+  await expect(page.locator('#step-P14 .pw')).toContainText('三线态');
+  await page.goto('./#/paths/nothing');
+  await expect(page.locator('.notyet')).toBeVisible();
+  await page.locator('.gsearch input').fill('学习路径');
+  await expect(page.locator('.gsearch .hit')).toHaveCount(5);
+  w.check();
+});
+
+test('learning paths on a phone and in the other languages', async ({ browser }) => {
+  for (const [locale, name] of [['fi', 'Oppimispolut'], ['ja', '学習パス'], ['en-US', 'Learning paths']]) {
+    const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    const w = watchErrors(page);
+    await page.goto('./#/paths');
+    await expect(page.locator('h1')).toHaveText(name);
+    await page.goto('./#/paths/organic-stereo-catalysis');
+    await expect(page.locator('.psteps > li')).toHaveCount(17);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (locale === 'en-US') await page.screenshot({ path: join(SHOTS, 'path-390.png') });
     w.check();
     await ctx.close();
   }

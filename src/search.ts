@@ -6,6 +6,7 @@ import { esc } from './dom.ts';
 import { allReactionNames, lang, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
 import { TERMS, termPair } from './glossary.ts';
 import { SECTIONS } from './data/tables/registry.ts';
+import { PATHS } from './data/paths/organic.ts';
 import { CONST_PICKS } from './data/tables/constants/picks.ts';
 import { PKA_PICKS } from './data/tables/equilibria/pka-picks.ts';
 import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';
@@ -70,6 +71,12 @@ export function searchData(q: string, limit = 6): { href: string; name: string; 
     const score = norm(sym) === n || cn === q.trim() || en === n ? 4 : String(i + 1) === n ? 3 : n.length > 2 && en.startsWith(n) ? 1 : 0;
     if (score) hits.push({ href: `#/data/elements/${sym}`, name: `${sym} · ${zh ? `${cn}（${en}）` : `${en} (${cn})`}`, where: `${t('dataTables')} · ${pick(SECTIONS[0])}`, score });
   });
+  // learning paths
+  if (n.length > 1)
+    for (const p of PATHS) {
+      const f = [p.zh, p.en, t('paths')].map(norm);
+      if (f.some((x) => x.includes(n))) hits.push({ href: `#/paths/${p.id}`, name: pick(p), where: t('paths'), score: 2.5 });
+    }
   // rows of the tables: compounds with a pKa, physical constants
   const row = (name: string, en: string, path: string, sec: string) => {
     const f = [name, en].map(norm);
