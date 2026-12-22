@@ -235,7 +235,10 @@
 - 按反馈修改：默认按 s、p、d、f 区上色（格子里写区的字母；La、Lu、Ac、Lr 标 d/f）；点元素在本页显示卡片（宽屏在表上方空白处，窄屏在屏幕底部），不跳页；总表默认折叠；第 3 族保持留空。
 - 抽查：10 个元素的原子量、电离能、电子排布与来源逐字一致；与 PubChem 比对，原子量只差修约位数，电离能有 24 个元素不同（NIST 的数值更新、更精确，采用 NIST）。
 - 未完成：电负性和共价半径两列（等 Allred 1961 与 Dalton Trans. 2008 两篇论文）。
-- 下一批：T02 同位素丰度、T03 物理常数、T04 单位换算、T05 水中 pKa。
+- 2026-12-22 第 1 批完成：T02 `elements/isotopes`（84 种元素、289 个同位素）、T03 `constants/constants`（28 个，CODATA 2022）、T04 `constants/units`（6 组）、T05 `equilibria/pka-water`（62 种化合物、72 个数值）。页面 `src/pages/data-tables.ts`；选值清单 `src/data/tables/equilibria/pka-picks.ts`。pKa 数据采用 CC BY-NC 4.0，`LICENSE-CONTENT`、README、“关于”页和表页都已注明；做开放数据导出时要单独打包。
+- 抽查：T02–T05 每张表随机 10 个数值与来源逐字一致（T04 为 9 个已知换算值）。
+- pKa 与知识页 OG-K09 有 4 处不同（乙醇、二氯乙酸、三氯乙酸、3-氯丁酸），`npm run validate` 会列出；是否统一待决定。
+- 下一批（等 PDF）：T07–T11 谱学；之后 T06、T12–T15。
 
 ## 练习库 · 合成库 · 计算工具 · 术语表
 

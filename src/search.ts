@@ -6,6 +6,8 @@ import { esc } from './dom.ts';
 import { allReactionNames, lang, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
 import { TERMS, termPair } from './glossary.ts';
 import { SECTIONS } from './data/tables/registry.ts';
+import { CONST_PICKS } from './data/tables/constants/picks.ts';
+import { PKA_PICKS } from './data/tables/equilibria/pka-picks.ts';
 import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';
 
 /** lower-case and drop spaces / hyphens / dashes / primes so "diels alder" matches "Diels–Alder" */
@@ -68,6 +70,18 @@ export function searchData(q: string, limit = 6): { href: string; name: string; 
     const score = norm(sym) === n || cn === q.trim() || en === n ? 4 : String(i + 1) === n ? 3 : n.length > 2 && en.startsWith(n) ? 1 : 0;
     if (score) hits.push({ href: `#/data/elements/${sym}`, name: `${sym} · ${zh ? `${cn}（${en}）` : `${en} (${cn})`}`, where: `${t('dataTables')} · ${pick(SECTIONS[0])}`, score });
   });
+  // rows of the tables: compounds with a pKa, physical constants
+  const row = (name: string, en: string, path: string, sec: string) => {
+    const f = [name, en].map(norm);
+    const score = f.includes(n) ? 3 : f.some((x) => x.startsWith(n)) ? 2 : f.some((x) => x.includes(n)) ? 1 : 0;
+    const s = SECTIONS.find((x) => x.id === sec)!;
+    const tab = s.tables.find((x) => x.id === path)!;
+    if (score) hits.push({ href: `#/data/${sec}/${path}?q=${encodeURIComponent(name)}`, name: zh ? `${name}（${en}）` : `${en} (${name})`, where: `${t('dataTables')} · ${pick(s)} · ${pick(tab)}`, score: score - 0.5 });
+  };
+  if (n.length > 1) {
+    for (const p of PKA_PICKS) row(p.zh, p.en, 'pka-water', 'equilibria');
+    for (const c of CONST_PICKS) row(c[3], c[1], 'constants', 'constants');
+  }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 

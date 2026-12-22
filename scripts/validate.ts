@@ -806,6 +806,7 @@ let sourcesPending = 0;
 
 // 2j. data tables (src/data/tables): sections and tables, sources of every table, and the element data
 let tableCount = 0;
+let pkaDiff: string[] = [];
 {
   const { SECTIONS } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
   const { ELEMENTS } = (await import(pathToFileURL(join(root, 'src/data/tables/elements/elements.generated.ts')).href)) as typeof import('../src/data/tables/elements/elements.generated.ts');
@@ -865,6 +866,81 @@ let tableCount = 0;
   }
 }
 
+// 2k. data tables T02-T05: isotopic abundances add up to 1; the constants agree with each other; unit conversions
+//     are reversible; every pKa has a value, conditions, a rating and a literature reference
+{
+  const imp = async <T>(f: string) => (await import(pathToFileURL(join(root, f)).href)) as T;
+  const { ISOTOPES } = await imp<typeof import('../src/data/tables/elements/isotopes.generated.ts')>('src/data/tables/elements/isotopes.generated.ts');
+  const { ELEMENTS } = await imp<typeof import('../src/data/tables/elements/elements.generated.ts')>('src/data/tables/elements/elements.generated.ts');
+  const { abundance } = await imp<typeof import('../src/tables/isotopes.ts')>('src/tables/isotopes.ts');
+  const { weightRange } = await imp<typeof import('../src/tables/elements.ts')>('src/tables/elements.ts');
+  const { CONST_PICKS } = await imp<typeof import('../src/data/tables/constants/picks.ts')>('src/data/tables/constants/picks.ts');
+  const { CONSTANTS } = await imp<typeof import('../src/data/tables/constants/constants.generated.ts')>('src/data/tables/constants/constants.generated.ts');
+  const { K, UNIT_GROUPS } = await imp<typeof import('../src/tables/units.ts')>('src/tables/units.ts');
+  const { PKA_PICKS, PKA_CLASSES, PKA_LINKS } = await imp<typeof import('../src/data/tables/equilibria/pka-picks.ts')>('src/data/tables/equilibria/pka-picks.ts');
+  const { PKA_WATER } = await imp<typeof import('../src/data/tables/equilibria/pka-water.generated.ts')>('src/data/tables/equilibria/pka-water.generated.ts');
+  const bad = (m: string) => issues.push(`tables: ${m}`);
+  const near = (a: number, b: number, rel: number) => Math.abs(a - b) <= rel * Math.abs(b);
+  for (const r of ISOTOPES) {
+    const e = ELEMENTS.find((x) => x.sym === r.sym);
+    if (!e) bad(`同位素表中的元素 ${r.sym} 不存在`);
+    try {
+      const x = r.isos.map((i) => abundance(i.x));
+      const [lo, hi] = [x.reduce((s, v) => s + v.lo, 0), x.reduce((s, v) => s + v.hi, 0)];
+      if (lo > 1 + 1e-6 || hi < 1 - 1e-6) bad(`${r.sym} 的同位素丰度之和不可能为 1（${lo.toFixed(5)}–${hi.toFixed(5)}）`);
+      if (x.some((v) => v.mid < 0 || v.mid > 1)) bad(`${r.sym} 有丰度超出 0–1`);
+      // mean mass number, within the rounding of nuclear masses, is the atomic weight
+      const total = x.reduce((s, v) => s + v.mid, 0);
+      const mean = r.isos.reduce((s, i, k) => s + i.a * x[k].mid, 0) / total;
+      if (e?.aw && r.sym !== 'Pb') {
+        const [a, b] = weightRange(e.aw);
+        if (Math.abs(mean - (a + b) / 2) > 0.12) bad(`${r.sym} 的丰度给出平均质量数 ${mean.toFixed(3)}，与原子量 ${e.aw} 不符`);
+      }
+    } catch (err) {
+      bad(`${r.sym}: ${(err as Error).message}`);
+    }
+  }
+  if (CONSTANTS.length !== CONST_PICKS.length || CONSTANTS.some((c, i) => c.id !== CONST_PICKS[i][0])) bad('物理常数与清单不一致，请运行 node scripts/fetch-tables.ts');
+  const { c, h, e: q, k, NA, eps0, me, mp } = K;
+  const rel: [string, number, number][] = [
+    ['R', K.R, NA * k], ['F', K.F, q * NA], ['ħ', K.hbar, h / (2 * Math.PI)], ['μ0', K.mu0, 1 / (eps0 * c * c)], ['α', K.alpha, (q * q) / (2 * eps0 * h * c)],
+    ['Eh', K.Eh, 2 * K.Rinf * h * c], ['a0', K.a0, K.alpha / (4 * Math.PI * K.Rinf)], ['μB', K.muB, (q * K.hbar) / (2 * me)], ['μN', K.muN, (q * K.hbar) / (2 * mp)],
+    ['σ', K.sigma, (2 * Math.PI ** 5 * k ** 4) / (15 * h ** 3 * c ** 2)], ['Vm(100 kPa)', K.Vm100, (K.R * 273.15) / K.p0], ['Vm(atm)', K.Vm101, (K.R * 273.15) / K.atm], ['eV', K.eV, q],
+  ];
+  for (const [n, a, b] of rel) if (!near(a, b, 2e-8)) bad(`常数 ${n} = ${a} 与由其他常数算出的 ${b} 不一致`);
+  for (const g of UNIT_GROUPS)
+    for (const u of g.units)
+      for (const v of g.units) for (const x of [0.37, 1, 298.15, 54321]) if (!near(u.from(v.to(v.from(u.to(x)))), x, 1e-9)) bad(`单位 ${u.id} → ${v.id} 换算不可逆`);
+  const conv = (g: string, a: string, b: string, x: number) => {
+    const G = UNIT_GROUPS.find((y) => y.id === g)!;
+    return G.units.find((u) => u.id === b)!.from(G.units.find((u) => u.id === a)!.to(x));
+  };
+  // well-known conversions
+  for (const [g, a, b, x, y] of [['energy', 'ev', 'kj', 1, 96.4853], ['energy', 'eh', 'kcal', 1, 627.5095], ['energy', 'ev', 'cm', 1, 8065.544], ['photon', 'nm', 'pev', 500, 2.479684], ['photon', 'nm', 'pcm', 500, 20000], ['pressure', 'atm', 'torr', 1, 760], ['length', 'a0', 'ang', 1, 0.5291772], ['temperature', 'degc', 'degf', 100, 212], ['dipole', 'ea0', 'debye', 1, 2.541746]] as [string, string, string, number, number][])
+    if (!near(conv(g, a, b, x), y, 1e-6)) bad(`${x} ${a} = ${conv(g, a, b, x)} ${b}，应为 ${y}`);
+  if (PKA_PICKS.length !== 62) bad(`水中 pKa 应有 62 个化合物，实际 ${PKA_PICKS.length} 个`);
+  PKA_PICKS.forEach((p, i) => {
+    const rows = PKA_WATER.filter((r) => r.i === i);
+    if (rows.length !== p.steps.length || rows.some((r, j) => r.v !== p.steps[j][1])) bad(`${p.zh} 的 pKa 与选值清单不一致，请运行 node scripts/fetch-tables.ts`);
+    if (!(p.cls in PKA_CLASSES)) bad(`${p.zh} 的类别无效`);
+    // acids lose their first proton more easily than the next; the opposite for the protonated forms of a diamine
+    for (let j = 1; j < rows.length; j++) if (+rows[j].v > +rows[j - 1].v !== (p.cls !== 'amine')) bad(`${p.zh} 的逐级 pKa 顺序不对`);
+  });
+  for (const r of PKA_WATER) {
+    const n = PKA_PICKS[r.i]?.zh;
+    if (!(+r.v > -2 && +r.v < 17)) bad(`${n} 的 pKa ${r.v} 超出合理范围`);
+    if (!r.entry || !r.ref || !['Reliable', 'Approximate', 'Uncertain'].includes(r.rating)) bad(`${n} 的 pKa 缺少来源或评级`);
+    if (!(r.all[1] <= +r.v && +r.v <= r.all[2])) bad(`${n} 的 pKa 不在同条件数值的范围内`);
+  }
+  for (const code of Object.values(PKA_LINKS).flat()) if (!allCodes.has(code)) bad(`pKa 表的链接 ${code} 找不到目标`);
+  // the same compound on the knowledge page OG-K09: report differences above 0.05 (they are not errors)
+  const k09 = (knowledge['acids-bases/pka-factors']?.data as { acids: { name: string; smiles: string; pKa: number }[] } | undefined)?.acids ?? [];
+  const OCL = await import('openchemlib');
+  const code = (s: string) => OCL.Molecule.fromSmiles(s).getIDCode();
+  const mine = new Map(PKA_WATER.filter((r) => r.step === 1 && !['amine', 'aryl'].includes(PKA_PICKS[r.i].cls)).map((r) => [code(PKA_PICKS[r.i].smiles), +r.v]));
+  pkaDiff = k09.filter((a) => Math.abs((mine.get(code(a.smiles)) ?? a.pKa) - a.pKa) > 0.05).map((a) => `${a.name} ${a.pKa} / ${mine.get(code(a.smiles))}`);
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -921,4 +997,5 @@ console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
 console.log(`数据表：已完成 ${tableCount} 张`);
+if (pkaDiff.length) console.log(`pKa 与知识页 OG-K09 不同（知识页 / 数据表）：${pkaDiff.join('；')}`);
 console.log(`反应出处：${count - sourcesPending} 个反应已有出处，${sourcesPending} 个显示“出处待补”`);

@@ -14,6 +14,11 @@ export const SOURCES: TableSource[] = [
     url: 'https://www.ciaaw.org/abridged-atomic-weights.htm', accessed: FETCHED, rights: '© CIAAW',
   },
   {
+    id: 'ciaaw-iso', what: '同位素丰度',
+    cite: 'CIAAW, Isotopic Compositions of the Elements; J. Meija et al., Pure Appl. Chem. 2016, 88, 293–306，并含之后的修订',
+    url: 'https://www.ciaaw.org/isotopic-abundances.htm', accessed: FETCHED, rights: '© CIAAW',
+  },
+  {
     id: 'nist-asd', what: '基态电子排布、第一电离能',
     cite: 'NIST Atomic Spectra Database, Ground States and Ionization Energies (NIST Standard Reference Database 78)',
     url: 'https://physics.nist.gov/asd', accessed: FETCHED, rights: '© U.S. Secretary of Commerce on behalf of the United States of America. All rights reserved.',

@@ -22,11 +22,23 @@ built from it, as listed in README ("Licences" / "许可证"):
   - content/**             book notes and their images, unless a file states otherwise
   - the open-data exports generated from the above (JSON / CSV)
 
+Exception, NOT under CC BY 4.0:
+
+  - src/data/tables/equilibria/pka-water.generated.ts, the table "pKa in water" shown
+    from it, and any open-data export of it: a selection from the IUPAC Digitized pKa
+    Dataset v2.4a (https://doi.org/10.5281/zenodo.7236452), Copyright (c) 2026
+    International Union of Pure and Applied Chemistry, licensed under CC BY-NC 4.0
+    (https://creativecommons.org/licenses/by-nc/4.0/). Reproduced by permission of
+    International Union of Pure and Applied Chemistry. Non-commercial use only.
+
+The data tables also quote individual values from CIAAW and NIST; the rights stated
+by these sources are listed under each table.
+
 Everything else (source code, scripts, tests, configuration and the interface
 text in src/i18n/index.ts) is code and is licensed under the MIT License, see
 LICENSE.
 
-You may share and adapt the content for any purpose, including commercially,
+You may share and adapt the CC BY 4.0 content for any purpose, including commercially,
 provided you give appropriate credit ("CHEMICAL UNIVERSE contributors", with a
 link to the repository or website), provide a link to the licence, and
 indicate if changes were made.

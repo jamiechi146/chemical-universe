@@ -42,7 +42,7 @@ export function startRouter(root: HTMLElement) {
     else if (reserved) {
       // built sections are single pages for now; every other section word shows the placeholder
       if (['library', 'about', 'errata', 'glossary'].includes(parts[0])) kind = parts.length === 1 ? parts[0] : 'missing';
-      else if (parts[0] === 'data') kind = `data:${parts.slice(1).join('/')}`;
+      else if (parts[0] === 'data') kind = `data:${parts.slice(1).join('/')}?${query}`;
       else if (parts[0] === 'dev') kind = parts.length === 2 ? 'dev:' + parts[1] : 'missing';
       else kind = 'building';
     }
@@ -80,7 +80,7 @@ export function startRouter(root: HTMLElement) {
         (m) => {
           if (token !== nav) return;
           root.innerHTML = '';
-          page = m.dataPage(root, parts.slice(1));
+          page = m.dataPage(root, parts.slice(1), query);
         },
         (err) => {
           if (token === nav) root.innerHTML = `<div class="notyet"><h2>${t('loadFail')}</h2><p>${esc(String(err))}</p></div>`;

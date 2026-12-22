@@ -28,6 +28,9 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   }
   await open(page, '#/data/elements/periodic-table');
   await expect(page.locator('.ptable .el')).toHaveCount(118);
+  await open(page, '#/data/equilibria/pka-water');
+  await page.locator('.ladder circle[data-id="0-1"]').click();
+  await expect(page.locator('.pkd .st svg')).toBeVisible();
   await open(page, '#/dev/structure');
   await expect(page.locator('#sform')).toHaveText('C4H10O');
   await open(page, '#/library');

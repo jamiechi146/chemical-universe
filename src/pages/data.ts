@@ -5,6 +5,8 @@ import type { ElementRow, SectionMeta, TableMeta, TableSource } from '../data/ta
 import { ELEMENTS } from '../data/tables/elements/elements.generated.ts';
 import { SOURCES } from '../data/tables/elements/sources.ts';
 import { ELEMENT_LINKS } from '../data/tables/elements/links.ts';
+import { ISOTOPES } from '../data/tables/elements/isotopes.generated.ts';
+import { otherTable, isotopeChart } from './data-tables.ts';
 import { EV_KJ, PROPS, block, cell, confHtml, group, isIrregular, period, regularText, type PropId } from '../tables/elements.ts';
 import { REVIEW } from '../data/review.ts';
 import { SUBJECTS, isImplemented, reactionHref } from '../registry.ts';
@@ -16,14 +18,16 @@ import { norm } from '../search.ts';
 import { footer, topbar } from './chrome.ts';
 import type { Page } from '../router.ts';
 
+/** sources of the periodic table; the isotope table has its own */
+const PT_SOURCES = SOURCES.filter((x) => x.id !== 'ciaaw-iso');
 const REVIEW_KEY = 'data/elements/periodic-table';
 /** Chinese interface: 中文（English）; other languages: English (中文) */
-const pair = (x: { zh: string; en: string }) => (lang() === 'zh' ? `${x.zh}（${x.en}）` : `${x.en} (${x.zh})`);
-const main = (x: { zh: string; en: string }) => (lang() === 'zh' ? x.zh : x.en);
+export const pair = (x: { zh: string; en: string }) => (lang() === 'zh' ? `${x.zh}（${x.en}）` : `${x.en} (${x.zh})`);
+export const main = (x: { zh: string; en: string }) => (lang() === 'zh' ? x.zh : x.en);
 
 type Crumb = { href?: string; label: string };
 
-function shell(root: HTMLElement, crumbs: Crumb[], title: string) {
+export function shell(root: HTMLElement, crumbs: Crumb[], title: string) {
   const bar = topbar(undefined, { href: '#/data', label: t('dataTables') }, crumbs);
   const page = document.createElement('div');
   page.className = 'page';
@@ -64,7 +68,7 @@ function sectionPage(root: HTMLElement, x: SectionMeta) {
   return s;
 }
 
-const sourcesHtml = (list: TableSource[]) =>
+export const sourcesHtml = (list: TableSource[]) =>
   `<section class="dsrc" id="dtSources"><h2>${esc(t('knSources'))}</h2><ul>${list
     .map(
       (x) =>
@@ -72,7 +76,7 @@ const sourcesHtml = (list: TableSource[]) =>
     )
     .join('')}</ul></section>`;
 
-const reportLink = () =>
+export const reportLink = () =>
   `<p class="dreport"><a href="${esc(reportHref('chemistry-error', location.hash))}" target="_blank" rel="noopener" title="${esc(t('reportErrorTitle'))}">${esc(t('reportError'))}</a></p>`;
 
 /* ---------- periodic table ---------- */
@@ -205,7 +209,7 @@ function periodicPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta) {
     <div class="dscroll"><table class="dtable"><thead><tr>${COLS.map((c) => `<th scope="col" data-k="${c.key}"${c.num ? ' class="num"' : ''}><button type="button">${esc(t(c.label))}<span aria-hidden="true"></span></button></th>`).join('')}</tr></thead><tbody></tbody></table></div></details>
     <p class="dnote">${esc(t('dtIeNote'))}</p>
     <p class="dnote">电负性和共价半径要等核对原始论文后再加入，目前暂无数据。</p>
-    ${sourcesHtml(SOURCES)}${reportLink()}`;
+    ${sourcesHtml(PT_SOURCES)}${reportLink()}`;
   const $ = <T extends Element = HTMLElement>(q: string) => s.wrap.querySelector<T>(q)!;
 
   const drawCard = () => {
@@ -320,6 +324,7 @@ function elementPage(root: HTMLElement, sec: SectionMeta, e: ElementRow) {
   const kinds: Record<string, UiKey> = { theory: 'dtIeTheory', semi: 'dtIeSemi' };
   const org = SUBJECTS.find((x) => x.id === 'organic')!;
   const links = (ELEMENT_LINKS[e.sym] ?? []).map((c) => org.reactions.catalog.find((r) => r.code === c)!).filter((r) => r && isImplemented(org, r));
+  const iso = ISOTOPES.find((x) => x.sym === e.sym);
   const [prev, next] = [ELEMENTS[e.z - 2], ELEMENTS[e.z]];
   s.wrap.innerHTML = `<div class="elhead"><div class="elbox"><i>${e.z}</i><b>${e.sym}</b></div><h1>${esc(pair(e))}${statusBadge(REVIEW[REVIEW_KEY])}</h1></div>
     <table class="dprops"><tbody>
@@ -333,8 +338,9 @@ function elementPage(root: HTMLElement, sec: SectionMeta, e: ElementRow) {
     ${row('dtIe', e.ie ? `${esc(ieMark(e, e.ie))} ± ${esc(e.ieUnc ?? '')} eV <span class="muted">≈ ${esc((+e.ie * EV_KJ).toFixed(+e.ieUnc! > 0.01 ? 0 : 1))} kJ/mol</span>` : none(), e.ieKind && kinds[e.ieKind] ? esc(t(kinds[e.ieKind])) : '')}
     </tbody></table>
     ${links.length ? `<section class="dsec"><h2>${esc(t('dtRelated'))}</h2><ul>${links.map((r) => `<li><a href="${reactionHref(org, r)}"><b>${esc(r.code)}</b><span>${esc(reactionName(r))}</span></a></li>`).join('')}</ul></section>` : ''}
+    ${iso ? `<section class="dsec isosec"><h2><a href="#/data/elements/isotopes">${esc(t('dtIsotopes'))}</a></h2>${isotopeChart(iso)}</section>` : ''}
     <nav class="elnav" aria-label="${esc(t('dtNeighbours'))}">${prev ? `<a href="#/data/elements/${prev.sym}" rel="prev">← ${prev.z} ${prev.sym} ${esc(main(prev))}</a>` : '<span></span>'}${next ? `<a href="#/data/elements/${next.sym}" rel="next">${next.z} ${next.sym} ${esc(main(next))} →</a>` : ''}</nav>
-    ${sourcesHtml(SOURCES)}${reportLink()}`;
+    ${sourcesHtml(iso ? SOURCES : PT_SOURCES)}${reportLink()}`;
   return s;
 }
 
@@ -350,7 +356,7 @@ function buildingTable(root: HTMLElement, sec: SectionMeta, tab: TableMeta) {
   return s;
 }
 
-export function dataPage(root: HTMLElement, path: string[]): Page {
+export function dataPage(root: HTMLElement, path: string[], query: URLSearchParams): Page {
   const sec = path[0] ? sectionById(path[0]) : undefined;
   const el = sec?.id === 'elements' ? ELEMENTS.find((x) => x.sym === path[1]) : undefined;
   const tab = sec?.tables.find((x) => x.id === path[1]);
@@ -365,7 +371,9 @@ export function dataPage(root: HTMLElement, path: string[]): Page {
           : !tab
             ? missing(root)
             : tab.ready
-              ? periodicPage(root, sec, tab)
+              ? tab.id === 'periodic-table'
+                ? periodicPage(root, sec, tab)
+                : otherTable(root, sec, tab, query.get('q') ?? '')
               : buildingTable(root, sec, tab);
-  return { kind: `data:${path.join('/')}`, destroy: s.destroy };
+  return { kind: `data:${path.join('/')}?${query}`, destroy: s.destroy };
 }

@@ -11,18 +11,18 @@ export const SECTIONS: SectionMeta[] = [
     desc: '118 种元素的基本性质、周期性趋势和同位素丰度。',
     tables: [
       T('periodic-table', '元素周期表与趋势', 'Periodic table and trends', '原子量、基态电子排布和第一电离能；用颜色和折线看它们随原子序数怎样变化。', true),
-      T('isotopes', '同位素丰度', 'Isotopic abundances', '天然存在的同位素及其丰度。'),
+      T('isotopes', '同位素丰度', 'Isotopic abundances', '天然存在的同位素及其丰度。', true),
     ],
   },
   {
     id: 'constants', zh: '物理常数与单位换算', en: 'Physical constants and units', subjects: [],
     desc: 'CODATA 推荐的物理常数，以及化学中常用单位的换算。',
-    tables: [T('constants', '物理常数', 'Physical constants', '化学计算常用的物理常数。'), T('units', '单位换算', 'Unit conversion', '能量、压力、长度、温度、偶极矩等单位的换算。')],
+    tables: [T('constants', '物理常数', 'Physical constants', '化学计算常用的物理常数。', true), T('units', '单位换算', 'Unit conversion', '能量、压力、长度、温度、偶极矩等单位的换算。', true)],
   },
   {
     id: 'equilibria', zh: '酸碱、溶解与配位平衡', en: 'Acid–base, solubility and complexation equilibria', subjects: ['organic', 'analytical', 'inorganic'],
     desc: '酸碱的 pKa；以后加入溶解性、溶度积和稳定常数。',
-    tables: [T('pka-water', '水中的 pKa', 'pKa in water', '有机酸和有机碱在水中的 pKa。'), T('pka-dmso', 'DMSO 中的 pKa', 'pKa in DMSO', '弱酸在 DMSO 中的 pKa。')],
+    tables: [T('pka-water', '水中的 pKa', 'pKa in water', '62 种有机酸和有机碱在水中的 pKa（25 °C）。', true), T('pka-dmso', 'DMSO 中的 pKa', 'pKa in DMSO', '弱酸在 DMSO 中的 pKa。')],
   },
   {
     id: 'spectroscopy', zh: '谱学', en: 'Spectroscopy', subjects: ['organic', 'analytical'],

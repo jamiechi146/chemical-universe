@@ -509,11 +509,91 @@ test('data tables: sections, periodic table, heat map, trend, sorting, filters a
   await expect(page.locator('.gsearch .hit').first()).toContainText('锇');
   await page.locator('.gsearch input').fill('周期表');
   await expect(page.locator('.gsearch .hit').first()).toContainText('数据表 · 元素与周期表');
-  await page.goto('./#/data/elements/isotopes');
+  await page.goto('./#/data/equilibria/pka-dmso');
   await expect(page.locator('.building')).toBeVisible();
   for (const bad of ['elements/Xx', 'elements/pd', 'nothing', 'elements/Pd/x']) {
     await page.goto(`./#/data/${bad}`);
     await expect(page.locator('.notyet')).toBeVisible();
+  }
+  w.check();
+});
+
+test('data tables: isotopes, constants, units and pKa', async ({ page }) => {
+  const w = watchErrors(page);
+  // isotopes
+  await page.goto('./#/data/elements/isotopes');
+  await expect(page.locator('.isobars > div')).toHaveCount(2);
+  await expect(page.locator('.isobars')).toContainText('[0.755, 0.761]');
+  await page.locator('#isoEl').selectOption('Sn');
+  await expect(page.locator('.isobars > div')).toHaveCount(10);
+  await page.locator('.dall > summary').click();
+  await expect(page.locator('.gcount')).toHaveText('289 行');
+  await page.locator('.tq').fill('溴');
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(2);
+  await page.screenshot({ path: join(SHOTS, 'data-isotopes.png'), fullPage: true });
+  await page.goto('./#/data/elements/Br');
+  await expect(page.locator('.isosec .isobars > div')).toHaveCount(2);
+  await page.goto('./#/data/elements/Tc');
+  await expect(page.locator('h1')).toContainText('锝');
+  await expect(page.locator('.isosec')).toHaveCount(0);
+  // constants
+  await page.goto('./#/data/constants/constants');
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(28);
+  await expect(page.locator('tr[data-id="h"]')).toContainText('6.626 070 15 × 10−34');
+  await expect(page.locator('tr[data-id="h"]')).toContainText('精确值');
+  await page.locator('th[data-k="v"] button').click();
+  await page.locator('.tg').selectOption('chem');
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(7);
+  await page.locator('.tg').selectOption('');
+  await page.screenshot({ path: join(SHOTS, 'data-constants.png'), fullPage: true });
+  // units: typing in any field changes the others
+  await page.goto('./#/data/constants/units');
+  const u = (id: string) => page.locator(`[data-u="${id}"]`);
+  await u('ev').fill('1');
+  await expect(u('kj')).toHaveValue('96.485332');
+  await u('nm').fill('250');
+  await expect(u('pcm')).toHaveValue('40000');
+  await u('degf').fill('32');
+  await expect(u('degc')).toHaveValue('0');
+  await u('torr').fill('７６０');
+  await expect(u('atm')).toHaveValue('1');
+  await u('ang').fill('abc');
+  await expect(u('ang')).toHaveAttribute('aria-invalid', 'true');
+  await expect(u('nml')).toHaveValue('');
+  await u('ang').fill('1.54');
+  await expect(u('pm')).toHaveValue('154');
+  await page.screenshot({ path: join(SHOTS, 'data-units.png'), fullPage: true });
+  // pKa: scale, detail with structure, filters, licence notice
+  await page.goto('./#/data/equilibria/pka-water');
+  await expect(page.locator('.ladder circle')).toHaveCount(72);
+  await expect(page.locator('.dnc')).toContainText('CC BY-NC 4.0');
+  await page.locator('.ladder circle[data-id="1-1"]').click();
+  await expect(page.locator('tr[data-id="1-1"]')).toContainText('4.76');
+  await expect(page.locator('.pkd .st svg')).toBeVisible();
+  await expect(page.locator('.pkd')).toContainText('J. Chem. Soc.');
+  await page.screenshot({ path: join(SHOTS, 'data-pka.png'), fullPage: true });
+  await page.locator('tr[data-id="1-1"] .rowx').click();
+  await expect(page.locator('.pkd')).toHaveCount(0);
+  await page.locator('.tg').selectOption('poly');
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(15);
+  await page.locator('.tg').selectOption('');
+  await page.locator('th[data-k="v"] button').click();
+  await expect(page.locator('.dtable tbody tr').first()).toContainText('苦味酸');
+  // the site search finds rows of the tables and opens the table filtered to them
+  await page.locator('.gsearch input').fill('苯甲酸');
+  await page.locator('.gsearch .hit', { hasText: '水中的 pKa' }).first().click();
+  await expect(page).toHaveURL(/pka-water\?q=/);
+  await expect(page.locator('tr[data-id="16-1"]')).toBeVisible();
+  await page.locator('.gsearch input').fill('Faraday');
+  await page.locator('.gsearch .hit', { hasText: '物理常数' }).first().click();
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(1);
+  await page.goto('./#/data/equilibria/pka-water');
+  await expect(page.locator('.ladder circle')).toHaveCount(72);
+  await page.locator('.dall > summary').click();
+  // every row unfolds
+  for (const id of await page.locator('.dtable tbody tr[data-id]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id!))) {
+    await page.locator(`tr[data-id="${id}"] .rowx`).click();
+    await expect(page.locator('.pkd .st svg')).toBeVisible();
   }
   w.check();
 });
@@ -525,13 +605,18 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
     const w = watchErrors(page);
     await page.goto('./#/data');
     await expect(page.locator('h1')).toHaveText(name);
-    for (const p of ['', '/elements/periodic-table', '/elements/H']) {
+    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/equilibria/pka-water']) {
       await page.goto(`./#/data${p}`);
       await expect(page.locator('.dtab h1')).toBeVisible();
       // wide parts scroll inside their own box: the page itself never scrolls sideways
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     if (locale === 'fi') {
+      await page.screenshot({ path: join(SHOTS, 'data-pka-390.png') });
+      await page.goto('./#/data/constants/units');
+      await page.screenshot({ path: join(SHOTS, 'data-units-390.png') });
+      await page.goto('./#/data/elements/H');
+      await expect(page.locator('.dprops')).toBeVisible();
       await page.screenshot({ path: join(SHOTS, 'data-element-390.png'), fullPage: true });
       await page.goto('./#/data/elements/periodic-table');
       await expect(page.locator('.ptable .el')).toHaveCount(118);
