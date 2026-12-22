@@ -7,3 +7,6 @@ tests/screenshots/
 .DS_Store
 release/
 dist-single/
+
+# textbooks (PDF): local only, never committed or published
+课本/
