@@ -9,6 +9,7 @@
 //    K = 1.75); without overlap (donor–acceptor picture), the 2 × 2 secular problem
 //    E = (ε_d + ε_a)/2 ∓ √(Δ²/4 + β²).
 import { psi, radialNorm } from './hydrogen.ts';
+import { checkMolecule, type MoleculeData } from './octahedral.ts';
 import { HYBRID_SETS, Z_CARBON, terms as hybridTerms } from './hybrid.ts';
 
 export type OverlapKind = 'ss' | 'pp-sigma' | 'pp-pi' | 'sp3-sigma';
@@ -183,11 +184,13 @@ export type MoData =
   | { mode: 'two-centre'; kinds: OverlapKind[] }
   | { mode: 'hyperconjugation' }
   | { mode: 'fmo' }
-  | { mode: 'stereo'; presets: StereoPreset[] };
+  | { mode: 'stereo'; presets: StereoPreset[] }
+  | MoleculeData;
 
 export function checkMoData(d: unknown): string[] {
   const x = d as Partial<{ mode: string; kinds: string[] }> | undefined;
-  if (!x || !['two-centre', 'hyperconjugation', 'fmo', 'stereo'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation、fmo 或 stereo'];
+  if (!x || !['two-centre', 'hyperconjugation', 'fmo', 'stereo', 'molecule'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation、fmo、stereo 或 molecule'];
+  if (x.mode === 'molecule') return checkMolecule(d);
   if (x.mode === 'stereo') return (x as { presets?: StereoPreset[] }).presets?.length ? [] : ['mo-diagram: stereo 模式需要 presets'];
   if (x.mode === 'two-centre') {
     if (!Array.isArray(x.kinds) || !x.kinds.length) return ['mo-diagram: data.kinds 不能为空'];

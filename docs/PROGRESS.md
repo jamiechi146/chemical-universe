@@ -224,8 +224,12 @@
 ## 无机化学
 
 - 2026-12-22 目录已批准：反应 124 个（12 个模块，`docs/catalog/inorganic-reactions.md`），知识 89 个（13 个模块，`docs/catalog/inorganic-knowledge.md`，逐章对照 Miessler 5e、Cotton 3e、Albright 2e、Crabtree 7e）。
-- 2026-12-22 扩展方案已写好，**待审批**：`docs/proposals/inorganic-extension.md`（引擎改动 10 项、新可视化类型 17 种、站点改动、试点与分批顺序）。
-- 下一步：审批后做试点 IN-R062（内层电子转移）和 IN-K53（八面体配合物的分子轨道）。
+- 2026-12-22 扩展方案已批准：`docs/proposals/inorganic-extension.md`（引擎改动 10 项、新可视化类型 17 种、站点改动；每批 5–9 个条目）。
+- 2026-12-22 试点完成，等确认：IN-R062 内层机理（Taube 实验）、IN-K53 八面体配合物的分子轨道。
+  - 引擎已做：E1 金属状态与自动核对、E2 d 轨道小图（`src/engine/dlevels.ts` 角重叠模型）、E4 环形轨道瓣、E5 旁观配体、E6 简化标记、E9 元素配色、E10 跨学科跳转。E3、E7、E8 随第 2、18、3 批做。
+  - 站点已做：目录解析、校验、出处、学习路径、数据导出和测试都按学科循环（`scripts/catalogs.ts`）；无机条目有英文名。
+  - 计算：扩展 Hückel（`src/knowledge/eht.ts`），重叠积分与解析式一致到 10⁻⁷ 以内，O_h 对称性自动归类。
+- 下一步：反应第 1 批，酸碱与加合反应（IN-R001–IN-R008）。
 
 ## 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 

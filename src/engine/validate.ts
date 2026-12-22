@@ -2,17 +2,21 @@
 // It checks bookkeeping only; mechanism, stereochemistry and orbital phases still need human review.
 import type { Reaction } from './types.ts';
 import { compile, formalOf, variantKeys } from './compile.ts';
+import { spinPossible } from './dlevels.ts';
 
 /** valence electrons for formal-charge bookkeeping; metals are deliberately absent (skipped) */
-export const VALENCE: Record<string, number> = { H: 1, D: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Al: 3 };
+export const VALENCE: Record<string, number> = { H: 1, D: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Al: 3, Sb: 5, Xe: 8 };
+/** group number of the transition metals = valence electrons of the free atom (d count = group − oxidation state) */
+export const D_GROUP: Record<string, number> = { Ti: 4, V: 5, Cr: 6, Mn: 7, Fe: 8, Co: 9, Ni: 10, Cu: 11, Zn: 12, Zr: 4, Mo: 6, Ru: 8, Rh: 9, Pd: 10, Ag: 11, Lu: 3, Ta: 5, W: 6, Os: 8, Ir: 9, Pt: 10, Hg: 12 };
 const SECOND_ROW = new Set(['B', 'C', 'N', 'O', 'F']);
 
+/** jumps to another subject are written "<subject>/<reaction id>" */
 export interface CatalogRef {
   id: string;
   module: string;
 }
 
-export function validateReaction(rx: Reaction, opts: { module: string; file: string; catalog: CatalogRef[] }): string[] {
+export function validateReaction(rx: Reaction, opts: { module: string; file: string; catalog: CatalogRef[]; jumpTargets?: Set<string> }): string[] {
   const out: string[] = [];
   const err = (m: string) => out.push(`${opts.module}/${opts.file}: ${m}`);
   const catIds = new Map(opts.catalog.map((c) => [c.id, c.module]));
@@ -24,7 +28,7 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
   });
   if (rx.id !== opts.file) err(`id "${rx.id}" 与文件名不一致`);
   if (rx.module !== opts.module) err(`module "${rx.module}" 与目录不一致`);
-  if (catIds.get(rx.id) !== opts.module) err(`目录 docs/catalog.md 中找不到 ${opts.module}/${rx.id}`);
+  if (catIds.get(rx.id) !== opts.module) err(`目录中找不到 ${opts.module}/${rx.id}`);
   if (!rx.factors || rx.factors.length < 2 || rx.factors.length > 4) err(`影响因素应为 2–4 个，实际 ${rx.factors?.length}`);
 
   // factors: jumps and variants resolve
@@ -32,7 +36,7 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
   rx.factors?.forEach((F) => {
     if (!F.options.length) err(`因素 ${F.id} 没有选项`);
     F.options.forEach((o) => {
-      if (o.jump && !catIds.has(o.jump)) err(`因素 ${F.id} 的跳转目标 ${o.jump} 不在目录中`);
+      if (o.jump && !catIds.has(o.jump) && !opts.jumpTargets?.has(o.jump)) err(`因素 ${F.id} 的跳转目标 ${o.jump} 不在目录中`);
       if (o.variant && !rx.variants?.[o.variant]) err(`因素 ${F.id} 引用了不存在的变体 ${o.variant}`);
     });
   });
@@ -91,6 +95,11 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
       }),
     );
 
+    for (const id of [...(R.spectators ?? []), ...Object.keys(R.truncated ?? {}), ...(R.fields ?? []).flatMap((F) => [F.metal, F.z, F.x ?? F.z, ...F.ligands.map((l) => l.a)])]) if (!(id in C.idx)) err(tag + `spectators / truncated / fields 引用了不存在的原子 ${id}`);
+    // the number of unpaired electrons keeps its parity as long as the metals of a frame are all given
+    const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0));
+    if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对 d 电子总数的奇偶不一致：${nu.join('、')}`);
+
     // stable frames: charge conservation, formal charges, octets, radicals
     K.forEach((k, ki) => {
       if (k.src.ts) return;
@@ -146,6 +155,34 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
       const a1 = [...radFound].sort().join(',');
       const a2 = [...radDeclared].sort().join(',');
       if (a1 !== a2) err(tag + `${fn}：未成对电子所在原子 [${a1}] 与标注的自由基 [${a2}] 不一致`);
+      // metal centres: recompute oxidation state, d count and valence electrons (ionic counting)
+      if (R.fields?.length) for (const F of R.fields) if (!k.src.metals?.[F.metal]) err(tag + `${fn}：缺少 ${F.metal} 的金属状态`);
+      for (const [id, m] of Object.entries(k.src.metals ?? {})) {
+        const el = atomEl.get(id);
+        if (!el || D_GROUP[el] === undefined) {
+          err(tag + `${fn}：${id} 不是登记的过渡金属`);
+          continue;
+        }
+        let shared = 0; // electron pairs shared with ligands, counted as given to the ligand
+        let donated = 0;
+        let mm = 0;
+        R.bonds.forEach((b, j) => {
+          if (b.a !== id && b.b !== id) return;
+          const o = k.bo[j];
+          const other = atomEl.get(b.a === id ? b.b : b.a)!;
+          if (D_GROUP[other] !== undefined && !b.dative) mm += o;
+          else if (b.dative && b.dative !== id) donated += o > 0.5 ? 1 : 0;
+          else if (!b.dative) shared += o;
+        });
+        const ox = formalOf(k.q[id]) + shared;
+        const d = D_GROUP[el] - ox;
+        const ve = d + 2 * (shared + donated) + mm;
+        if (ox !== m.ox) err(tag + `${fn}：${id} 的氧化态由键和电荷算出 ${ox}，标注 ${m.ox}`);
+        if (d !== m.d) err(tag + `${fn}：${id} 的 d 电子数算出 ${d}，标注 ${m.d}`);
+        if (ve !== m.ve) err(tag + `${fn}：${id} 的价电子数算出 ${ve}，标注 ${m.ve}`);
+        if (!spinPossible(m.d, m.unpaired)) err(tag + `${fn}：${id} 的 d${m.d} 不可能有 ${m.unpaired} 个未成对电子`);
+        if (m.ve !== 18 && !m.why) err(tag + `${fn}：${id} 为 ${m.ve} 电子，需要写明原因（why）`);
+      }
       for (const id in exc) {
         if (exc[id] === 'radical' && !radFound.has(id)) err(tag + `${fn}：${id} 标注为自由基但没有单电子`);
       }
@@ -179,7 +216,6 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         if (n.ep < 0 || n.ep > 1) err(tag + `循环节点 ${n.id} 的 ep 超出范围`);
       });
     }
-    void atomEl;
   }
   return out;
 }

@@ -2,81 +2,90 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import { parseCatalog, parseKnowledgeCatalog, renderGenerated, renderKnowledgeGenerated } from './catalog-parse.ts';
+import { catalogs } from './catalogs.ts';
+import { NAMES } from '../src/i18n/names.ts';
 import { validateReaction } from '../src/engine/validate.ts';
 import type { Reaction } from '../src/engine/types.ts';
 import { CJK, MARKERS, sourceStrings, type RxDict, type TLang } from '../src/i18n/rx-paths.ts';
 import { existsSync } from 'node:fs';
 import type { Knowledge } from '../src/knowledge/types.ts';
+import type { ReactionSources } from '../src/data/sources/types.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const issues: string[] = [];
 
-// 1. catalog parses cleanly and the generated module is in sync
-const md = readFileSync(join(root, 'docs/catalog.md'), 'utf8');
-const parsed = parseCatalog(md);
-issues.push(...parsed.problems.map((p) => `catalog: ${p}`));
-const generated = readFileSync(join(root, 'src/data/organic/catalog.generated.ts'), 'utf8').replace(/\r\n/g, '\n');
-if (generated !== renderGenerated(parsed)) issues.push('catalog: src/data/organic/catalog.generated.ts 与 docs/catalog.md 不同步，请运行 node scripts/gen-catalog.ts');
-const catalog = parsed.entries.map((e) => ({ id: e.id, module: e.module }));
-
-// 1b. knowledge catalogue parses cleanly, its generated module is in sync, module ids do not collide with
-//     reaction modules, and every cross-link names an existing item
-const kParsed = parseKnowledgeCatalog(readFileSync(join(root, 'docs/catalog/organic-knowledge.md'), 'utf8'));
-issues.push(...kParsed.problems.map((p) => `knowledge catalog: ${p}`));
-const kGenerated = readFileSync(join(root, 'src/data/organic/knowledge-catalog.generated.ts'), 'utf8').replace(/\r\n/g, '\n');
-if (kGenerated !== renderKnowledgeGenerated(kParsed, 'docs/catalog/organic-knowledge.md')) issues.push('knowledge catalog: knowledge-catalog.generated.ts 与 docs/catalog/organic-knowledge.md 不同步，请运行 node scripts/gen-catalog.ts');
-for (const m of kParsed.modules) if (parsed.modules.some((r) => r.id === m.id)) issues.push(`knowledge catalog: 模块 ID ${m.id} 与反应模块重复`);
-const allCodes = new Set([...parsed.entries.map((e) => e.code), ...kParsed.entries.map((e) => e.code)]);
-for (const e of kParsed.entries) {
-  for (const l of e.links ?? []) {
-    const [subj, code] = l.split('/');
-    if (subj !== 'organic' || !allCodes.has(code)) issues.push(`knowledge catalog: ${e.code} 的交叉链接 ${l} 找不到目标`);
+// 1. the catalogues of every subject parse cleanly and the generated modules are in sync
+const CATS = catalogs();
+/** every item with its subject; module ids are unique over all subjects (data and names are keyed by module) */
+const ITEMS = CATS.flatMap((c) => [...c.reactions.entries, ...c.knowledge.entries].map((e) => ({ subject: c.subject, e })));
+const itemByCode = new Map(ITEMS.map((x) => [x.e.code, x]));
+const LEVEL_IDS = ['high-school', 'undergraduate', 'graduate', 'doctoral'];
+{
+  const owner = new Map<string, string>();
+  const ids = new Map<string, string>();
+  if (itemByCode.size !== ITEMS.length) issues.push('catalog: 编号有重复');
+  for (const c of CATS) {
+    issues.push(...[...c.reactions.problems, ...c.knowledge.problems].map((p) => `catalog ${c.subject}: ${p}`));
+    for (const g of c.generated)
+      if (!existsSync(join(root, g.path)) || readFileSync(join(root, g.path), 'utf8').replace(/\r\n/g, '\n') !== g.text) issues.push(`catalog: ${g.path} 与 ${g.source} 不同步，请运行 node scripts/gen-catalog.ts`);
+    for (const m of [...c.reactions.modules, ...c.knowledge.modules]) {
+      if (owner.has(m.id)) issues.push(`catalog: 模块 ID ${m.id} 重复（${owner.get(m.id)}、${c.subject}）`);
+      owner.set(m.id, c.subject);
+      if (!NAMES.en.modules[m.id]) issues.push(`catalog: 模块 ${m.id} 缺少英文名（src/i18n/names*.ts）`);
+    }
+  }
+  for (const { subject, e } of ITEMS) {
+    // names in other languages are keyed by item id only
+    if (ids.has(e.id)) issues.push(`catalog: 条目 ID ${e.id} 重复（${ids.get(e.id)}、${e.code}）`);
+    ids.set(e.id, e.code);
+    if (!NAMES.en.reactions[e.id]) issues.push(`catalog: ${e.code} 缺少英文名（src/i18n/names*.ts）`);
+    if (!e.level || !LEVEL_IDS.includes(e.level)) issues.push(`${e.code}：缺少学段`);
+    for (const l of e.links ?? []) {
+      const [subj, code] = l.split('/');
+      if (itemByCode.get(code)?.subject !== subj) issues.push(`catalog: ${e.code} 的交叉链接 ${l} 找不到目标`);
+    }
+    // an item code carries its subject's prefix
+    if (subject === 'inorganic' && !e.code.startsWith('IN-')) issues.push(`catalog: ${e.code} 的编号前缀不对`);
   }
 }
-const LEVEL_IDS = ['high-school', 'undergraduate', 'graduate', 'doctoral'];
-for (const e of [...parsed.entries, ...kParsed.entries]) if (!e.level || !LEVEL_IDS.includes(e.level)) issues.push(`${e.code}：缺少学段`);
 
 // 2. every reaction data file
-const dataDir = join(root, 'src/data/organic');
 let count = 0;
 let glossaryCount = 0;
 let glossaryVerified = { ja: 0, fi: 0 };
 let knowledgeCount = 0;
 const loaded: Record<string, Reaction> = {};
 const knowledge: Record<string, Knowledge> = {};
-for (const mod of readdirSync(dataDir)) {
-  const dir = join(dataDir, mod);
-  if (!statSync(dir).isDirectory()) continue;
-  if (kParsed.modules.some((m) => m.id === mod)) {
-    // knowledge items are checked in section 2h
+const subjectOfModule = new Map(CATS.flatMap((c) => [...c.reactions.modules, ...c.knowledge.modules].map((m) => [m.id, c.subject] as const)));
+/** an implemented item "<subject>/<module>/<item>" */
+const isItem = (subj: string, mod: string, id: string) => subjectOfModule.get(mod) === subj && !!(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]);
+const jumpTargets = new Set(CATS.flatMap((c) => c.reactions.entries.map((e) => `${c.subject}/${e.id}`)));
+for (const c of CATS) {
+  const dataDir = join(root, 'src/data', c.subject);
+  const catalog = c.reactions.entries.map((e) => ({ id: e.id, module: e.module }));
+  for (const mod of readdirSync(dataDir)) {
+    const dir = join(dataDir, mod);
+    if (!statSync(dir).isDirectory()) continue;
+    const isKnowledge = c.knowledge.modules.some((m) => m.id === mod);
+    if (!isKnowledge && !c.reactions.modules.some((m) => m.id === mod)) issues.push(`目录 ${c.subject}/${mod} 不是目录中的模块`);
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
       const id = f.replace(/\.ts$/, '');
       try {
-        const k = (await import(pathToFileURL(join(dir, f)).href)).default as Knowledge;
-        if (!k) issues.push(`${mod}/${id}: 没有默认导出`);
-        else knowledge[`${mod}/${id}`] = k;
+        const m = (await import(pathToFileURL(join(dir, f)).href)).default as Reaction | Knowledge;
+        if (!m) {
+          issues.push(`${mod}/${id}: 没有默认导出`);
+          continue;
+        }
+        // knowledge items are checked in section 2h
+        if (isKnowledge) knowledge[`${mod}/${id}`] = m as Knowledge;
+        else {
+          issues.push(...validateReaction(m as Reaction, { module: mod, file: id, catalog, jumpTargets }));
+          loaded[`${mod}/${id}`] = m as Reaction;
+          count++;
+        }
       } catch (e) {
         issues.push(`${mod}/${id}: 载入失败：${(e as Error).message}`);
       }
-    }
-    continue;
-  }
-  if (!parsed.modules.some((m) => m.id === mod)) issues.push(`目录 ${mod} 不是目录中的模块`);
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
-    const id = f.replace(/\.ts$/, '');
-    try {
-      const m = await import(pathToFileURL(join(dir, f)).href);
-      const rx = m.default as Reaction;
-      if (!rx) {
-        issues.push(`${mod}/${id}: 没有默认导出`);
-        continue;
-      }
-      issues.push(...validateReaction(rx, { module: mod, file: id, catalog }));
-      loaded[`${mod}/${id}`] = rx;
-      count++;
-    } catch (e) {
-      issues.push(`${mod}/${id}: 载入失败：${(e as Error).message}`);
     }
   }
 }
@@ -116,12 +125,12 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   for (const [key, r] of Object.entries(REVIEW)) {
     const [subj, mod, id] = key.split('/');
     if (subj === 'paths') {
-      const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/organic.ts')).href)) as typeof import('../src/data/paths/organic.ts');
+      const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/index.ts')).href)) as typeof import('../src/data/paths/index.ts');
       if (!PATHS.some((p) => p.id === mod)) issues.push(`review: 找不到学习路径 ${key}`);
     } else if (subj === 'data') {
       const { sectionById } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
       if (!sectionById(mod)?.tables.some((x) => x.id === id && x.ready)) issues.push(`review: 找不到数据表 ${key}`);
-    } else if (!subjectIds.includes(subj) || !(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]) || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
+    } else if (!isItem(subj, mod, id)) issues.push(`review: 找不到条目 ${key}`);
     if (!['unreviewed', 'reviewed', 'questioned'].includes(r.status)) issues.push(`review: ${key} 的状态 ${r.status} 无效`);
     if (r.status === 'reviewed' && (!r.reviewer || !/^\d{4}-\d{2}-\d{2}$/.test(r.date ?? ''))) issues.push(`review: ${key} 已审核但缺少审核人或日期（YYYY-MM-DD）`);
     if (r.status === 'questioned' && !r.note) issues.push(`review: ${key} 有疑问但没有说明`);
@@ -179,7 +188,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     }
     for (const r of x.related ?? []) {
       const [subj, mod, item] = r.split('/');
-      if (!subjectIds.includes(subj) || !(subj === 'organic' && (loaded[`${mod}/${item}`] || knowledge[`${mod}/${item}`]))) issues.push(`${w} 相关条目 ${r} 不存在`);
+      if (!isItem(subj, mod, item)) issues.push(`${w} 相关条目 ${r} 不存在`);
     }
   }
   // a synonym must not equal another term's own form
@@ -243,15 +252,15 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   const { VIZ } = await import(pathToFileURL(join(root, 'src/knowledge/types.ts')).href);
   const exists = (path: string) => {
     const [subj, mod, id] = path.split('/');
-    return subj === 'organic' && [...parsed.entries, ...kParsed.entries].some((e) => e.module === mod && e.id === id);
+    return ITEMS.some((x) => x.subject === subj && x.e.module === mod && x.e.id === id);
   };
   const pathOfCode = (code: string) => {
-    const e = [...parsed.entries, ...kParsed.entries].find((x) => x.code === code);
-    return e ? `organic/${e.module}/${e.id}` : `?${code}`;
+    const x = itemByCode.get(code);
+    return x ? `${x.subject}/${x.e.module}/${x.e.id}` : `?${code}`;
   };
   for (const [key, k] of Object.entries(knowledge)) {
     const [mod, id] = key.split('/');
-    const entry = kParsed.entries.find((e) => e.module === mod && e.id === id);
+    const entry = CATS.flatMap((c) => c.knowledge.entries).find((e) => e.module === mod && e.id === id);
     const w = `knowledge ${key}`;
     if (!entry) issues.push(`${w}: 不在知识目录中`);
     if (k.kind !== 'knowledge' || k.id !== id) issues.push(`${w}: kind 或 id 不对`);
@@ -442,6 +451,56 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     const ser = [0, 1, 2, 3].map((g) => Mo.hyperconjugation(Array.from({ length: g }, () => Mo.methylAngles(0)).flat(), 0).stabilization);
     if (!ser.every((x, i) => i === 0 || x > ser[i - 1])) issues.push('mo: 稳定化没有随甲基数增大');
     if (Math.abs(Mo.hyperconjugation([Math.PI / 2], 0).stabilization) > 1e-12) issues.push('mo: θ = 90° 时单根 C–H 键的稳定化应为零');
+  }
+  // mo-diagram molecule mode: extended Hückel. Overlaps against closed forms; ML6: the seven sets in the textbook
+  // order with the right degeneracy, t2g purely metal and non-bonding, signs of the overlap populations, Δ grows
+  // for shorter bonds and closer ligand levels; every orbital normalised, everything finite over the whole range
+  if (Object.values(knowledge).some((k) => k.viz === 'mo-diagram' && (k.data as { mode: string }).mode === 'molecule')) {
+    const X = (await import(pathToFileURL(join(root, 'src/knowledge/eht.ts')).href)) as typeof import('../src/knowledge/eht.ts');
+    const O6 = (await import(pathToFileURL(join(root, 'src/knowledge/octahedral.ts')).href)) as typeof import('../src/knowledge/octahedral.ts');
+    const near = (a: number, b: number, w: string) => { if (!(Math.abs(a - b) < 1e-7)) issues.push(`eht: ${w} 为 ${a}，应为 ${b}`); };
+    const two = (sh: import('../src/knowledge/eht.ts').Shell[], R: number) => { const at = [0, R * X.BOHR].map((z) => ({ el: 'X', at: [0, 0, z] as [number, number, number] })); return X.overlaps(at, X.aos(at, { X: sh })); };
+    for (const R of [1, 1.4, 3, 6]) near(two([{ n: 1, l: 0, H: -13.6, z: 1 }], R)[0][1], Math.exp(-R) * (1 + R + (R * R) / 3), `1s–1s 重叠（R = ${R}）`);
+    for (const R of [1.5, 2.5, 5]) {
+      const p = 1.625 * R;
+      const s = two([{ n: 2, l: 1, H: -11.4, z: 1.625 }], R);
+      near(s[0][3], Math.exp(-p) * (1 + p + 0.4 * p * p + p ** 3 / 15), `2p–2p π 重叠（R = ${R}）`);
+      near(-s[2][5], Math.exp(-p) * (-1 - p - (p * p) / 5 + (2 * p ** 3) / 15 + p ** 4 / 15), `2p–2p σ 重叠（R = ${R}）`);
+    }
+    for (const k of Object.values(knowledge).filter((x) => x.viz === 'mo-diagram' && (x.data as { mode: string }).mode === 'molecule')) {
+      const D = k.data as import('../src/knowledge/octahedral.ts').MoleculeData;
+      const w = `knowledge ${k.id}`;
+      const deltas: number[][] = [];
+      for (const d of [D.d[0], D.d[2], D.d[1]]) {
+        const row: number[] = [];
+        for (const HL of [D.HL[0], D.HL[2], D.HL[1]]) {
+          const m = O6.ml6(D, d, HL);
+          const ids = m.sets.map((s) => s.id);
+          if ([...ids].sort().join() !== [...O6.SETS].sort().join() || ids.slice(0, 5).join() !== O6.SETS.slice(0, 5).join()) issues.push(`${w}: d = ${d}、H = ${HL} 时轨道次序为 ${ids.join('、')}`);
+          for (const s of m.sets) {
+            const anti = s.id.startsWith('2');
+            if (s.irrep === 't2g' ? Math.abs(s.op) > 1e-9 || Math.abs(s.metal - 1) > 1e-9 : anti ? s.op >= 0 : s.op <= 0) issues.push(`${w}: ${s.id} 的成键性质不对（重叠布居 ${s.op.toFixed(3)}，金属占 ${s.metal.toFixed(3)}）`);
+            for (const o of s.mos) {
+              const nn = o.c.reduce((q, c, i) => q + c * o.c.reduce((r, x, j) => r + x * m.e.S[i][j], 0), 0);
+              if (!(Math.abs(nn - 1) < 1e-8)) issues.push(`${w}: ${s.id} 未归一化（${nn}）`);
+            }
+          }
+          row.push(m.delta);
+        }
+        deltas.push(row);
+      }
+      if (deltas.some((r) => !(r[0] < r[1] && r[1] < r[2]))) issues.push(`${w}: 配体能级升高时 Δₒ 没有变大：${deltas.map((r) => r.map((x) => x.toFixed(2)).join('/')).join('；')}`);
+      if (deltas[0].some((_, j) => !(deltas[0][j] > deltas[1][j] && deltas[1][j] > deltas[2][j]))) issues.push(`${w}: 距离缩短时 Δₒ 没有变大`);
+      for (let n = 0; n <= 10; n++) if (Object.values(O6.fillMl6(n)).reduce((a, b) => a + b, 0) !== 12 + n) issues.push(`${w}: d${n} 的电子总数不对`);
+    }
+  }
+  // d levels (angular overlap): octahedron Δ = 3e_σ − 4e_π, tetrahedron 4/9 of it
+  {
+    const { dLevels } = (await import(pathToFileURL(join(root, 'src/engine/dlevels.ts')).href)) as typeof import('../src/engine/dlevels.ts');
+    const at = (L: number[][]) => dLevels(L.map((dir) => ({ dir: dir as [number, number, number], s: 1, p: 0.15 }))).map((x) => x.E);
+    const o = at([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]);
+    const te = at([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]);
+    if (Math.abs(o[4] - o[0] - 2.4) > 1e-9 || Math.abs(te[4] - te[0] - (4 / 9) * 2.4) > 1e-9) issues.push('dlevels: 八面体或四面体的分裂能与角重叠模型的公式不符');
   }
   // mo-diagram FMO mode: 2-electron stabilization grows as the gap shrinks and the overlap grows, and tends to
   // the second-order value for large gaps; 4-electron interaction is repulsive and zero without overlap
@@ -794,8 +853,11 @@ let sourcesPending = 0;
     ids.add(b.id);
     if (!b.authors || !b.title || !b.edition || !b.publisher || !b.year) issues.push(`sources: 书目 ${b.id} 信息不完整`);
   }
-  const file = join(root, 'src/data/organic/reaction-sources.ts');
-  const { SOURCES } = existsSync(file) ? ((await import(pathToFileURL(file).href)) as typeof import('../src/data/organic/reaction-sources.ts')) : { SOURCES: {} };
+  const SOURCES: ReactionSources = {};
+  for (const c of CATS) {
+    const file = join(root, 'src/data', c.subject, 'reaction-sources.ts');
+    if (existsSync(file)) Object.assign(SOURCES, ((await import(pathToFileURL(file).href)) as { SOURCES: ReactionSources }).SOURCES);
+  }
   for (const [key, refs] of Object.entries(SOURCES)) {
     if (!loaded[key]) issues.push(`sources: ${key} 不是已实现的反应`);
     for (const r of refs) {
@@ -808,7 +870,7 @@ let sourcesPending = 0;
       } else if (r.status === 'checked' && !/^10\.\d{4,}\//.test(r.doi)) issues.push(`sources: ${key} 的论文标为已核对，但没有有效的 DOI`);
     }
   }
-  sourcesPending = Object.keys(loaded).filter((k) => !(SOURCES as Record<string, unknown[]>)[k]?.length).length;
+  sourcesPending = Object.keys(loaded).filter((k) => !SOURCES[k]?.length).length;
 }
 
 // 2j. data tables (src/data/tables): sections and tables, sources of every table, and the element data
@@ -869,7 +931,7 @@ let pkaDiff: string[] = [];
   if (top.sym !== 'He') bad(`电离能最高的应为 He（得到 ${top.sym}）`);
   for (const [sym, codes] of Object.entries(ELEMENT_LINKS)) {
     if (!ELEMENTS.some((e) => e.sym === sym)) bad(`链接表中的元素 ${sym} 不存在`);
-    for (const c of codes) if (!parsed.entries.some((e) => e.code === c && loaded[`${e.module}/${e.id}`])) bad(`${sym} 的链接 ${c} 找不到已实现的反应`);
+    for (const c of codes) if (!CATS[0].reactions.entries.some((e) => e.code === c && loaded[`${e.module}/${e.id}`])) bad(`${sym} 的链接 ${c} 找不到已实现的反应`);
   }
 }
 
@@ -939,7 +1001,7 @@ let pkaDiff: string[] = [];
     if (!r.entry || !r.ref || !['Reliable', 'Approximate', 'Uncertain'].includes(r.rating)) bad(`${n} 的 pKa 缺少来源或评级`);
     if (!(r.all[1] <= +r.v && +r.v <= r.all[2])) bad(`${n} 的 pKa 不在同条件数值的范围内`);
   }
-  for (const code of Object.values(PKA_LINKS).flat()) if (!allCodes.has(code)) bad(`pKa 表的链接 ${code} 找不到目标`);
+  for (const code of Object.values(PKA_LINKS).flat()) if (!itemByCode.has(code)) bad(`pKa 表的链接 ${code} 找不到目标`);
   // the same compound on the knowledge page OG-K09: report differences above 0.05 (they are not errors)
   const k09 = (knowledge['acids-bases/pka-factors']?.data as { acids: { name: string; smiles: string; pKa: number }[] } | undefined)?.acids ?? [];
   const OCL = await import('openchemlib');
@@ -988,20 +1050,22 @@ let pkaDiff: string[] = [];
   for (const m of src.matchAll(/#\/organic\/([a-z-]+\/[a-z0-9-]+)/g)) if (!loaded[m[1]] && !knowledge[m[1]]) bad(`页面链接 #/organic/${m[1]} 找不到目标`);
 }
 
-// 2m. learning paths (src/data/paths/organic.ts): prerequisites exist, form no cycle and are not of a higher level;
+// 2m. learning paths (src/data/paths): prerequisites exist, form no cycle and are not of a higher level;
 //     every item is on exactly one path, after its prerequisites; nothing redundant among the reaction prerequisites
 let pathCount = 0;
 {
-  const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/organic.ts')).href)) as typeof import('../src/data/paths/organic.ts');
+  const { PATHS } = (await import(pathToFileURL(join(root, 'src/data/paths/index.ts')).href)) as typeof import('../src/data/paths/index.ts');
   const P = (await import(pathToFileURL(join(root, 'src/paths.ts')).href)) as typeof import('../src/paths.ts');
-  const g = P.graphOf(parsed.entries, kParsed.entries);
-  issues.push(...P.problems(g, PATHS, LEVEL_IDS).map((x) => `paths: ${x}`));
+  const g = P.graphOf(ITEMS.map((x) => x.e));
+  // items must be on a path once their subject has paths
+  const onPaths = new Set(PATHS.map((p) => p.subject));
+  issues.push(...P.problems(g, PATHS, LEVEL_IDS, (c) => onPaths.has(itemByCode.get(c)!.subject)).map((x) => `paths: ${x}`));
   if (new Set(PATHS.map((p) => p.id)).size !== PATHS.length) issues.push('paths: 路径 ID 重复');
   for (const p of PATHS) {
     if (!subjectIds.includes(p.subject) || !p.zh || !p.en || !p.desc || p.stages.some((s) => !s.title || !s.why || !s.items.length)) issues.push(`paths: ${p.id} 信息不完整`);
     if (!/^[a-z][a-z-]+$/.test(p.id)) issues.push(`paths: 路径 ID ${p.id} 应为小写字母和连字符`);
   }
-  for (const e of parsed.entries)
+  for (const e of CATS[0].reactions.entries)
     for (const a of e.prerequisites ?? []) if ((e.prerequisites ?? []).some((b) => b !== a && P.closure(g, b).has(a))) issues.push(`paths: ${e.code} 的先修条目 ${a} 多余（已由其他先修推出）`);
   pathCount = PATHS.length;
 }
@@ -1037,8 +1101,8 @@ let openCount = 0;
   }
   // complete: every item, term and finished table is there, and only the pKa table is outside CC BY 4.0
   const of = (id: string) => sets.find((d) => d.id === id)!.rows;
-  if (of('reactions').map((r) => r.code).join() !== parsed.entries.map((e) => e.code).join()) bad('reactions 与反应目录不一致');
-  if (of('knowledge').map((r) => r.code).join() !== kParsed.entries.map((e) => e.code).join()) bad('knowledge 与知识目录不一致');
+  if (of('reactions').map((r) => r.code).join() !== ITEMS.filter((x) => loaded[`${x.e.module}/${x.e.id}`]).map((x) => x.e.code).join()) bad('reactions 与反应目录不一致');
+  if (of('knowledge').map((r) => r.code).join() !== ITEMS.filter((x) => knowledge[`${x.e.module}/${x.e.id}`]).map((x) => x.e.code).join()) bad('knowledge 与知识目录不一致');
   if (of('glossary').length !== glossaryCount) bad('glossary 的术语数不对');
   if (of('reactions').some((r) => !(r.sources as string[]).length || (r.sources as string[]).some((x) => /undefined/.test(x)))) bad('reactions 有条目缺少出处');
   const { SECTIONS } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
@@ -1101,10 +1165,10 @@ if (issues.length) {
   console.error(`\n校验失败：${issues.length} 处问题（检查了 ${count} 个反应）`);
   process.exit(1);
 }
-console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实现 ${count} 个，全部通过。`);
+console.log(`校验通过：目录 ${CATS.reduce((n, c) => n + c.reactions.entries.length, 0)} 个反应，已实现 ${count} 个，全部通过。`);
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语（芬兰语已核实 ${glossaryVerified.fi} 个，日文已核实 ${glossaryVerified.ja} 个）`);
-console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
+console.log(`知识条目：目录 ${CATS.reduce((n, c) => n + c.knowledge.entries.length, 0)} 个，已实现 ${knowledgeCount} 个`);
 console.log(`开放数据：${openCount} 个数据集`);
 console.log(`学习路径：${pathCount} 条`);
 console.log(`数据表：已完成 ${tableCount} 张`);

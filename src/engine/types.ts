@@ -58,6 +58,8 @@ export interface Lobe {
   w: number;
   /** phase: +1 / -1 (two colours, site-wide) */
   ph: 1 | -1;
+  /** 'ring': torus around the direction (the collar of d(z²)); len = radius, w = thickness */
+  shape?: 'ring';
 }
 
 export interface NodePlane {
@@ -109,6 +111,35 @@ export interface NoteDef {
 /** Atoms allowed to break the octet rule in a stable frame; must be stated explicitly. */
 export type OctetException = 'carbocation' | 'radical' | 'carbene' | 'electron-deficient' | 'metal';
 
+/**
+ * State of a metal centre in a keyframe (ionic counting). `npm run validate` recomputes oxidation state, d count
+ * and valence electrons from the drawn bonds and the charge of the metal, and compares.
+ */
+export interface MetalState {
+  /** oxidation state */
+  ox: number;
+  /** number of d electrons */
+  d: number;
+  /** valence electrons */
+  ve: number;
+  /** unpaired electrons */
+  unpaired: number;
+  /** shown for d4–d7 where both occur */
+  spin?: 'high' | 'low';
+  /** why the count is not 18 (required then) */
+  why?: string;
+}
+
+/** ligands that split the d orbitals of one metal centre; levels are computed from the positions (angular overlap) */
+export interface FieldDef {
+  metal: string;
+  /** atoms that define the local z axis and (optionally) the x axis used to name the orbitals */
+  z: string;
+  x?: string;
+  /** donor atoms with e_σ, e_π (relative values) at the reference distance r0 */
+  ligands: { a: string; s: number; p?: number; r0: number }[];
+}
+
 export interface Keyframe {
   title: string;
   text: string;
@@ -130,6 +161,8 @@ export interface Keyframe {
   exceptions?: Record<string, OctetException>;
   /** atoms carrying an unpaired electron in this frame (must match single-electron lone pairs) */
   radicals?: string[];
+  /** metal centres (metal atom id → state); required in every stable frame when the reaction defines `fields` */
+  metals?: Record<string, MetalState>;
   /** photoexcitation badge for this frame, e.g. "hν：HOMO → LUMO" */
   photo?: string;
 }
@@ -146,7 +179,7 @@ export interface FactorOption {
   label: string;
   dE?: Record<string, number>;
   text?: string;
-  /** catalog reaction id to jump to (mechanism changes) */
+  /** reaction to jump to when the mechanism changes: its id, or "<subject>/<id>" for another subject */
   jump?: string;
   /** key into Reaction.variants (switches the animation branch) */
   variant?: string;
@@ -204,6 +237,14 @@ export interface ReactionBody {
   profile: { points: ProfilePoint[] };
   caveats: string[];
   cycle?: CycleDef;
+  /** metal centres whose d levels are drawn beside the energy profile */
+  fields?: FieldDef[];
+  /** atoms that take no part (spectator ligands): drawn thin and pale, can be hidden */
+  spectators?: string[];
+  /** what the drawing leaves out or replaces; shown as a "simplified" badge */
+  simplified?: string;
+  /** atoms at which a larger group was cut off, with what was there */
+  truncated?: Record<string, string>;
 }
 
 export interface Reaction extends ReactionBody {

@@ -6,7 +6,7 @@ import { esc } from './dom.ts';
 import { allReactionNames, lang, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
 import { TERMS, termPair } from './glossary.ts';
 import { SECTIONS } from './data/tables/registry.ts';
-import { PATHS } from './data/paths/organic.ts';
+import { PATHS } from './data/paths/index.ts';
 import { CONST_PICKS } from './data/tables/constants/picks.ts';
 import { PKA_PICKS } from './data/tables/equilibria/pka-picks.ts';
 import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';

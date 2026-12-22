@@ -11,7 +11,7 @@ const input = await new Promise<string>((res) => {
 });
 const files = input.split('\n').map((f) => f.trim()).filter(Boolean);
 const shared = files.some((f) =>
-  /^(src\/(engine|pages)\/|src\/(registry|router|search|dom|main|site)\.ts$|src\/styles\.css$|src\/i18n\/(index|rx|rx-paths)\.ts$|index\.html$|vite\.config|playwright\.config|package(-lock)?\.json$|tests\/e2e\/(util|reactions)\.spec\.ts$|tests\/e2e\/util\.ts$|src\/data\/organic\/helpers\.ts$)/.test(f),
+  /^(src\/(engine|pages)\/|src\/(registry|router|search|dom|main|site)\.ts$|src\/styles\.css$|src\/i18n\/(index|rx|rx-paths)\.ts$|index\.html$|vite\.config|playwright\.config|package(-lock)?\.json$|tests\/e2e\/(util|reactions)\.spec\.ts$|tests\/e2e\/util\.ts$|src\/data\/[^/]+\/helpers\.ts$)/.test(f),
 );
 const modules = new Set<string>();
 for (const f of files) {

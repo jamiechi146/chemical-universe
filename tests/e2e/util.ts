@@ -1,28 +1,33 @@
 import { expect, type Page } from '@playwright/test';
 import { readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { MODULES as RMODULES } from '../../src/data/organic/catalog.generated.ts';
-import { MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
+import { catalogs } from '../../scripts/catalogs.ts';
 
 export const SHOTS = join(process.cwd(), 'tests', 'screenshots');
 mkdirSync(SHOTS, { recursive: true });
 
-function dataFiles(modules: string[]): { module: string; id: string }[] {
-  const base = join(process.cwd(), 'src', 'data', 'organic');
-  const out: { module: string; id: string }[] = [];
-  for (const m of readdirSync(base)) {
-    const dir = join(base, m);
-    if (!statSync(dir).isDirectory() || !modules.includes(m)) continue;
-    for (const f of readdirSync(dir)) if (f.endsWith('.ts')) out.push({ module: m, id: f.slice(0, -3) });
+export const CATS = catalogs();
+
+export interface Item { subject: string; module: string; id: string }
+function dataFiles(kind: 'reactions' | 'knowledge'): Item[] {
+  const out: Item[] = [];
+  for (const c of CATS) {
+    const base = join(process.cwd(), 'src', 'data', c.subject);
+    const modules = c[kind].modules.map((m) => m.id);
+    for (const m of readdirSync(base)) {
+      const dir = join(base, m);
+      if (!statSync(dir).isDirectory() || !modules.includes(m)) continue;
+      for (const f of readdirSync(dir)) if (f.endsWith('.ts')) out.push({ subject: c.subject, module: m, id: f.slice(0, -3) });
+    }
   }
   return out;
 }
 
-/** every implemented reaction: src/data/organic/<reaction module>/<id>.ts */
-export const implemented = () => dataFiles(RMODULES.map((m) => m.id));
+/** every implemented reaction: src/data/<subject>/<reaction module>/<id>.ts */
+export const implemented = () => dataFiles('reactions');
 
-/** every implemented knowledge item: src/data/organic/<knowledge module>/<id>.ts */
-export const implementedKnowledge = () => dataFiles(KMODULES.map((m) => m.id));
+/** every implemented knowledge item: src/data/<subject>/<knowledge module>/<id>.ts */
+export const implementedKnowledge = () => dataFiles('knowledge');
 
 /** collect console errors and uncaught exceptions; call check() at the end of a test */
 export function watchErrors(page: Page) {
@@ -53,8 +58,8 @@ export interface Dbg {
 
 export const dbg = (page: Page) => page.evaluate(() => (window as unknown as { __CU__: Dbg }).__CU__);
 
-export async function openReaction(page: Page, module: string, id: string) {
-  await page.goto(`./#/organic/${module}/${id}`);
+export async function openReaction(page: Page, module: string, id: string, subject = 'organic') {
+  await page.goto(`./#/${subject}/${module}/${id}`);
   await page.waitForFunction((rid) => {
     const d = (window as unknown as { __CU__?: Dbg }).__CU__;
     return !!d && d.ready && d.id === rid;

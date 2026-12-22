@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { Orbit } from '../../engine/viewer3d.ts';
 import { checkMoData, fmo, fragment, hyperconjugation, methylAngles, overlap, stereoelectronic, whEnergies, HC, type MoData, type OverlapKind, type StereoPreset } from '../mo.ts';
 import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
+import { moleculeView } from './mo-molecule.ts';
 import OrbitalWorker from './orbital.worker.ts?worker&inline';
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
@@ -59,6 +60,7 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   const problems = checkMoData(data);
   if (problems.length) throw new Error(problems.join('; '));
   if (data.mode === 'stereo') return stereoView(host, side, data.presets);
+  if (data.mode === 'molecule') return moleculeView(host, side, data);
   return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : data.mode === 'fmo' ? fmoView(host, side) : hyperconj(host, side);
 }
 

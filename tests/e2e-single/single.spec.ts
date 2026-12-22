@@ -23,7 +23,7 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   expect(await page.evaluate(() => ((window as unknown as { __KN__: { viz: () => { plusTris: number } } }).__KN__.viz().plusTris))).toBeGreaterThan(0);
   // knowledge items (lazy chunks: KaTeX, the visualization types) open from file:// too
   for (const k of implementedKnowledge()) {
-    await open(page, `#/organic/${k.module}/${k.id}`);
+    await open(page, `#/${k.subject}/${k.module}/${k.id}`);
     await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
     await expect(page.locator('#kconcl')).not.toBeEmpty();
   }
@@ -55,7 +55,7 @@ test('home, overview, search and PNG export work from file://', async ({ page })
 for (const r of implemented()) {
   test(`${r.module}/${r.id} from file://`, async ({ page }) => {
     const w = watchErrors(page);
-    await open(page, `#/organic/${r.module}/${r.id}`);
+    await open(page, `#/${r.subject}/${r.module}/${r.id}`);
     await page.waitForFunction((rid) => {
       const d = (window as unknown as { __CU__?: { ready: boolean; id: string } }).__CU__;
       return !!d && d.ready && d.id === rid;

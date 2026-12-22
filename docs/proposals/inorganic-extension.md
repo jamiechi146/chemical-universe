@@ -1,4 +1,4 @@
-# 无机化学：扩展方案（2026-12-22 提出，待审批）
+# 无机化学：扩展方案（2026-12-22 已全部批准）
 
 对应 CLAUDE.md“学科建设”第 2 步。目录已批准：反应 124 个（`docs/catalog/inorganic-reactions.md`），知识 89 个（`docs/catalog/inorganic-knowledge.md`）。本方案列出要新增或修改的数据类型、引擎功能、可视化类型、校验、页面和依赖。
 

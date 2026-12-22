@@ -12,6 +12,8 @@ export interface Layers {
   charges: boolean;
   lp: boolean;
   labels: boolean;
+  /** spectator ligands */
+  spect: boolean;
 }
 
 /* CPK colours (Jmol convention, a few tuned for a light background); r = drawn radius */
@@ -22,6 +24,8 @@ export const ELEMENTS: Record<string, { c: number; r: number }> = {
   Cu: { c: 0xc88033, r: 0.5 }, Hg: { c: 0xb8b8d0, r: 0.56 }, Pd: { c: 0x006985, r: 0.55 }, Na: { c: 0xab5cf2, r: 0.5 }, Li: { c: 0xcc80ff, r: 0.45 },
   Mg: { c: 0x8aff00, r: 0.48 }, Zn: { c: 0x7d80b0, r: 0.5 }, Rh: { c: 0x0a7d8c, r: 0.55 }, Ru: { c: 0x248f8f, r: 0.55 }, Os: { c: 0x266696, r: 0.55 },
   Ti: { c: 0xbfc2c7, r: 0.5 }, Sn: { c: 0x668080, r: 0.55 }, K: { c: 0x8f40d4, r: 0.55 }, Se: { c: 0xffa100, r: 0.46 }, Cr: { c: 0x8a99c7, r: 0.5 }, Mn: { c: 0x9c7ac7, r: 0.5 },
+  V: { c: 0xa6a6ab, r: 0.5 }, Co: { c: 0xf090a0, r: 0.5 }, Ni: { c: 0x50d050, r: 0.5 }, Zr: { c: 0x94e0e0, r: 0.56 }, Mo: { c: 0x54b5b5, r: 0.55 }, Ag: { c: 0xc0c0c0, r: 0.56 }, Sb: { c: 0x9e63b5, r: 0.54 },
+  Xe: { c: 0x429eb0, r: 0.54 }, Lu: { c: 0x00ab24, r: 0.58 }, Ta: { c: 0x4da6ff, r: 0.55 }, W: { c: 0x2194d6, r: 0.55 }, Ir: { c: 0x175487, r: 0.55 }, Pt: { c: 0xd0d0e0, r: 0.55 },
 };
 export const PHASE_A = 0x2f6fde;
 export const PHASE_B = 0xe0812a;
@@ -166,6 +170,8 @@ export class Viewer {
   private lpObjs: LpObj[] = [];
   private orbObjs: OrbObj[] = [];
   private arrowObjs: ArrowObj[] = [];
+  /** spectator atoms of the current reaction (by index) */
+  private spect = new Set<number>();
   private atomLabels: (THREE.Sprite | null)[] = [];
   private qSpr: Record<string, [THREE.Sprite, THREE.Sprite]> = {};
   private noteSpr: Record<string, [THREE.Sprite, THREE.Sprite]> = {};
@@ -196,6 +202,7 @@ export class Viewer {
       sphere: new THREE.SphereGeometry(1, 32, 22),
       cyl: new THREE.CylinderGeometry(1, 1, 1, 14, 1),
       lobe: new THREE.LatheGeometry(lobePts, 28),
+      torus: new THREE.TorusGeometry(1, 0.36, 14, 40),
       disk: new THREE.CircleGeometry(1, 48),
       ring: new THREE.RingGeometry(0.97, 1, 64),
       dot: new THREE.SphereGeometry(0.062, 12, 8),
@@ -358,12 +365,14 @@ export class Viewer {
       for (let i = 0; i < n; i++) placeCyl(L.dashes[i], vlerp(p, q, (i + 0.22) / n), vlerp(p, q, (i + 0.78) / n), r);
     }
   }
-  private getAtomMat(el: string) {
-    let m = this.atomMat.get(el);
+  private getAtomMat(el: string, pale = false) {
+    const key = pale ? el + '~' : el;
+    let m = this.atomMat.get(key);
     if (!m) {
-      m = new THREE.MeshPhongMaterial({ color: (ELEMENTS[el] ?? { c: 0xff1493 }).c, shininess: 70, specular: 0x2a2a2a });
+      const c = new THREE.Color((ELEMENTS[el] ?? { c: 0xff1493 }).c);
+      m = new THREE.MeshPhongMaterial({ color: pale ? c.lerp(new THREE.Color(0xf7f9fb), 0.5) : c, shininess: pale ? 20 : 70, specular: 0x2a2a2a });
       m.userData.shared = true;
-      this.atomMat.set(el, m);
+      this.atomMat.set(key, m);
     }
     return m;
   }
@@ -373,9 +382,11 @@ export class Viewer {
     this.C = C;
     const rx = C.rx;
     const G = this.G;
-    this.atomMeshes = rx.atoms.map((a) => {
-      const m = new THREE.Mesh(G.sphere, this.getAtomMat(a.el));
-      m.scale.setScalar((ELEMENTS[a.el] ?? { r: 0.4 }).r);
+    this.spect = new Set((rx.spectators ?? []).map((id) => C.idx[id]));
+    this.atomMeshes = rx.atoms.map((a, i) => {
+      const pale = this.spect.has(i);
+      const m = new THREE.Mesh(G.sphere, this.getAtomMat(a.el, pale));
+      m.scale.setScalar((ELEMENTS[a.el] ?? { r: 0.4 }).r * (pale ? 0.6 : 1));
       this.root.add(m);
       return m;
     });
@@ -391,7 +402,7 @@ export class Viewer {
       this.root.add(group);
       const lobes = o.lobes.map((l) => {
         const mat = new THREE.MeshPhongMaterial({ color: l.ph > 0 ? PHASE_A : PHASE_B, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, shininess: 30 });
-        const m = new THREE.Mesh(l.between ? G.sphere : G.lobe, mat);
+        const m = new THREE.Mesh(l.between ? G.sphere : l.shape === 'ring' ? G.torus : G.lobe, mat);
         m.renderOrder = 2;
         group.add(m);
         return { m, mat, l };
@@ -419,7 +430,7 @@ export class Viewer {
       return { mat, tube, head };
     });
     this.atomLabels = rx.atoms.map((a) => {
-      const txt = a.lab !== undefined ? a.lab : a.el === 'H' ? '' : a.el;
+      const txt = a.lab !== undefined ? a.lab : a.el === 'H' || this.spect.has(C.idx[a.id]) ? '' : a.el;
       if (!txt) return null;
       const s = this.makeSprite();
       this.setText(s, txt, 'atom');
@@ -507,14 +518,18 @@ export class Viewer {
     const RU: Vec3 = [rt.x + uq.x, rt.y + uq.y, rt.z + uq.z];
     const P: PosFn = (id) => (id[0] === '@' ? C.centroid(st.pos, id.slice(1)) : st.pos[C.idx[id]]);
     const R = (id: string) => (id[0] === '@' ? 0 : (ELEMENTS[rx.atoms[C.idx[id]].el] ?? { r: 0.4 }).r);
-    st.pos.forEach((p, i) => this.atomMeshes[i].position.set(p[0], p[1], p[2]));
+    st.pos.forEach((p, i) => {
+      this.atomMeshes[i].position.set(p[0], p[1], p[2]);
+      this.atomMeshes[i].visible = L.spect || !this.spect.has(i);
+    });
 
     /* bonds: integer part solid; forming / partial bonds dashed; bonds breaking from an integer order thin out */
     rx.bonds.forEach((b, j) => {
       const lines = this.bondObjs[j];
       const pa = P(b.a);
       const pb = P(b.b);
-      const o = st.bo[j];
+      const pale = this.spect.has(C.idx[b.a]) || this.spect.has(C.idx[b.b]);
+      const o = pale && !L.spect ? 0 : st.bo[j];
       const o0 = st.bo0[j];
       const tr = st.bt[j];
       let full = Math.floor(o + 1e-3);
@@ -536,10 +551,10 @@ export class Viewer {
       }
       const offs = [0, b.ref ? 0.25 : 0.2, b.ref ? -0.25 : -0.2];
       for (let k = 0; k < 3; k++) {
-        const base = k === 0 ? 0.085 : 0.06;
+        const base = (k === 0 ? 0.085 : 0.06) * (pale ? 0.55 : 1);
         let mode: 'off' | 'solid' | 'dash' = 'off';
         let r = base;
-        let op = 1;
+        let op = pale ? 0.6 : 1;
         if (k < full) mode = 'solid';
         else if (k === full && frac > 0) {
           const brk = tr < 0;
@@ -578,7 +593,7 @@ export class Viewer {
     /* lone pairs (two dots kept perpendicular to the view) and single electrons */
     rx.lps.forEach((lp, j) => {
       const obj = this.lpObjs[j];
-      const o = st.lp[j] * (L.lp ? 1 : 0);
+      const o = st.lp[j] * (L.lp && !this.spect.has(C.idx[lp.atom]) ? 1 : 0);
       if (o < 0.02) {
         obj.d[0].visible = obj.d[1].visible = false;
         return;
@@ -635,6 +650,11 @@ export class Viewer {
         else if (l.away) d = vnorm(vsub(A, P(l.away)));
         m.position.set(A[0], A[1], A[2]);
         _v.set(d[0], d[1], d[2]);
+        if (l.shape === 'ring') {
+          m.quaternion.setFromUnitVectors(_Z, _v);
+          m.scale.set(l.len || 0.5, l.len || 0.5, l.w || 0.5);
+          return;
+        }
         m.quaternion.setFromUnitVectors(_Y, _v);
         m.scale.set(l.w || 0.6, l.len || 1, l.w || 0.6);
       });
@@ -731,7 +751,8 @@ export class Viewer {
     });
     C.qKeys.forEach((key) => {
       const pos = key[0] === '@' ? P(key) : vadd(P(key), vmul(RU, R(key) * 0.72 + 0.2));
-      this.fade(this.qSpr[key], st.a.q[key] ?? '', st.b.q[key] ?? '', st.f, pos, L.charges, chargeStyle);
+      const hid = !L.spect && key[0] !== '@' && this.spect.has(C.idx[key]);
+      this.fade(this.qSpr[key], st.a.q[key] ?? '', st.b.q[key] ?? '', st.f, pos, L.charges && !hid, chargeStyle);
     });
     C.noteIds.forEach((id) => {
       const na = st.a.notes[id];

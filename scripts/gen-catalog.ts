@@ -1,22 +1,15 @@
-// Regenerates src/data/organic/catalog.generated.ts from docs/catalog.md.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { parseCatalog, parseKnowledgeCatalog, renderGenerated, renderKnowledgeGenerated } from './catalog-parse.ts';
+// Regenerates src/data/<subject>/{catalog,knowledge-catalog}.generated.ts from the catalogues in docs/.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { catalogs } from './catalogs.ts';
 
-const md = readFileSync(new URL('../docs/catalog.md', import.meta.url), 'utf8');
-const parsed = parseCatalog(md);
-if (parsed.problems.length) {
-  console.error(parsed.problems.join('\n'));
+const all = catalogs();
+const problems = all.flatMap((c) => [...c.reactions.problems, ...c.knowledge.problems].map((p) => `${c.subject}: ${p}`));
+if (problems.length) {
+  console.error(problems.join('\n'));
   process.exit(1);
 }
-writeFileSync(new URL('../src/data/organic/catalog.generated.ts', import.meta.url), renderGenerated(parsed));
-console.log(`catalog: ${parsed.modules.length} modules, ${parsed.entries.length} reactions`);
-
-// knowledge catalogue of organic chemistry
-const kmd = readFileSync(new URL('../docs/catalog/organic-knowledge.md', import.meta.url), 'utf8');
-const k = parseKnowledgeCatalog(kmd);
-if (k.problems.length) {
-  console.error(k.problems.join('\n'));
-  process.exit(1);
+for (const c of all) {
+  mkdirSync(new URL(`../src/data/${c.subject}/`, import.meta.url), { recursive: true });
+  for (const g of c.generated) writeFileSync(new URL(`../${g.path}`, import.meta.url), g.text);
+  console.log(`${c.subject}: ${c.reactions.modules.length} modules, ${c.reactions.entries.length} reactions; ${c.knowledge.modules.length} modules, ${c.knowledge.entries.length} knowledge items`);
 }
-writeFileSync(new URL('../src/data/organic/knowledge-catalog.generated.ts', import.meta.url), renderKnowledgeGenerated(k, 'docs/catalog/organic-knowledge.md'));
-console.log(`knowledge catalog: ${k.modules.length} modules, ${k.entries.length} items`);

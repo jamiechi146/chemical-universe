@@ -45,7 +45,7 @@ export function outside(g: Graph, p: LearningPath): string[] {
 export const usedBy = (g: Graph, p: LearningPath, code: string) => sequence(g, p).filter((c) => pre(g, c).includes(code));
 
 /** structural problems of prerequisites and paths (empty when everything is in order) */
-export function problems(g: Graph, paths: LearningPath[], levels: string[]): string[] {
+export function problems(g: Graph, paths: LearningPath[], levels: string[], needsPath: (code: string) => boolean = () => true): string[] {
   const out: string[] = [];
   const rank = (c: string) => levels.indexOf(g.get(c)?.level ?? '');
   for (const [c] of g) {
@@ -66,7 +66,7 @@ export function problems(g: Graph, paths: LearningPath[], levels: string[]): str
       if (rank(c) !== levels.indexOf(p.level)) out.push(`路径 ${p.id}：条目 ${c} 的学段与路径不同`);
     }
   }
-  for (const [c] of g) if (!placed.has(c)) out.push(`条目 ${c} 不在任何路径中`);
+  for (const [c] of g) if (!placed.has(c) && needsPath(c)) out.push(`条目 ${c} 不在任何路径中`);
   return out;
 }
 

@@ -16,7 +16,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dictFile = join(root, 'src/i18n/rx', lang, `${mod}.ts`);
 const have: RxDict = existsSync(dictFile) ? (await import(pathToFileURL(dictFile).href)).default : {};
 const out: Record<string, Record<string, string>> = {};
-const dir = join(root, 'src/data/organic', mod);
+const dir = readdirSync(join(root, 'src/data')).map((s) => join(root, 'src/data', s, mod)).find((d) => existsSync(d));
+if (!dir) throw new Error(`找不到模块 ${mod}`);
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
   const id = f.replace(/\.ts$/, '');
   if (only.length && !only.includes(id)) continue;

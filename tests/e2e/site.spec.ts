@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SHOTS, implemented, implementedKnowledge, openReaction, watchErrors } from './util.ts';
+import { CATS, SHOTS, implemented, implementedKnowledge, openReaction, watchErrors } from './util.ts';
 import { CATALOG } from '../../src/data/organic/catalog.generated.ts';
 import { CATALOG as KCATALOG, MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
 
@@ -88,19 +88,27 @@ test('all eight subjects are registered; empty parts show under construction', a
     await expect(page.locator('.part')).toHaveCount(2);
     await expect(page.locator('#part-reactions .parth')).toContainText('反应');
     await expect(page.locator('#part-knowledge .parth')).toContainText('知识');
-    if (id !== 'organic') {
+    if (!CATS.some((c) => c.subject === id)) {
       await expect(page.locator('#part-reactions .building')).toContainText('建设中');
       await expect(page.locator('#part-knowledge .building')).toContainText('建设中');
     }
   }
   // organic knowledge: the approved catalogue is listed; implemented items link to their pages
   await page.goto('./#/organic');
-  const kDone = implementedKnowledge();
+  const kDone = implementedKnowledge().filter((k) => k.subject === 'organic');
   await expect(page.locator('#part-knowledge .mod')).toHaveCount(KMODULES.length);
   await expect(page.locator('#part-knowledge li')).toHaveCount(KCATALOG.length);
   await expect(page.locator('#part-knowledge li .badge')).toHaveCount(KCATALOG.length - kDone.length);
   for (const k of kDone) await expect(page.locator(`#part-knowledge a[href="#/organic/${k.module}/${k.id}"]`)).toHaveCount(1);
+  // inorganic: both catalogues are listed, only implemented items are links
   await page.goto('./#/inorganic');
+  const inorg = CATS.find((c) => c.subject === 'inorganic')!;
+  const iDone = [...implemented(), ...implementedKnowledge()].filter((k) => k.subject === 'inorganic');
+  await expect(page.locator('.mod')).toHaveCount(inorg.reactions.modules.length + inorg.knowledge.modules.length);
+  await expect(page.locator('.mod li')).toHaveCount(inorg.reactions.entries.length + inorg.knowledge.entries.length);
+  await expect(page.locator('.mod li a')).toHaveCount(iDone.length);
+  for (const k of iDone) await expect(page.locator(`.mod li a[href="#/inorganic/${k.module}/${k.id}"]`)).toHaveCount(1);
+  await page.goto('./#/physical');
   await page.screenshot({ path: join(SHOTS, 'overview-empty.png') });
   w.check();
 });
@@ -203,7 +211,7 @@ test('overview lists every module and links every reaction', async ({ page }) =>
   await expect(page.locator('details.mod[open]')).toHaveCount(1);
   // unfold everything: every implemented reaction is a visible link
   await page.locator('#part-reactions details.mod:not([open]) > summary').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()));
-  for (const r of implemented()) {
+  for (const r of implemented().filter((x) => x.subject === 'organic')) {
     await expect(page.locator(`a[href="#/organic/${r.module}/${r.id}"]`).first()).toBeVisible();
   }
   await page.screenshot({ path: join(SHOTS, 'overview.png'), fullPage: true });
@@ -938,7 +946,7 @@ test('offline install: manifest, service worker, visited pages open offline', as
 for (const k of implementedKnowledge()) {
   test(`knowledge item ${k.module}/${k.id}: all parameters, options and actions`, async ({ page }) => {
     const w = watchErrors(page);
-    await page.goto(`./#/organic/${k.module}/${k.id}`);
+    await page.goto(`./#/${k.subject}/${k.module}/${k.id}`);
     const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
     await ready();
     const healthy = async () => {
@@ -950,9 +958,9 @@ for (const k of implementedKnowledge()) {
     };
     await healthy();
     // page frame: breadcrumb, review badge, report link with the page location, links in the right panel
-    await expect(page.locator('.crumbs')).toContainText('有机化学');
+    await expect(page.locator('.crumbs')).toContainText(k.subject === 'organic' ? '有机化学' : '无机化学');
     await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');
-    expect(await page.locator('#bReport').getAttribute('href')).toContain(encodeURIComponent(`#/organic/${k.module}/${k.id}`));
+    expect(await page.locator('#bReport').getAttribute('href')).toContain(encodeURIComponent(`#/${k.subject}/${k.module}/${k.id}`));
     await expect(page.locator('#list [aria-current="page"]')).toHaveCount(1);
     await page.screenshot({ path: join(SHOTS, `knowledge-${k.id}.png`) });
     const ids = await page.locator('.kparams [data-p], .kparams [data-a]').evaluateAll((els) =>
@@ -997,6 +1005,41 @@ for (const k of implementedKnowledge()) {
     w.check();
   });
 }
+
+test('inorganic pilots: metal states follow the frames, spectator layer, orbital diagram and search', async ({ page }) => {
+  const w = watchErrors(page);
+  await openReaction(page, 'electron-transfer', 'inner-sphere', 'inorganic');
+  await page.locator('.step[data-i="0"]').click();
+  const metals = page.locator('#metals [data-metal]');
+  await expect(metals).toHaveCount(2);
+  await expect(metals.nth(0)).toContainText('Co(III) · d⁶');
+  await expect(metals.nth(1)).toContainText('Cr(II) · d⁴');
+  await expect(page.locator('#ovMetal')).toContainText('16 e⁻');
+  await expect(page.locator('#metals .eu')).toHaveCount(3 + 4);
+  await expect(page.locator('#metals .ed')).toHaveCount(3);
+  await page.locator('.step[data-i="6"]').click();
+  await expect(metals.nth(0)).toContainText('Co(II) · d⁷');
+  await expect(metals.nth(1)).toContainText('Cr(III) · d³');
+  await page.locator('[data-layer="spect"]').uncheck();
+  await page.locator('[data-layer="spect"]').check();
+  await expect(page.locator('#ovTitle .simp')).toBeVisible();
+  // a reaction without metal states shows none of this
+  await openReaction(page, 'substitution', 'sn2');
+  await expect(page.locator('#mtSec')).toBeHidden();
+  await expect(page.locator('#chSpect')).toBeHidden();
+  // orbital diagram: seven sets, 18 electrons at d6, a click selects the set
+  await page.goto('./#/inorganic/ligand-field/ligand-field-mo');
+  const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);
+  await ready();
+  await expect(page.locator('.mmsvg .ml')).toHaveCount(7);
+  await expect(page.locator('.mmsvg .el')).toHaveCount(18);
+  await page.locator('.mmsvg .ml[data-mo="1t2g"]').click();
+  await expect(page.locator('.kparams select[data-p="mo"]')).toHaveValue('1t2g');
+  await expect(page.locator('#kconcl')).toContainText('非键');
+  await page.locator('.gsearch input').first().fill('Taube');
+  await expect(page.locator('.gsearch .hit').first()).toHaveAttribute('href', '#/inorganic/electron-transfer/inner-sphere');
+  w.check();
+});
 
 test('knowledge pilots: Hückel aromaticity and CIP R/S give the textbook answers', async ({ page }) => {
   const w = watchErrors(page);

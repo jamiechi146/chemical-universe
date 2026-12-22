@@ -5,7 +5,8 @@ import { clamp } from '../engine/geom.ts';
 import { Viewer, type Layers } from '../engine/viewer3d.ts';
 import { ProfileView } from '../engine/profile.ts';
 import { CycleView } from '../engine/cycle.ts';
-import { entryById, isImplemented, reactionHref, type Subject } from '../registry.ts';
+import { MetalView, metalLine } from '../engine/metals.ts';
+import { entryById, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
 import { mountPathBox } from './paths.ts';
 import { reviewBadge } from './review-badge.ts';
@@ -61,6 +62,7 @@ const SHELL = () => `
         <div><span class="ln arr"></span>${t('legArrow')}</div>
         <div id="netq"></div>
       </div>
+      <div class="ov" id="ovMetal" hidden></div>
       <div class="ov" id="ovPhoto" hidden></div>
       <div class="ov" id="ovStep"></div>
       <div class="ov" id="ovHint">${t('hint')}</div>
@@ -82,6 +84,11 @@ const SHELL = () => `
           </div>
         </div>
         <p class="note">${t('profNote')}</p>
+      </section>
+      <section class="sec" id="mtSec" hidden>
+        <h3>${t('metalsH')}<small>${t('orbQual')}</small></h3>
+        <div id="metals" class="svgbox mtbox"></div>
+        <p class="note">${t('metalsNote')}</p>
       </section>
       <section class="sec">
         <h3>${t('stepsH')}<small id="stepcount"></small></h3>
@@ -125,6 +132,7 @@ const SHELL = () => `
         <label class="chip"><input type="checkbox" data-layer="charges" checked>${t('layerCharges')}</label>
         <label class="chip"><input type="checkbox" data-layer="lp" checked>${t('layerLp')}</label>
         <label class="chip"><input type="checkbox" data-layer="labels" checked>${t('layerLabels')}</label>
+        <label class="chip" id="chSpect" hidden><input type="checkbox" data-layer="spect" checked>${t('layerSpect')}</label>
       </div>
       <button class="btn" id="bPng"><svg viewBox="0 0 16 16"><path d="M7 1h2v7l2.5-2.5L13 7l-5 5-5-5 1.5-1.5L7 8zM2 13h12v2H2z"/></svg>${t('exportPng')}</button>
       <a class="ctlfoot" id="bReport" href="#/about" target="_blank" rel="noopener" title="${t('reportErrorTitle')}">${t('reportError')}</a>
@@ -156,6 +164,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     setPlaying(false);
     seek(timeAtEp(ui.C, x, snap));
   });
+  const metals = new MetalView(q('#metals'));
   const cyc = new CycleView(q('#cyc'), (ep) => {
     if (!ui.C) return;
     setPlaying(false);
@@ -175,7 +184,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     speed: 1,
     lastNear: -1,
     token: 0,
-    layers: { orb: true, arrows: true, charges: true, lp: true, labels: true } as Layers,
+    layers: { orb: true, arrows: true, charges: true, lp: true, labels: true, spect: true } as Layers,
   };
   const debug: DebugInfo = { id: '', ready: false, keyframes: 0, near: 0, t: 0, total: 0, playing: false, variant: '', memory: { geometries: 0, textures: 0 } };
   window.__CU__ = debug;
@@ -236,6 +245,9 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     // glossary: first occurrence of each term in the step texts and notes
     markTerms([q('#steps'), q('#caveats')]);
     ui.lastNear = -1;
+    metals.load(C);
+    q('#mtSec').hidden = !C.rx.fields?.length;
+    q('#chSpect').hidden = !C.rx.spectators?.length;
     if (viewer) {
       try {
         viewer.load(C, keepView);
@@ -268,11 +280,14 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     if (jumps.length) {
       h += `<div class="jumps">${jumps
         .map((j) => {
-          const e = entryById(s, j);
-          if (!e) return '';
-          const ok = isImplemented(s, e);
+          // "<reaction id>" in this subject, or "<subject>/<reaction id>"
+          const [sid, rid] = j.includes('/') ? j.split('/') : [s.id, j];
+          const js = subjectById(sid);
+          const e = js && entryById(js, rid);
+          if (!js || !e) return '';
+          const ok = isImplemented(js, e);
           return ok
-            ? `<a class="btn jump" href="${reactionHref(s, e)}">${esc(t('jumpTo', { x: reactionName(e) }))}</a>`
+            ? `<a class="btn jump" href="${reactionHref(js, e)}">${esc(t('jumpTo', { x: reactionName(e) }))}</a>`
             : `<button class="btn jump" disabled>${esc(t('jumpPending', { x: reactionName(e) }))}</button>`;
         })
         .join('')}</div>`;
@@ -301,7 +316,9 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       q('#ovTitle h2').textContent = e ? reactionName(e) : id;
       q('#ovTitle .eq').textContent = '';
       showNotFound(e ? t('notImplMsg') : t('notInCatalog'));
-      ['#steps', '#factors', '#concl', '#caveats', '#sources', '#prof', '#ovStep'].forEach((sel) => (q(sel).innerHTML = ''));
+      ['#steps', '#factors', '#concl', '#caveats', '#sources', '#prof', '#ovStep', '#metals'].forEach((sel) => (q(sel).innerHTML = ''));
+      q('#ovMetal').hidden = true;
+      q('#mtSec').hidden = true;
       cyc.draw(undefined);
       q('#cycWrap').hidden = true;
       return;
@@ -335,7 +352,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     }
     ui.t = 0;
     document.title = `${reactionName(e)} · CHEMICAL UNIVERSE`;
-    q('#ovTitle h2').innerHTML = `${esc(reactionName(e))} <span class="badge">${esc(e.code)}</span>${e.disputed !== 'no' ? ` <span class="disp">${t('disputed')}</span>` : ''}${reviewBadge(s, mod, id)}`;
+    q('#ovTitle h2').innerHTML = `${esc(reactionName(e))} <span class="badge">${esc(e.code)}</span>${e.disputed !== 'no' ? ` <span class="disp">${t('disputed')}</span>` : ''}${rx.simplified || rx.truncated ? ` <span class="badge simp">${t('simplifiedB')}</span>` : ''}${reviewBadge(s, mod, id)}`;
     q('#cycWrap').hidden = !rx.cycle;
     q('.vgrid').classList.toggle('has-cycle', !!rx.cycle);
     cyc.draw(rx.cycle);
@@ -348,7 +365,11 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
             .join('')}</div></div>`,
       )
       .join('');
-    q('#caveats').innerHTML = (rx.caveats ?? []).map((c) => `<li>${richText(c)}</li>`).join('');
+    const cut = Object.entries(rx.truncated ?? {}).map(([id, was]) => `${rx.atoms.find((a) => a.id === id)?.el ?? id}：${was}`);
+    q('#caveats').innerHTML =
+      (rx.simplified ? `<li><b>${t('simplifiedH')}</b>${COLON()}${richText(rx.simplified)}</li>` : '') +
+      (cut.length ? `<li><b>${t('truncatedH')}</b>${COLON()}${richText(cut.join('；'))}</li>` : '') +
+      (rx.caveats ?? []).map((c) => `<li>${richText(c)}</li>`).join('');
     mountPathBox(q('#pathbox'), s, e!, true);
     // sources live in a separate data file (the reaction data files are not changed); loaded without holding up
     // the scene set-up below
@@ -373,6 +394,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     q('#tlab').textContent = t('keyframeOf', { i: st.near + 1, n: C.K.length });
     prof.mark(st.ep);
     cyc.mark(st.ep);
+    metals.draw(st);
     if (st.near !== ui.lastNear) {
       ui.lastNear = st.near;
       root.querySelectorAll('#steps li').forEach((li, i) => {
@@ -385,6 +407,11 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       const ph = q('#ovPhoto');
       ph.hidden = !K.src.photo;
       ph.textContent = K.src.photo ?? '';
+      const ms = K.src.metals ?? {};
+      const om = q('#ovMetal');
+      om.hidden = !Object.keys(ms).length;
+      om.innerHTML = Object.entries(ms).map(([id, m]) => `<div>${esc(metalLine(C.rx.atoms[C.idx[id]].el, m))}</div>`).join('');
+      om.classList.toggle('up', !!K.src.photo);
     }
     if (viewer) viewer.needs = true;
     debug.near = st.near;

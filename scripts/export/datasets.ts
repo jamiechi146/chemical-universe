@@ -1,19 +1,18 @@
 // Open data (CLAUDE.md, "开放数据导出"): every dataset as flat rows with described columns. Built from the same data
 // modules as the site; nothing is retyped here. The format is described in README ("开放数据" / "Open data"): a
 // change of columns, file names or structure raises FORMAT and gets a line there.
+import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import type { CatalogEntry, ModuleMeta } from '../../src/data/organic/catalog-types.ts';
-import { CATALOG, MODULES } from '../../src/data/organic/catalog.generated.ts';
-import { CATALOG as KCATALOG, MODULES as KMODULES } from '../../src/data/organic/knowledge-catalog.generated.ts';
-import { SOURCES as REACTION_SOURCES } from '../../src/data/organic/reaction-sources.ts';
+import { catalogs } from '../catalogs.ts';
 import { BOOKS } from '../../src/data/sources/books.ts';
-import { isBookRef, type SourceRef } from '../../src/data/sources/types.ts';
+import { isBookRef, type ReactionSources, type SourceRef } from '../../src/data/sources/types.ts';
 import { REVIEW } from '../../src/data/review.ts';
 import { NAMES } from '../../src/i18n/names.ts';
 import { TERMS } from '../../src/data/glossary/organic.ts';
-import { PATHS } from '../../src/data/paths/organic.ts';
+import { PATHS } from '../../src/data/paths/index.ts';
 import { closure, graphOf, ordered } from '../../src/paths.ts';
 import { SECTIONS } from '../../src/data/tables/registry.ts';
 import type { TableSource } from '../../src/data/tables/types.ts';
@@ -77,10 +76,10 @@ const ITEM = [
   'name_zh|名称（中文）|name (Chinese)', 'name_en|名称（英文）|name (English)', 'level|最早学段|earliest level', 'disputed|争议：no / partial / yes|disputed: no / partial / yes', 'dispute_note|争议内容|what is disputed',
   'prerequisites|先修条目（编号）|prerequisites (codes)', 'review|审核状态|review status', 'route|站内地址|address on the site',
 ];
-const item = (e: CatalogEntry, mods: ModuleMeta[]): Row => ({
-  code: e.code, id: e.id, subject: 'organic', module: e.module, module_zh: mods.find((m) => m.id === e.module)!.zh, module_en: NAMES.en.modules[e.module] ?? null,
+const item = (e: CatalogEntry, mods: ModuleMeta[], subject: string): Row => ({
+  code: e.code, id: e.id, subject, module: e.module, module_zh: mods.find((m) => m.id === e.module)!.zh, module_en: NAMES.en.modules[e.module] ?? null,
   name_zh: e.name, name_en: NAMES.en.reactions[e.id] ?? null, level: e.level ?? null, disputed: e.disputed, dispute_note: e.disputeNote || null,
-  prerequisites: e.prerequisites ?? [], review: REVIEW[`organic/${e.module}/${e.id}`]?.status ?? 'unreviewed', route: `#/organic/${e.module}/${e.id}`,
+  prerequisites: e.prerequisites ?? [], review: REVIEW[`${subject}/${e.module}/${e.id}`]?.status ?? 'unreviewed', route: `#/${subject}/${e.module}/${e.id}`,
 });
 
 const shifts = (id: string, list: Shift[], cls: Partial<Record<string, string>>, zh: string, en: string): Dataset => ({
@@ -91,10 +90,20 @@ const shifts = (id: string, list: Shift[], cls: Partial<Record<string, string>>,
 
 /** all datasets of the site */
 export async function datasets(): Promise<Dataset[]> {
-  const g = graphOf(CATALOG, KCATALOG);
+  // items that have a page; the catalogues also list items still to be built
+  const all = catalogs();
+  const file = (subject: string, e: CatalogEntry) => join(root, 'src/data', subject, e.module, `${e.id}.ts`);
+  const done = (kind: 'reactions' | 'knowledge') =>
+    all.flatMap((c) => c[kind].entries.filter((e) => existsSync(file(c.subject, e))).map((e) => ({ e, mods: c[kind].modules, subject: c.subject })));
+  const g = graphOf(...all.flatMap((c) => [c.reactions.entries, c.knowledge.entries]));
+  const reactionSources: ReactionSources = {};
+  for (const c of all) {
+    const f = join(root, 'src/data', c.subject, 'reaction-sources.ts');
+    if (existsSync(f)) Object.assign(reactionSources, ((await import(pathToFileURL(f).href)) as { SOURCES: ReactionSources }).SOURCES);
+  }
   const knowledgeSources = new Map<string, string[]>();
-  for (const e of KCATALOG) {
-    const m = (await import(pathToFileURL(join(root, 'src/data/organic', e.module, `${e.id}.ts`)).href)) as { default: { sources: string[] } };
+  for (const { e, subject } of done('knowledge')) {
+    const m = (await import(pathToFileURL(file(subject, e)).href)) as { default: { sources: string[] } };
     knowledgeSources.set(e.code, m.default.sources);
   }
   const src = (...ids: string[]) => ELEMENT_SOURCES.filter((s) => ids.includes(s.id));
@@ -106,12 +115,12 @@ export async function datasets(): Promise<Dataset[]> {
     {
       id: 'reactions', zh: '反应', en: 'Reactions', licence: 'CC BY 4.0', sources: [],
       columns: cols(...ITEM, 'name_ja|名称（日文，未经母语者核实）|name (Japanese, not verified by a native speaker)', 'name_fi|名称（芬兰文，未经母语者核实）|name (Finnish, not verified by a native speaker)', 'example|代表性底物和试剂|representative substrate and reagents', 'related_modules|相关模块|related modules', 'sources|出处|sources'),
-      rows: CATALOG.map((e) => ({ ...item(e, MODULES), name_ja: NAMES.ja.reactions[e.id] ?? null, name_fi: NAMES.fi.reactions[e.id] ?? null, example: e.substrate, related_modules: e.crossLinks, sources: (REACTION_SOURCES[`${e.module}/${e.id}`] ?? []).map(citation) })),
+      rows: done('reactions').map(({ e, mods, subject }) => ({ ...item(e, mods, subject), name_ja: NAMES.ja.reactions[e.id] ?? null, name_fi: NAMES.fi.reactions[e.id] ?? null, example: e.substrate, related_modules: e.crossLinks, sources: (reactionSources[`${e.module}/${e.id}`] ?? []).map(citation) })),
     },
     {
       id: 'knowledge', zh: '知识条目', en: 'Knowledge items', licence: 'CC BY 4.0', sources: [],
       columns: cols(...ITEM, 'visualization|可视化类型|visualization type', 'textbook_chapters|对应教材章节|textbook chapters', 'links|交叉链接|cross-links', 'sources|出处|sources'),
-      rows: KCATALOG.map((e) => ({ ...item(e, KMODULES), visualization: e.viz ?? null, textbook_chapters: e.chapters ?? null, links: e.links ?? [], sources: knowledgeSources.get(e.code)! })),
+      rows: done('knowledge').map(({ e, mods, subject }) => ({ ...item(e, mods, subject), visualization: e.viz ?? null, textbook_chapters: e.chapters ?? null, links: e.links ?? [], sources: knowledgeSources.get(e.code)! })),
     },
     {
       id: 'glossary', zh: '术语表', en: 'Glossary', licence: 'CC BY 4.0', sources: [],

@@ -2,6 +2,8 @@
 // docs/catalog.md (catalog.generated.ts); a missing entry falls back to the catalog name.
 // Translations of chemical terms are not verified by a native speaker (marked 待核实 in docs/UNCERTAIN.md).
 
+import { ITEMS_EN, MODULES_EN } from './names-inorganic.ts';
+
 type Names = { modules: Record<string, string>; reactions: Record<string, string> };
 
 const en: Names = {
@@ -538,4 +540,4 @@ const fi: Names = {
   },
 };
 
-export const NAMES: Record<'en' | 'ja' | 'fi', Names> = { en, ja, fi };
+export const NAMES: Record<'en' | 'ja' | 'fi', Names> = { en: { modules: { ...en.modules, ...MODULES_EN }, reactions: { ...en.reactions, ...ITEMS_EN } }, ja, fi };

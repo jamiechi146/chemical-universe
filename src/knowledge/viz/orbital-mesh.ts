@@ -6,6 +6,7 @@
 //   a corner bit is set when the field is below the isolevel.
 import { edgeTable, triTable } from 'three/examples/jsm/objects/MarchingCubes.js';
 import { extent, psi, radialNorm } from '../hydrogen.ts';
+import { aoValue } from '../eht.ts';
 
 export interface OrbitalRequest {
   id: number;
@@ -22,6 +23,8 @@ export interface OrbitalRequest {
    * two-centre combinations); when given, n / l / m above are ignored
    */
   terms?: { n: number; l: number; m: number; c: number; at?: [number, number, number] }[];
+  /** Slater orbitals of a molecule: Σ c·χ(r − at), positions in bohr; when given, everything above but isoFrac / res is ignored */
+  sto?: { n: number; l: number; m: number; z: [number, number][]; c: number; at: [number, number, number] }[];
   /** optional half edge of the sampled cube (bohr); default: extent(n, Z) */
   L?: number;
 }
@@ -67,7 +70,8 @@ function sample(req: OrbitalRequest) {
       for (let i = 0; i < res; i++) {
         const x = -L + i * h;
         let v = 0;
-        if (terms) for (const t of terms) v += t.c * psi(t.n, t.l, t.m, Z, x - t.at[0], y - t.at[1], z - t.at[2], t.norm);
+        if (req.sto) for (const a of req.sto) v += a.c * aoValue(a, x - a.at[0], y - a.at[1], z - a.at[2]);
+        else if (terms) for (const t of terms) v += t.c * psi(t.n, t.l, t.m, Z, x - t.at[0], y - t.at[1], z - t.at[2], t.norm);
         else v = psi(n, l, m, Z, x, y, z, norm);
         f[i + res * (j + res * k)] = v;
         if (Math.abs(v) > maxAbs) maxAbs = Math.abs(v);

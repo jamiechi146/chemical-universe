@@ -5,7 +5,7 @@ import { SHOTS, dbg, implemented, openReaction, settle, watchErrors } from './ut
 for (const r of implemented()) {
   test(`${r.module}/${r.id}: keyframes, full playback, factors`, async ({ page }) => {
     const w = watchErrors(page);
-    await openReaction(page, r.module, r.id);
+    await openReaction(page, r.module, r.id, r.subject);
     await expect(page.locator('#err')).toBeHidden();
     const d0 = await dbg(page);
     expect(d0.keyframes).toBeGreaterThan(1);
@@ -92,12 +92,12 @@ test('switching reactions releases GPU resources', async ({ page }) => {
   test.setTimeout(1200000);
   const w = watchErrors(page);
   const all = implemented();
-  await openReaction(page, all[0].module, all[0].id);
+  await openReaction(page, all[0].module, all[0].id, all[0].subject);
   // one full cycle through every reaction (and every keyframe) and back; shared geometries are
   // uploaded once, per-reaction ones must be released, so a second cycle must not grow memory
   const cycle = async () => {
     for (const r of [...all.slice(1), all[0]]) {
-      await page.evaluate((h) => (location.hash = h), `#/organic/${r.module}/${r.id}`);
+      await page.evaluate((h) => (location.hash = h), `#/${r.subject}/${r.module}/${r.id}`);
       await page.waitForFunction((rid) => {
         const d = (window as unknown as { __CU__?: { ready: boolean; id: string } }).__CU__;
         return !!d && d.ready && d.id === rid;

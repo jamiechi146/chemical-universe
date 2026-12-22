@@ -1,10 +1,10 @@
 // Learning paths: #/paths (all paths, filter by level and subject) · #/paths/<path id>, and the box on item pages
 // (prerequisites, the path the item is on, previous and next item, "learnt").
-import { PATHS } from '../data/paths/organic.ts';
+import { PATHS } from '../data/paths/index.ts';
 import type { LearningPath } from '../data/paths/types.ts';
 import { LEVELS, type CatalogEntry, type Level } from '../data/organic/catalog-types.ts';
 import { REVIEW } from '../data/review.ts';
-import { SUBJECTS, reactionHref, subjectById, type Subject } from '../registry.ts';
+import { SUBJECTS, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
 import { graphOf, isLearnt, ordered, outside, sequence, setLearnt, usedBy, type Graph } from '../paths.ts';
 import { esc } from '../dom.ts';
 import { lang, reactionName, subjectNames, t, type UiKey } from '../i18n/index.ts';
@@ -15,14 +15,14 @@ import type { Page } from '../router.ts';
 
 const LEVEL_KEY: Record<Level, UiKey> = { 'high-school': 'levelHS', undergraduate: 'levelUG', graduate: 'levelGR', doctoral: 'levelDR' };
 const pathName = (p: LearningPath) => (lang() === 'zh' ? `${p.zh}（${p.en}）` : `${p.en} (${p.zh})`);
-const graphs = new Map<string, Graph>();
-function graph(s: Subject): Graph {
-  let g = graphs.get(s.id);
-  if (!g) graphs.set(s.id, (g = graphOf(s.reactions.catalog, s.knowledge.catalog)));
-  return g;
-}
-const link = (s: Subject, e: CatalogEntry) => `<a href="${reactionHref(s, e)}"${isLearnt(s.id, e.code) ? ' class="known"' : ''}>${esc(reactionName(e))}</a>`;
-const links = (s: Subject, g: Graph, codes: string[]) => codes.map((c) => link(s, g.get(c)!)).join(lang() === 'zh' || lang() === 'ja' ? '、' : ', ');
+// one graph over every subject: prerequisites may lie in another subject
+const GRAPH: Graph = graphOf(...SUBJECTS.flatMap((s) => [s.reactions.catalog, s.knowledge.catalog]));
+const OWNER = new Map(SUBJECTS.flatMap((s) => [...s.reactions.catalog, ...s.knowledge.catalog].map((e) => [e.code, s] as const)));
+const link = (e: CatalogEntry, s = OWNER.get(e.code)!) =>
+  !isImplemented(s, e)
+    ? `<span class="na">${esc(reactionName(e))}（${esc(t('pending'))}）</span>`
+    : `<a href="${reactionHref(s, e)}"${isLearnt(s.id, e.code) ? ' class="known"' : ''}>${esc(reactionName(e))}</a>`;
+const links = (codes: string[]) => codes.map((c) => link(GRAPH.get(c)!)).join(lang() === 'zh' || lang() === 'ja' ? '、' : ', ');
 const mark = (s: Subject, e: CatalogEntry) => `<label class="learnt"><input type="checkbox" data-code="${e.code}"${isLearnt(s.id, e.code) ? ' checked' : ''} aria-label="${esc(`${t('pathDone')}: ${reactionName(e)}`)}"><span>${esc(t('pathDone'))}</span></label>`;
 const done = (s: Subject, codes: string[]) => codes.filter((c) => isLearnt(s.id, c)).length;
 
@@ -55,7 +55,7 @@ function listPage(root: HTMLElement) {
         const body = shown.length
           ? shown
               .map((p) => {
-                const seq = sequence(graph(x), p);
+                const seq = sequence(GRAPH, p);
                 return `<a class="pcardl" href="#/paths/${p.id}"><b>${esc(pathName(p))}</b>${p.status === 'draft' ? `<span class="badge">${esc(t('pathDraft'))}</span>` : ''}<small>${esc(t(LEVEL_KEY[p.level]))} · ${esc(t('pathItems', { n: seq.length }))} · ${esc(t('pathCount', { n: done(x, seq), m: seq.length }))}</small><span>${esc(p.desc)}</span></a>`;
               })
               .join('')
@@ -72,7 +72,7 @@ function listPage(root: HTMLElement) {
 
 function pathPage(root: HTMLElement, p: LearningPath) {
   const s = subjectById(p.subject)!;
-  const g = graph(s);
+  const g = GRAPH;
   const page = shell(root, [{ label: lang() === 'zh' ? p.zh : p.en }], p.zh);
   const seq = sequence(g, p);
   const need = outside(g, p);
@@ -82,7 +82,7 @@ function pathPage(root: HTMLElement, p: LearningPath) {
     const before = e.prerequisites ?? [];
     const after = usedBy(g, p, c);
     n++;
-    return `<li id="step-${c}" data-code="${c}"><span class="pn">${n}</span><div class="pi"><div class="pt">${link(s, e)} <small>${esc(t(e.code.startsWith('OG-K') ? 'partShortKnowledge' : 'partShortReactions'))}</small></div><p class="pw"></p>${after.length ? `<p><b>${esc(t('pathUsed'))}</b> ${links(s, g, after)}</p>` : ''}${before.length ? '' : `<p>${esc(t('pathStartHere'))}</p>`}</div>${mark(s, e)}</li>`;
+    return `<li id="step-${c}" data-code="${c}"><span class="pn">${n}</span><div class="pi"><div class="pt">${link(e)} <small>${esc(t(/-K\d/.test(e.code) ? 'partShortKnowledge' : 'partShortReactions'))}</small></div><p class="pw"></p>${after.length ? `<p><b>${esc(t('pathUsed'))}</b> ${links(after)}</p>` : ''}${before.length ? '' : `<p>${esc(t('pathStartHere'))}</p>`}</div>${mark(s, e)}</li>`;
   };
   page.wrap.innerHTML = `<h1>${esc(pathName(p))}${p.status === 'draft' ? ` <span class="badge">${esc(t('pathDraft'))}</span>` : ''}${statusBadge(REVIEW[`paths/${p.id}`])}</h1>
     <p class="lead">${esc(p.desc)}</p><p class="pcount"><b id="pdone" aria-live="polite"></b> <button type="button" class="btn" id="preset">${esc(t('pathReset'))}</button></p><p class="dnote">${esc(t('pathLocal'))}</p>
@@ -93,12 +93,12 @@ function pathPage(root: HTMLElement, p: LearningPath) {
     page.wrap.querySelector('#pdone')!.textContent = t('pathCount', { n: done(s, seq), m: seq.length });
     page.wrap.querySelector<HTMLButtonElement>('#preset')!.hidden = !done(s, seq);
     const box = page.wrap.querySelector('#pneed');
-    if (box) box.innerHTML = links(s, g, need);
+    if (box) box.innerHTML = links(need);
     page.wrap.querySelectorAll<HTMLElement>('.psteps > li').forEach((li) => {
       const c = li.dataset.code!;
       const pre = g.get(c)!.prerequisites ?? [];
       li.classList.toggle('done', isLearnt(s.id, c));
-      li.querySelector('.pw')!.innerHTML = pre.length ? `<b>${esc(t('pathNeeds'))}</b> ${links(s, g, pre)}` : '';
+      li.querySelector('.pw')!.innerHTML = pre.length ? `<b>${esc(t('pathNeeds'))}</b> ${links(pre)}` : '';
       li.querySelector<HTMLInputElement>('input')!.checked = isLearnt(s.id, c);
     });
   };
@@ -131,13 +131,15 @@ export function pathsPage(root: HTMLElement, path: string[]): Page {
 
 /** box of an item page: prerequisites (unless the page lists them itself), path, neighbours and the learnt mark */
 export function mountPathBox(box: HTMLElement, s: Subject, e: CatalogEntry, showPrereq: boolean) {
-  const g = graph(s);
+  const g = GRAPH;
   const p = PATHS.find((x) => x.subject === s.id && x.stages.some((st) => st.items.includes(e.code)));
   const pre = e.prerequisites ?? [];
+  // items named in the catalogue's cross-link column (knowledge pages list them themselves)
+  const related = (e.links ?? []).map((l) => l.split('/')[1]).filter((c) => g.has(c));
   const seq = p ? sequence(g, p) : [];
   const i = seq.indexOf(e.code);
-  const near = (c: string | undefined, k: UiKey) => (c ? `<p><b>${esc(t(k))}</b> ${link(s, g.get(c)!)}</p>` : '');
-  box.innerHTML = `${showPrereq ? `<p><b>${esc(t('knPrereq'))}</b> ${pre.length ? links(s, g, pre) : '—'}</p>` : ''}${
+  const near = (c: string | undefined, k: UiKey) => (c ? `<p><b>${esc(t(k))}</b> ${link(g.get(c)!)}</p>` : '');
+  box.innerHTML = `${showPrereq ? `<p><b>${esc(t('knPrereq'))}</b> ${pre.length ? links(pre) : '—'}</p>${related.length ? `<p><b>${esc(t('knLinks'))}</b> ${links(related)}</p>` : ''}` : ''}${
     p ? `<p><b>${esc(t('pathIn'))}</b> <a href="#/paths/${p.id}">${esc(lang() === 'zh' ? p.zh : p.en)}</a> ${esc(t('pathPos', { n: i + 1, m: seq.length }))}</p>${near(seq[i - 1], 'pathPrev')}${near(seq[i + 1], 'pathNext')}` : ''
   }${mark(s, e)}`;
   box.querySelector('input')!.addEventListener('change', (ev) => setLearnt(s.id, e.code, (ev.target as HTMLInputElement).checked));
