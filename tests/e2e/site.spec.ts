@@ -331,7 +331,7 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   const report = page.locator('#bReport');
   await report.focus();
   const href = await report.getAttribute('href');
-  expect(href).toContain('github.com/garnettdonnie7-svg/chemical-universe/issues/new?template=chemistry-error.yml');
+  expect(href).toContain('github.com/jamiechi146/chemical-universe/issues/new?template=chemistry-error.yml');
   expect(decodeURIComponent(href!)).toContain('#/organic/substitution/sn2');
   await expect(page.locator('#ctrl a[href="#/about"]')).toBeVisible();
   await expect(page.locator('body')).not.toContainText('辅助生成，可能有错误');
@@ -552,6 +552,7 @@ test('data tables: sections, periodic table, heat map, trend, sorting, filters a
   await page.screenshot({ path: join(SHOTS, 'data-element-og.png'), fullPage: true });
   // search and unknown paths
   await page.goto('./#/data');
+  await expect(page.locator('.dsec')).toHaveCount(12);
   await page.locator('.gsearch input').fill('Os');
   await expect(page.locator('.gsearch .hit').first()).toContainText('锇');
   await page.locator('.gsearch input').fill('周期表');
@@ -630,9 +631,12 @@ test('data tables: isotopes, constants, units and pKa', async ({ page }) => {
   await page.locator('.gsearch input').fill('苯甲酸');
   await page.locator('.gsearch .hit', { hasText: '水中的 pKa' }).first().click();
   await expect(page).toHaveURL(/pka-water\?q=/);
+  // the page is drawn anew: wait for its filter box, or the next search is typed into the old page
+  await expect(page.locator('.tq')).toHaveValue('苯甲酸');
   await expect(page.locator('tr[data-id="16-1"]')).toBeVisible();
   await page.locator('.gsearch input').fill('Faraday');
   await page.locator('.gsearch .hit', { hasText: '物理常数' }).first().click();
+  await expect(page.locator('.tq')).toHaveValue('Faraday 常数');
   await expect(page.locator('.dtable tbody tr')).toHaveCount(1);
   await page.goto('./#/data/equilibria/pka-water');
   await expect(page.locator('.ladder circle')).toHaveCount(72);

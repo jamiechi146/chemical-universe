@@ -6,7 +6,7 @@ CHEMICAL UNIVERSE 是一个开源的化学学习网站，目的是打破知识�
 
 网站内容由 AI 辅助生成，尚未全部经过人工审核，可能有错误；发现错误请按下文“报告错误”提交。
 
-- 源代码仓库：https://github.com/garnettdonnie7-svg/chemical-universe
+- 源代码仓库：https://github.com/jamiechi146/chemical-universe
 - 整体路线：`docs/ROADMAP.md`；进度：`docs/PROGRESS.md`
 
 ## 当前内容

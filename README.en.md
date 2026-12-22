@@ -6,7 +6,7 @@ CHEMICAL UNIVERSE is an open-source chemistry learning website. Its aim is to br
 
 The content is AI-assisted and has not all been reviewed by people yet, so it may contain errors; please report them as described under "Reporting errors".
 
-- Source repository: https://github.com/garnettdonnie7-svg/chemical-universe
+- Source repository: https://github.com/jamiechi146/chemical-universe
 - Roadmap: `docs/ROADMAP.md`; progress: `docs/PROGRESS.md` (both in Chinese)
 
 ## Current content

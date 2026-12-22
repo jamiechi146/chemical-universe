@@ -6,7 +6,7 @@
 
 - 路线图阶段 1“结构调整”已完成：首页（临时样式：标题、化学库入口、全站搜索、语言切换）、化学库 `#/library`（N₂ 价层分子轨道能级图，8 个学科入口，样式和可点击宽度一致）、学科总览分“反应 / 知识”两部分、注册表登记全部 8 个学科（目录为空的部分显示“建设中”）、关于页 `#/about`、页脚（关于入口）、保留路由词的“建设中”占位页。
 - 路线图阶段 2“公开基础”已完成（未推送、未部署）：
-  - 仓库：https://github.com/garnettdonnie7-svg/chemical-universe（公开，2026-12-22 确认）；部署平台：GitHub Pages（`.github/workflows/pages.yml`，只能手动触发）。
+  - 仓库：https://github.com/jamiechi146/chemical-universe（公开，2026-12-22 确认）；部署平台：GitHub Pages（`.github/workflows/pages.yml`，只能手动触发）。
   - `LICENSE`（MIT）、`LICENSE-CONTENT`（CC BY 4.0，引用官方法律文本链接）、`THIRD_PARTY_LICENSES.md`；中英双语 README、CONTRIBUTING（含翻译规范）；issue 模板（化学错误 / 网站问题）与 PR 模板。
   - 条目页“报告错误”链接（自动带上页面位置和当前关键帧）；审核状态 `src/data/review.ts`（条目页徽标、总览页筛选）；勘误页 `#/errata`（读取 `docs/ERRATA.md`）。
   - 无障碍：3D 视图可用键盘操作（方向键旋转、+ / − 缩放、0 复位）并有文字替代说明；浅色文字调深以满足 WCAG AA 对比度（脚本检查 8 个页面）。

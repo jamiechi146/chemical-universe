@@ -6,7 +6,7 @@ import { FORMAT, datasets, type Cell, type Dataset } from './datasets.ts';
 export const MAIN_ZIP = 'chemical-universe-open-data.zip';
 export const NC_ZIP = 'chemical-universe-pka-water-cc-by-nc.zip';
 const SITE = 'CHEMICAL UNIVERSE';
-const REPO = 'https://github.com/garnettdonnie7-svg/chemical-universe';
+const REPO = 'https://github.com/jamiechi146/chemical-universe';
 const LIST_SEP = ' | ';
 
 const cellText = (v: Cell): string => (v === null ? '' : Array.isArray(v) ? v.join(LIST_SEP) : String(v));
