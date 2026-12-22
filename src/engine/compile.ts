@@ -1,5 +1,5 @@
 // Keyframe compilation and interpolation. Pure logic shared by the viewer and the validation script.
-import type { Keyframe, LpDef, LpMode, NoteDef, ProfilePoint, Reaction, FactorResult, Vec3 } from './types.ts';
+import type { Keyframe, LpDef, LpMode, NoteDef, ProfilePoint, Reaction, FactorResult, SpecialBond, Vec3 } from './types.ts';
 import { clamp, coneDir, lerp, perpDir, vadd, vcross, vdot, vlen, vlerp, vmul, vnorm, vsub, D2R } from './geom.ts';
 
 export interface CompiledFrame {
@@ -54,14 +54,14 @@ export const ease = (s: number): number => {
   return u * u * (3 - 2 * u);
 };
 
-/** formal charge of a label: "+", "−", "2+", "•−" ... ; partial charges (δ) and radical dots count 0 */
+/** formal charge of a label: "+", "−", "2+", "½−" (three-centre bonds), "•−" ... ; partial charges (δ) and radical dots count 0 */
 export function formalOf(s?: string): number {
   if (!s || /δ/.test(s)) return 0;
   const t = s.replace(/•/g, '');
   if (!t) return 0;
-  const m = t.replace('−', '-').match(/^(\d*)([+-])$/);
+  const m = t.replace('−', '-').match(/^(\d*|½)([+-])$/);
   if (!m) return 0;
-  return (m[1] ? +m[1] : 1) * (m[2] === '+' ? 1 : -1);
+  return (m[1] === '½' ? 0.5 : m[1] ? +m[1] : 1) * (m[2] === '+' ? 1 : -1);
 }
 
 export function variantOf(rx: Reaction, sel: Record<string, number>): string {
@@ -210,6 +210,12 @@ export function stateAt(C: Compiled, t: number): FrameState {
     ob: a.ob.map((o, j) => lerp(o, b.ob[j], f)),
     ep: lerp(a.ep, b.ep, f),
   };
+}
+
+/** 0…1: how far a three-centre bond exists for the current orders of its two bonds */
+export function specialWeight(s: SpecialBond, o1: number, o2: number): number {
+  const full = s.kind === '3c2e' ? 0.5 : 1;
+  return clamp(1 - Math.max(Math.abs(o1 - full), Math.abs(o2 - full)) / 0.5, 0, 1);
 }
 
 export type PosFn = (id: string) => Vec3;

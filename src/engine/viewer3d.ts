@@ -2,7 +2,7 @@
 // qualitative orbital lobes and node planes, curved arrows, charge/radical labels and notes.
 import * as THREE from 'three';
 import type { Compiled, FrameState, PosFn } from './compile.ts';
-import { lpDirSt } from './compile.ts';
+import { lpDirSt, specialWeight } from './compile.ts';
 import { basis, clamp, vadd, vcross, vdot, vfrom, vlen, vlerp, vmul, vnorm, vsub } from './geom.ts';
 import type { Vec3 } from './types.ts';
 
@@ -29,6 +29,8 @@ export const ELEMENTS: Record<string, { c: number; r: number }> = {
 };
 export const PHASE_A = 0x2f6fde;
 export const PHASE_B = 0xe0812a;
+/** three-centre bonds; same value as .ln.tc in styles.css */
+const TC_COLOR = new THREE.Color(0x7a4fb5);
 const ARROW = 0xc8372d;
 const FONT = '"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
 
@@ -523,9 +525,20 @@ export class Viewer {
       this.atomMeshes[i].visible = L.spect || !this.spect.has(i);
     });
 
+    /* three-centre bonds: weight 0…1 of each bond they contain */
+    const tcw = new Map<number, { w: number; half: boolean }>();
+    (rx.special ?? []).forEach((s) => {
+      const j1 = C.bidx[s.atoms[0] + '-' + s.atoms[1]];
+      const j2 = C.bidx[s.atoms[1] + '-' + s.atoms[2]];
+      const w = specialWeight(s, st.bo[j1], st.bo[j2]);
+      for (const j of [j1, j2]) if (!((tcw.get(j)?.w ?? 0) > w)) tcw.set(j, { w, half: s.kind === '3c2e' });
+    });
+
     /* bonds: integer part solid; forming / partial bonds dashed; bonds breaking from an integer order thin out */
     rx.bonds.forEach((b, j) => {
       const lines = this.bondObjs[j];
+      const tc = tcw.get(j);
+      if (tc) lines[0].mat.color.setHex(0x9ea7b1).lerp(TC_COLOR, tc.w);
       const pa = P(b.a);
       const pb = P(b.b);
       const pale = this.spect.has(C.idx[b.a]) || this.spect.has(C.idx[b.b]);
@@ -568,6 +581,12 @@ export class Viewer {
             r = base * (brk ? 0.45 + 0.55 * frac : 0.9);
             op = 0.45 + 0.55 * frac;
           }
+        }
+        if (k === 0 && tc?.half && o > 0.02) {
+          // a bridge keeps one solid line whose width follows the order, so that it never looks like a forming bond
+          mode = 'solid';
+          r = base * (0.35 + 0.65 * Math.min(1, o));
+          op = Math.min(1, 2 * o);
         }
         if (mode === 'off') {
           this.setLine(lines[k], null, null, 'off');
@@ -758,6 +777,10 @@ export class Viewer {
       const na = st.a.notes[id];
       const nb = st.b.notes[id];
       const spec = na ?? nb;
+      if (!spec) {
+        this.noteSpr[id].forEach((s) => (s.visible = false));
+        return;
+      }
       const pos = vadd(P(spec.at), spec.off ?? [0, 0, 0]);
       this.fade(this.noteSpr[id], na ? na.text : '', nb ? nb.text : '', st.f, pos, true, () => 'note');
     });

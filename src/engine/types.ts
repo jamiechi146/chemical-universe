@@ -130,6 +130,16 @@ export interface MetalState {
   why?: string;
 }
 
+/**
+ * Bonding that two-centre bookkeeping cannot describe; atoms = [end, centre, end].
+ * '3c2e' (B–H–B): both bonds have order 0.5 while the bridge exists; the three atoms share one pair.
+ * '3c4e' (F–Xe–F, axial bonds of a trigonal bipyramid): both bonds are drawn with order 1; the three atoms share two pairs.
+ */
+export interface SpecialBond {
+  kind: '3c2e' | '3c4e';
+  atoms: [string, string, string];
+}
+
 /** ligands that split the d orbitals of one metal centre; levels are computed from the positions (angular overlap) */
 export interface FieldDef {
   metal: string;
@@ -239,6 +249,8 @@ export interface ReactionBody {
   cycle?: CycleDef;
   /** metal centres whose d levels are drawn beside the energy profile */
   fields?: FieldDef[];
+  /** three-centre bonds, drawn in their own colour and checked by their own electron count */
+  special?: SpecialBond[];
   /** atoms that take no part (spectator ligands): drawn thin and pale, can be hidden */
   spectators?: string[];
   /** main-group atoms counted ionically like the metals: a dative bond leaves both electrons on its donor (Al³⁺ aqua ions) */

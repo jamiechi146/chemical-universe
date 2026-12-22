@@ -203,6 +203,7 @@ span.item { color: var(--faint-text); }
 .ln { display: inline-block; width: 22px; height: 0; vertical-align: 3px; margin-right: 5px; border-top: 3px solid var(--faint); }
 .ln.dash { border-top-style: dashed; }
 .ln.thin { border-top-width: 1.5px; }
+.ln.tc { border-top-color: #7a4fb5; }
 .ln.arr { border-top-color: var(--arrow); }
 #ovStep { left: 14px; bottom: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-weight: 600; max-width: calc(100% - 28px); }
 #ovMetal { left: 14px; bottom: 44px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 11.5px; line-height: 1.5; }

@@ -1051,6 +1051,17 @@ test('inorganic pilots: metal states follow the frames, spectator layer, orbital
   w.check();
 });
 
+test('three-centre bonds: legend per kind, half charges, hidden elsewhere', async ({ page }) => {
+  const w = watchErrors(page);
+  await openReaction(page, 'main-group-substitution', 'diborane-cleavage', 'inorganic');
+  await expect(page.locator('#lgTc')).toHaveText('三中心二电子键');
+  await openReaction(page, 'main-group-substitution', 'xenon-fluoride-cation', 'inorganic');
+  await expect(page.locator('#lgTc')).toHaveText('三中心四电子键');
+  await openReaction(page, 'main-group-substitution', 'boron-hydrolysis', 'inorganic');
+  await expect(page.locator('#lgTc')).toBeHidden();
+  w.check();
+});
+
 test('knowledge pilots: Hückel aromaticity and CIP R/S give the textbook answers', async ({ page }) => {
   const w = watchErrors(page);
   const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);

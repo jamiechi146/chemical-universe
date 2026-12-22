@@ -1,7 +1,8 @@
 // Structural validation of reaction data (run by `npm run validate`).
 // It checks bookkeeping only; mechanism, stereochemistry and orbital phases still need human review.
 import type { Reaction } from './types.ts';
-import { compile, formalOf, variantKeys } from './compile.ts';
+import { compile, formalOf, specialWeight, variantKeys } from './compile.ts';
+import { vdot, vnorm, vsub } from './geom.ts';
 import { spinPossible } from './dlevels.ts';
 
 /** valence electrons for formal-charge bookkeeping; metals are deliberately absent (skipped) */
@@ -96,6 +97,27 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
     );
 
     for (const id of [...(R.spectators ?? []), ...(R.ionic ?? []), ...Object.keys(R.truncated ?? {}), ...(R.fields ?? []).flatMap((F) => [F.metal, F.z, F.x ?? F.z, ...F.ligands.map((l) => l.a)])]) if (!(id in C.idx)) err(tag + `spectators / truncated / fields 引用了不存在的原子 ${id}`);
+    // three-centre bonds: two defined bonds that meet at the central atom, present in at least one stable frame
+    (R.special ?? []).forEach((s) => {
+      const [x, c, y] = s.atoms;
+      const j1 = C.bidx[`${x}-${c}`];
+      const j2 = C.bidx[`${c}-${y}`];
+      const nm = `${s.kind} ${s.atoms.join('–')}`;
+      if (j1 === undefined || j2 === undefined) {
+        err(tag + `${nm} 缺少对应的键`);
+        return;
+      }
+      const on = K.filter((k) => !k.src.ts && specialWeight(s, k.bo[j1], k.bo[j2]) > 0.999);
+      if (!on.length) err(tag + `${nm} 在任何稳定结构帧中都不存在`);
+      if (s.kind === '3c4e') {
+        if (SECOND_ROW.has(atomEl.get(c)!)) err(tag + `${nm} 的中心原子不能是第二周期元素`);
+        on.forEach((k) => {
+          const [p, q, r] = [x, c, y].map((id) => k.pos[C.idx[id]]);
+          const cos = vdot(vnorm(vsub(p, q)), vnorm(vsub(r, q)));
+          if (cos > -0.94) err(tag + `${nm} 应接近直线，实际 ${Math.round((Math.acos(cos) * 180) / Math.PI)}°`);
+        });
+      }
+    });
     // the number of unpaired electrons keeps its parity as long as the metals of a frame are all given
     const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0));
     if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对 d 电子总数的奇偶不一致：${nu.join('、')}`);
@@ -108,6 +130,11 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
       for (const key in k.q) tot += formalOf(k.q[key]);
       if (tot !== R.netCharge) err(tag + `${fn}：形式电荷合计 ${tot}，应为 ${R.netCharge}`);
       const exc = k.src.exceptions ?? {};
+      // bonds that are halves of a three-centre two-electron bond in this frame
+      const half = new Set((R.special ?? []).filter((s) => s.kind === '3c2e').flatMap((s) => {
+        const j = [C.bidx[`${s.atoms[0]}-${s.atoms[1]}`], C.bidx[`${s.atoms[1]}-${s.atoms[2]}`]];
+        return j.every((i) => i !== undefined && k.bo[i] === 0.5) ? j : [];
+      }));
       const radDeclared = new Set(k.src.radicals ?? []);
       const radFound = new Set<string>();
       R.atoms.forEach((a) => {
@@ -115,10 +142,12 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         let bs = 0;
         let dative = 0;
         let frac = false;
+        let tc = 0; // halves of three-centre bonds at this atom
         R.bonds.forEach((b, j) => {
           if (b.a !== a.id && b.b !== a.id) return;
           const o = k.bo[j];
-          if (Math.abs(o - Math.round(o)) > 1e-6) frac = true;
+          if (half.has(j)) tc++;
+          else if (Math.abs(o - Math.round(o)) > 1e-6) frac = true;
           if (b.dative) {
             if (b.dative === a.id && o > 0.5) dative++;
             else if (b.dative !== a.id && !R.ionic?.includes(a.id)) bs += o;
@@ -143,7 +172,9 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         const fc = v - 2 * (lp2 + dative) - rad - bs;
         const dec = formalOf(k.q[a.id]);
         if (fc !== dec) err(tag + `${fn}：${a.id} 计算形式电荷 ${fc}，标注 ${dec}`);
-        const ne = 2 * bs + 2 * (lp2 + dative) + rad;
+        // each 3c2e bond gives an end atom 2 electrons (order 0.5 counts 1, so add 1); its centre sees one pair, not two halves
+        const centre = (R.special ?? []).some((s) => s.kind === '3c2e' && s.atoms[1] === a.id);
+        const ne = 2 * bs + 2 * (lp2 + dative) + rad + (centre ? 0 : tc);
         if (a.el === 'H' || a.el === 'D') {
           if (ne !== 2) err(tag + `${fn}：${a.id} 价电子数 ${ne}（应为 2）`);
         } else if (SECOND_ROW.has(a.el)) {

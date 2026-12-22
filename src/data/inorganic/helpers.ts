@@ -66,6 +66,31 @@ export const waterLps = (p: string, partner: string, on1 = 1): LpDef[] => [
   { id: p + '2', atom: p, opp: [p + 'a', p + 'b', partner] },
 ];
 
+/* ---------- water attacking a main-group centre X at the origin along +x (O at ox, or anywhere) ---------- */
+
+/** direction of the O–H that will be given away, and of the O–H that stays */
+export const OA: Vec3 = vnorm([0.4, -0.92, 0]);
+export const OB: Vec3 = vnorm([0.38, 0.45, 0.81]);
+/** H₂O (O, A = acidic H at distance h, Hb) with an optional second water W at distance w along O–A that takes A */
+export function attack(ox: number | Vec3, h: number, w?: number): Pos {
+  const O: Vec3 = typeof ox === 'number' ? [ox, 0, 0] : ox;
+  return { O, A: vfrom(O, OA, h), Hb: vfrom(O, OB, 0.97), ...(w ? water('W', vfrom(O, OA, w), vmul(OA, -1), 30, [0, 0, 1]) : {}) };
+}
+export const attackAtoms: AtomDef[] = [{ id: 'O', el: 'O' }, { id: 'A', el: 'H' }, { id: 'Hb', el: 'H' }, { id: 'W', el: 'O' }, { id: 'Wa', el: 'H' }, { id: 'Wb', el: 'H' }];
+export const attackBonds = (X: string): BondDef[] => [
+  { a: X, b: 'O', o: 0 }, { a: 'O', b: 'A', o: 1 }, { a: 'O', b: 'Hb', o: 1 }, { a: 'W', b: 'A', o: 0 }, { a: 'W', b: 'Wa', o: 1 }, { a: 'W', b: 'Wb', o: 1 },
+];
+/** o1: pair used on X; o2: stays on O; o3: pair left behind by A; W1/W2 on the second water */
+export const attackLps = (X: string): LpDef[] => [
+  { id: 'o1', atom: 'O', toward: X }, { id: 'o2', atom: 'O', opp: ['A', 'Hb', X] }, { id: 'o3', atom: 'O', toward: 'A', on: 0 }, ...waterLps('W', 'A'),
+];
+/** n directions at angle th from +x, first one at azimuth `az` measured from +y */
+export const crown = (n: number, th: number, az = 90): Vec3[] =>
+  Array.from({ length: n }, (_, i) => {
+    const f = (az + (360 * i) / n) * D2R;
+    return [Math.cos(th * D2R), Math.sin(th * D2R) * Math.cos(f), Math.sin(th * D2R) * Math.sin(f)];
+  });
+
 /** orbitals of a proton transfer D–H···A: lone pair of A with σ* of D–H (in phase between A and H) */
 export const protonOrbs = (D: string, H: string, A: string, scale = 1): Lobe[] => [
   { at: A, toward: H, len: 1.15 * scale, w: 0.8 * scale, ph: 1 },
