@@ -61,6 +61,26 @@ npm run test:single    # 用 file:// 打开单文件版逐个测试
 - 报告错误：在仓库的 Issues 中新建，选择“化学错误”或“网站问题”模板。网站的每个条目页都有“报告错误”链接，会自动带上页面位置。
 - 参与贡献：见 [CONTRIBUTING.md](CONTRIBUTING.md)。外部贡献要先通过全部验证，并经维护者同意后合并。
 
+## 开放数据
+
+构建时（`npm run build`）把站内数据写到 `dist/open-data/`，也可以在“关于”页下载：
+
+| 文件 | 内容 | 许可证 |
+|---|---|---|
+| `chemical-universe-open-data.zip` | 除水中 pKa 表以外的全部数据 | CC BY 4.0 |
+| `chemical-universe-pka-water-cc-by-nc.zip` | 水中 pKa 表（选自 IUPAC 数据集） | CC BY-NC 4.0，不得商用 |
+| `index.json` | 全部数据集的清单 | — |
+| `<数据集>.json`、`<数据集>.csv` | 单个数据集：`reactions`、`knowledge`、`glossary`、`learning-paths`、`table-<表 ID>` | 见文件内 `licence` |
+
+- **JSON**：`format`（格式版本）、`id`、`name`、`licence`、`licence_url`、`attribution`、`sources`（来源及其版权归属）、`columns`（每列的键名和中英文说明）、`rows`（每行一个对象，没有数据的为 `null`）。
+- **CSV**：UTF-8（带 BOM），逗号分隔，第一行是列的键名，与 JSON 的 `columns` 相同；没有数据的为空；一格里有多个值时用 ` | ` 隔开。少数文字以 `=` 开头（例如 `=CH₂`），用 Excel 打开时请按“文本”导入，否则会被当成公式。
+- 引自其他出版物的实测值（`table-*`）仍受原来源的条款约束。
+- 代码在 `scripts/export/`；`npm run validate` 会把每个文件读回来与站内数据比较。
+
+格式版本：
+
+- **1.0**（2026-12-22）：首个版本，18 个数据集。
+
 ## 许可证
 
 - **代码**：MIT，见 [LICENSE](LICENSE)。包括 `src/`（下列内容文件除外）、`scripts/`、`tests/`、配置文件，以及界面词典 `src/i18n/index.ts`。

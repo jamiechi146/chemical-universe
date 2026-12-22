@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { dbg, implemented, implementedKnowledge, settle, watchErrors } from '../e2e/util.ts';
@@ -33,6 +34,10 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await expect(page.locator('.pkd .st svg')).toBeVisible();
   await open(page, '#/paths/organic-undergraduate');
   await expect(page.locator('.psteps > li')).toHaveCount(107);
+  await open(page, '#/about');
+  const [zip] = await Promise.all([page.waitForEvent('download'), page.locator('#about-data a.btn').first().click()]);
+  expect(zip.suggestedFilename()).toBe('chemical-universe-open-data.zip');
+  expect(statSync((await zip.path())!).size).toBeGreaterThan(100_000);
   await open(page, '#/dev/structure');
   await expect(page.locator('#sform')).toHaveText('C4H10O');
   await open(page, '#/library');

@@ -35,7 +35,7 @@
   5. 数据表：与有机相关的分区及元素与周期表分区（`docs/spec/data-tables.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 方案 `docs/proposals/data-tables.md` 已全部批准；内容清单 `docs/data/tables-organic.md`（15 张表）已批准；试点 T01 周期表已完成，待确认。
   6. 有机术语表补全（随内容同步补充）：2026-12-22 由 42 个补到 143 个，只收站内实际出现的词；芬兰文 12 个已由 Finto（芬兰国家图书馆词表）核实，其余日文、芬兰文写明佐证并标“待核实”。
   7. 有机学习路径（先修关系生成，审批前显示“草案”）。2026-12-22 方案 `docs/proposals/learning-paths.md` 已批准并实现：5 条路径覆盖 176 个条目；先修条目写在 `docs/catalog.md` 新列；数据 `src/data/paths/organic.ts`，计算 `src/paths.ts`，页面 `src/pages/paths.ts`；“学过了”只存本机浏览器（`cu.learnt`）。各阶段的说明文字待审核。
-  8. 开放数据导出（先导出有机内容）。
+  8. 开放数据导出（先导出有机内容）。2026-12-22 **已完成**：18 个数据集，各有 JSON 和 CSV；主包 CC BY 4.0，水中 pKa 单独打包（CC BY-NC 4.0）。代码 `scripts/export/`，构建时写到 `dist/open-data/`，单文件版把两个包放在页面里；入口在“关于”页；格式版本 1.0 写在 README。以后新增数据集：在 `scripts/export/datasets.ts` 加一项，并在 README 记一行版本。
 - 待确认：推送到 GitHub、仓库公开、首次部署。
 
 ## 站点框架

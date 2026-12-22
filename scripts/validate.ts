@@ -1006,6 +1006,50 @@ let pathCount = 0;
   pathCount = PATHS.length;
 }
 
+// 2n. open data (scripts/export): every file can be read back and says the same as the site's data
+let openCount = 0;
+{
+  const X = (await import(pathToFileURL(join(root, 'scripts/export/files.ts')).href)) as typeof import('./export/files.ts');
+  const { sets, files } = await X.openData();
+  const bad = (m: string) => issues.push(`open data: ${m}`);
+  const text = (name: string) => new TextDecoder().decode(files.find((f) => f.name === name)!.data);
+  const ids = new Set<string>();
+  for (const d of sets) {
+    if (ids.has(d.id)) bad(`${d.id} 重复`);
+    ids.add(d.id);
+    if (!d.rows.length || d.columns.some((c) => !/^[a-z][a-z0-9_]*$/.test(c.key) || !c.zh || !c.en)) bad(`${d.id} 没有数据，或列说明不完整`);
+    if (d.id.startsWith('table-') && !d.sources.length) bad(`${d.id} 没有来源`);
+    const j = JSON.parse(text(`${d.id}.json`)) as { format: string; licence: string; columns: unknown[]; rows: Record<string, unknown>[] };
+    if (JSON.stringify(j.rows) !== JSON.stringify(d.rows) || j.licence !== d.licence || !j.format) bad(`${d.id}.json 读回后与站内数据不一致`);
+    const csv = X.parseCsv(text(`${d.id}.csv`));
+    const keys = d.columns.map((c) => c.key);
+    if (csv[0].join() !== keys.join() || csv.length !== d.rows.length + 1) bad(`${d.id}.csv 的表头或行数不对`);
+    d.rows.forEach((r, i) => {
+      if (Object.keys(r).sort().join() !== [...keys].sort().join()) bad(`${d.id} 第 ${i + 1} 行的字段与列说明不一致`);
+      keys.forEach((k, n) => {
+        const v = r[k];
+        if (typeof v === 'number' && !Number.isFinite(v)) bad(`${d.id} 第 ${i + 1} 行 ${k} 不是有限的数`);
+        if (Array.isArray(v) && v.some((x) => !x || x.includes(' | '))) bad(`${d.id} 第 ${i + 1} 行 ${k} 含有空项或分隔符`);
+        const back = csv[i + 1]?.[n];
+        if (back !== (v === null ? '' : Array.isArray(v) ? v.join(' | ') : String(v))) bad(`${d.id}.csv 第 ${i + 1} 行 ${k} 读回后不一致`);
+      });
+    });
+  }
+  // complete: every item, term and finished table is there, and only the pKa table is outside CC BY 4.0
+  const of = (id: string) => sets.find((d) => d.id === id)!.rows;
+  if (of('reactions').map((r) => r.code).join() !== parsed.entries.map((e) => e.code).join()) bad('reactions 与反应目录不一致');
+  if (of('knowledge').map((r) => r.code).join() !== kParsed.entries.map((e) => e.code).join()) bad('knowledge 与知识目录不一致');
+  if (of('glossary').length !== glossaryCount) bad('glossary 的术语数不对');
+  if (of('reactions').some((r) => !(r.sources as string[]).length || (r.sources as string[]).some((x) => /undefined/.test(x)))) bad('reactions 有条目缺少出处');
+  const { SECTIONS } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
+  for (const x of SECTIONS.flatMap((s) => s.tables)) if (x.ready !== ids.has(`table-${x.id}`)) bad(`数据表 ${x.id} ${x.ready ? '没有导出' : '尚未完成却被导出'}`);
+  if (sets.filter((d) => d.licence !== 'CC BY 4.0').map((d) => d.id).join() !== 'table-pka-water') bad('不采用 CC BY 4.0 的应只有水中 pKa 表');
+  const readme = readFileSync(join(root, 'README.md'), 'utf8') + readFileSync(join(root, 'README.en.md'), 'utf8');
+  const { FORMAT } = (await import(pathToFileURL(join(root, 'scripts/export/datasets.ts')).href)) as typeof import('./export/datasets.ts');
+  if (readme.split(`**${FORMAT}**`).length < 3) bad(`README（中英文）没有写明格式版本 ${FORMAT}`);
+  openCount = sets.length;
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -1061,6 +1105,7 @@ console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实�
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语（芬兰语已核实 ${glossaryVerified.fi} 个，日文已核实 ${glossaryVerified.ja} 个）`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
+console.log(`开放数据：${openCount} 个数据集`);
 console.log(`学习路径：${pathCount} 条`);
 console.log(`数据表：已完成 ${tableCount} 张`);
 if (pkaDiff.length) console.log(`pKa 与知识页 OG-K09 不同（知识页 / 数据表）：${pkaDiff.join('；')}`);

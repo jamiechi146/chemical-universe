@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SHOTS, implemented, implementedKnowledge, openReaction, watchErrors } from './util.ts';
 import { CATALOG } from '../../src/data/organic/catalog.generated.ts';
@@ -111,7 +112,24 @@ test('about page and reserved section routes', async ({ page }) => {
   for (const id of ['purpose', 'license', 'ai', 'privacy', 'report']) await expect(page.locator(`#about-${id}`)).toBeVisible();
   await expect(page.locator('#about-license')).toContainText('MIT');
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
+  // open data: both packages and every separate file can be downloaded and read
+  await page.locator('#about-data .dall > summary').click();
+  await expect(page.locator('#about-data tbody tr')).toHaveCount(18);
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
+  for (const a of await page.locator('#about-data a.btn').all()) {
+    const [dl] = await Promise.all([page.waitForEvent('download'), a.click()]);
+    expect(dl.suggestedFilename()).toMatch(/^chemical-universe-.*\.zip$/);
+    const zip = readFileSync((await dl.path())!);
+    expect(zip.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004');
+    expect(zip.length).toBeGreaterThan(5000);
+  }
+  const files = await page.locator('#about-data tbody a').evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
+  expect(files).toHaveLength(36);
+  for (const f of files) {
+    const text = await page.evaluate(async (u) => { const r = await fetch(u); return r.ok ? r.text() : ''; }, f);
+    if (f.endsWith('.json')) expect((JSON.parse(text) as { rows: unknown[] }).rows.length).toBeGreaterThan(10);
+    else expect(text.split('\r\n').length).toBeGreaterThan(10);
+  }
   for (const r of ['books', 'practice', 'synthesis', 'compute']) {
     await page.goto(`./#/${r}`);
     await expect(page.locator('.notyet')).toContainText('建设中');

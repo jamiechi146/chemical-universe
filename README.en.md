@@ -61,6 +61,26 @@ The interface is available in Chinese, English, Japanese and Finnish (dropdown a
 - Reporting errors: open an issue in the repository and choose the "Chemistry error" or "Website problem" template. Every item page of the site has a "Report an error" link that fills in the page location.
 - Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md). External contributions must pass all checks and are merged only with the maintainer's approval.
 
+## Open data
+
+The build (`npm run build`) writes the data of the site to `dist/open-data/`; they can also be downloaded from the About page:
+
+| File | Contents | Licence |
+|---|---|---|
+| `chemical-universe-open-data.zip` | all data except the table of pKa in water | CC BY 4.0 |
+| `chemical-universe-pka-water-cc-by-nc.zip` | pKa in water (a selection from the IUPAC dataset) | CC BY-NC 4.0, non-commercial |
+| `index.json` | list of all datasets | — |
+| `<dataset>.json`, `<dataset>.csv` | one dataset: `reactions`, `knowledge`, `glossary`, `learning-paths`, `table-<table id>` | see `licence` in the file |
+
+- **JSON**: `format` (format version), `id`, `name`, `licence`, `licence_url`, `attribution`, `sources` (with their rights), `columns` (key and description of every column in Chinese and English), `rows` (one object per row, `null` where there is no data).
+- **CSV**: UTF-8 with a byte-order mark, comma-separated; the first line holds the column keys, the same as `columns` in the JSON file; empty where there is no data; several values in one cell are separated by ` | `. A few texts begin with `=` (such as `=CH₂`): import them into Excel as text, or it takes them for formulas.
+- Measured values quoted from other publications (`table-*`) stay subject to the terms of their sources.
+- The code is in `scripts/export/`; `npm run validate` reads every file back and compares it with the data of the site.
+
+Format versions:
+
+- **1.0** (2026-12-22): first version, 18 datasets.
+
 ## Licences
 
 - **Code**: MIT, see [LICENSE](LICENSE). This covers `src/` (except the content files below), `scripts/`, `tests/`, configuration files and the interface dictionary `src/i18n/index.ts`.

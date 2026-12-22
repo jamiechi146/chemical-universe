@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { notesPlugin } from './scripts/notes/vite-plugin.ts';
+import { openDataPlugin } from './scripts/export/vite-plugin.ts';
 import { pwaPlugin } from './scripts/pwa/vite-plugin.ts';
 
 // Relative base so dist/ works from any static server path (hash routing, no server rewrites needed).
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   return {
     base: './',
-    plugins: [notesPlugin(), pwaPlugin()],
+    plugins: [notesPlugin(), openDataPlugin(), pwaPlugin()],
     build: {
       outDir: single ? 'dist-single' : 'dist',
       target: 'es2022',
