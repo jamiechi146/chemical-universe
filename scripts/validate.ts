@@ -802,7 +802,9 @@ let sourcesPending = 0;
       if ('book' in r) {
         const b = BOOKS.find((x) => x.id === r.book);
         if (!b) issues.push(`sources: ${key} 引用了未登记的书 ${r.book}`);
-        else if (r.status === 'checked' && !b.toc.some((c) => c.n === r.chapter)) issues.push(`sources: ${key} 标为已核对，但 ${r.book} 的目录中没有第 ${r.chapter} 章`);
+        else if (r.chapter === undefined) {
+          if (!r.section || !b.entries?.includes(r.section)) issues.push(`sources: ${key} 在 ${r.book} 中的词条 ${r.section ?? '（空）'} 未登记`);
+        } else if (r.status === 'checked' && !b.toc.some((c) => c.n === r.chapter)) issues.push(`sources: ${key} 标为已核对，但 ${r.book} 的目录中没有第 ${r.chapter} 章`);
       } else if (r.status === 'checked' && !/^10\.\d{4,}\//.test(r.doi)) issues.push(`sources: ${key} 的论文标为已核对，但没有有效的 DOI`);
     }
   }

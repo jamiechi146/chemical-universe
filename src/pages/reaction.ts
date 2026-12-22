@@ -310,6 +310,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     try {
       rx = await s.reactions.loaders[`${mod}/${id}`]();
     } catch (err) {
+      if (token !== ui.token) return;
       showNotFound(t('dataLoadFail') + String((err as Error)?.message ?? err));
       return;
     }
@@ -562,6 +563,8 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       void select(params[0], params[1]);
     },
     destroy() {
+      // a load still under way must not touch the page once it is gone
+      ui.token++;
       layout.destroy();
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKey);

@@ -12,11 +12,14 @@ export interface Book {
   year: number;
   /** table of contents (chapter number and title), filled from the book; empty until checked */
   toc: { n: number; title: string }[];
+  /** books arranged by entry instead of chapter: the entries used here */
+  entries?: string[];
 }
 
 export interface BookRef {
   book: string;
-  chapter: number;
+  /** left out for books without chapters */
+  chapter?: number;
   /** section heading as printed in the book (optional) */
   section?: string;
   status: 'checked' | 'tbd';

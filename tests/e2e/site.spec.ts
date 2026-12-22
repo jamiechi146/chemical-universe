@@ -305,7 +305,11 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');
   // sources section: entries from src/data/organic/reaction-sources.ts, or "source to be added"
   await expect(page.locator('#srcSec h3')).toHaveText('出处');
+  // every reaction names its textbooks: chapter and section, or the entry of a book without chapters
   await expect(page.locator('#sources li')).not.toHaveCount(0);
+  await expect(page.locator('#sources')).toContainText('Clayden');
+  await expect(page.locator('#sources .tbd')).toHaveCount(0);
+  await expect(page.locator('#sources')).not.toContainText('undefined');
   const report = page.locator('#bReport');
   await report.focus();
   const href = await report.getAttribute('href');
@@ -776,6 +780,25 @@ test('learning paths on a phone and in the other languages', async ({ browser })
     w.check();
     await ctx.close();
   }
+});
+
+test('leaving a reaction page while it is still loading causes no error', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./#/paths');
+  await expect(page.locator('.pcardl')).toHaveCount(5);
+  // open reactions whose data is not loaded yet and leave at once, at different moments of the load
+  await page.evaluate(async () => {
+    const ids = ['substitution/sn2', 'addition/cyanohydrin', 'pericyclic/diels-alder', 'carbonyl/aldol', 'radical/kolbe', 'reduction/birch', 'oxidation/swern', 'rearrangement/curtius'];
+    for (const [i, id] of ids.entries()) {
+      location.hash = `#/organic/${id}`;
+      await new Promise((r) => setTimeout(r, i * 12));
+      location.hash = '#/paths';
+      await new Promise((r) => setTimeout(r, 60));
+    }
+  });
+  await expect(page.locator('.pcardl')).toHaveCount(5);
+  await page.waitForTimeout(500);
+  w.check();
 });
 
 test('site search also finds glossary terms', async ({ page }) => {
