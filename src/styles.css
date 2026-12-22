@@ -188,7 +188,6 @@ a.item:hover { background: var(--soft); }
 span.item { color: var(--faint-text); }
 #stage { grid-area: stage; position: relative; overflow: hidden; background: var(--stage); container-type: inline-size; }
 /* a narrow stage: the legend moves to the bottom so it never covers the title */
-@container (max-width: 640px) { #ovTitle { right: 12px; } #ovLegend { top: auto; bottom: 46px; right: 8px; } #ovMetal { display: none; } }
 #gl { position: absolute; inset: 0; }
 #gl canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #gl canvas:active { cursor: grabbing; }
@@ -216,6 +215,8 @@ span.item { color: var(--faint-text); }
 .mtbox .eu, .mtbox .ed { fill: none; stroke: var(--rds); stroke-width: 1.4; }
 #ovPhoto { left: 14px; bottom: 46px; background: #f4ecff; border: 1px solid #c9b3ec; color: #4b2a85; border-radius: 6px; padding: 3px 10px; font-weight: 600; }
 #ovHint { right: 12px; bottom: 14px; color: var(--muted); font-size: 11px; }
+/* narrow stage: must come after the rules above, which have the same specificity */
+@container (max-width: 640px) { #ovTitle { right: 12px; } #ovLegend { top: auto; bottom: 46px; right: 8px; } #ovMetal { display: none; } }
 #err { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
 #err div { max-width: 440px; background: var(--panel); border: 1px solid var(--rds); color: var(--rds); border-radius: 8px; padding: 16px 18px; line-height: 1.6; }
 #right { grid-area: right; overflow: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 16px; container-type: inline-size; }

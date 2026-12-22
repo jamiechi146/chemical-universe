@@ -95,7 +95,7 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
       }),
     );
 
-    for (const id of [...(R.spectators ?? []), ...Object.keys(R.truncated ?? {}), ...(R.fields ?? []).flatMap((F) => [F.metal, F.z, F.x ?? F.z, ...F.ligands.map((l) => l.a)])]) if (!(id in C.idx)) err(tag + `spectators / truncated / fields 引用了不存在的原子 ${id}`);
+    for (const id of [...(R.spectators ?? []), ...(R.ionic ?? []), ...Object.keys(R.truncated ?? {}), ...(R.fields ?? []).flatMap((F) => [F.metal, F.z, F.x ?? F.z, ...F.ligands.map((l) => l.a)])]) if (!(id in C.idx)) err(tag + `spectators / truncated / fields 引用了不存在的原子 ${id}`);
     // the number of unpaired electrons keeps its parity as long as the metals of a frame are all given
     const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0));
     if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对 d 电子总数的奇偶不一致：${nu.join('、')}`);
@@ -121,7 +121,7 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
           if (Math.abs(o - Math.round(o)) > 1e-6) frac = true;
           if (b.dative) {
             if (b.dative === a.id && o > 0.5) dative++;
-            else if (b.dative !== a.id) bs += o;
+            else if (b.dative !== a.id && !R.ionic?.includes(a.id)) bs += o;
           } else bs += o;
         });
         let lp2 = 0;

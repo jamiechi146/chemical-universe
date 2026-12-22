@@ -1,6 +1,6 @@
 // Geometry and orbital building blocks for coordination compounds (plain data helpers, no engine code).
-import type { AtomDef, BondDef, Lobe, Vec3 } from '../../engine/types.ts';
-import { D2R, basis, vadd, vfrom, vmul, vnorm } from '../../engine/geom.ts';
+import type { ArrowDef, AtomDef, BondDef, Lobe, LpDef, Vec3 } from '../../engine/types.ts';
+import { D2R, basis, tet3, vadd, vfrom, vmul, vnorm } from '../../engine/geom.ts';
 
 export type Pos = Record<string, Vec3>;
 
@@ -46,4 +46,35 @@ export const d4 = (at: string, u: Vec3, v: Vec3, ph: 1 | -1, len = 1.2, w = 0.7)
   { at, dir: vmul(u, -1), len, w, ph },
   { at, dir: v, len, w, ph: -ph as 1 | -1 },
   { at, dir: vmul(v, -1), len, w, ph: -ph as 1 | -1 },
+];
+
+/* ---------- free molecules and proton transfer ---------- */
+
+/** H₂O (atoms p, pa, pb) whose third tetrahedral direction d is free for a partner; the fourth holds a lone pair */
+export function water(p: string, O: Vec3, d: Vec3, roll = 0, hint?: Vec3): Pos {
+  const t = tet3(vmul(vnorm(d), -1), hint, roll);
+  return { [p]: O, [p + 'a']: vfrom(O, t[0], 0.97), [p + 'b']: vfrom(O, t[1], 0.97) };
+}
+/** NH₃ (p, pa, pb, pc) with its lone pair along d */
+export function ammonia(p: string, N: Vec3, d: Vec3, roll = 0, hint?: Vec3): Pos {
+  const t = tet3(vmul(vnorm(d), -1), hint, roll);
+  return { [p]: N, ...Object.fromEntries(t.map((u, i) => [p + 'abc'[i], vfrom(N, u, 1.02)])) };
+}
+/** lone pairs of a water: `p1` towards the partner, `p2` in the last tetrahedral direction */
+export const waterLps = (p: string, partner: string, on1 = 1): LpDef[] => [
+  { id: p + '1', atom: p, toward: partner, on: on1 },
+  { id: p + '2', atom: p, opp: [p + 'a', p + 'b', partner] },
+];
+
+/** orbitals of a proton transfer D–H···A: lone pair of A with σ* of D–H (in phase between A and H) */
+export const protonOrbs = (D: string, H: string, A: string, scale = 1): Lobe[] => [
+  { at: A, toward: H, len: 1.15 * scale, w: 0.8 * scale, ph: 1 },
+  { at: H, toward: A, len: 0.7 * scale, w: 0.6 * scale, ph: 1 },
+  { at: D, toward: H, len: 0.75 * scale, w: 0.5 * scale, ph: -1 },
+  { at: D, away: H, len: 0.65 * scale, w: 0.45 * scale, ph: 1 },
+];
+/** the two arrows of a proton transfer */
+export const protonArrows = (D: string, H: string, A: string, lp: string, side: Vec3 = [0, 1, 0]): ArrowDef[] => [
+  { id: `${A}${H}`, from: { lp }, to: { atom: H }, side },
+  { id: `${D}${H}`, from: { bond: [D, H] }, to: { atom: D }, side },
 ];

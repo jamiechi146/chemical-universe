@@ -1006,6 +1006,16 @@ for (const k of implementedKnowledge()) {
   });
 }
 
+test('narrow stage: the legend keeps its own height and stays clear of the title', async ({ page }) => {
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await openReaction(page, 'substitution', 'sn2');
+  const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+  const [stage, legend, title] = [await box('#stage'), await box('#ovLegend'), await box('#ovTitle')];
+  expect(stage.width).toBeLessThan(640);
+  expect(legend.height).toBeLessThan(150);
+  expect(legend.y).toBeGreaterThan(title.y + title.height);
+});
+
 test('inorganic pilots: metal states follow the frames, spectator layer, orbital diagram and search', async ({ page }) => {
   const w = watchErrors(page);
   await openReaction(page, 'electron-transfer', 'inner-sphere', 'inorganic');

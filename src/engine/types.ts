@@ -241,6 +241,8 @@ export interface ReactionBody {
   fields?: FieldDef[];
   /** atoms that take no part (spectator ligands): drawn thin and pale, can be hidden */
   spectators?: string[];
+  /** main-group atoms counted ionically like the metals: a dative bond leaves both electrons on its donor (Al³⁺ aqua ions) */
+  ionic?: string[];
   /** what the drawing leaves out or replaces; shown as a "simplified" badge */
   simplified?: string;
   /** atoms at which a larger group was cut off, with what was there */
