@@ -221,7 +221,12 @@
 - 第 5 批已完成：K23 ¹H NMR、K24 ¹³C NMR 与 DEPT（新类型 `nmr-spectrum`：一级多重峰、AB 精确解、DEPT 相位）、K25 红外光谱（新类型 `ir-spectrum`：H₂O、CO₂ 振动模式与红外活性，官能团特征吸收与 Hooke 估算）、K26 质谱（新类型 `ms-fragmentation`：m/z 与同位素峰簇由分子式计算）、K27 电子计数（新类型 `electron-count`：共价法与离子法）。
 - 有机知识部分 27 / 27 全部完成（2026-11-27）。下一步按阶段 4 的顺序：149 个反应补出处——方案 `docs/proposals/reaction-sources.md` 已批准（2026-11-27）。已完成：书目登记 `src/data/sources/books.ts`（5 本，目录待填）、出处文件 `src/data/organic/reaction-sources.ts`（暂空）、机理页“出处”一节（无出处时显示“出处待补”）和校验。等你提供教材 PDF 路径或目录后，按模块填写，第一批为取代反应。
 
-## 无机化学 · 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
+## 无机化学
+
+- 2026-12-22 目录草案已写好，**待审批**：反应 124 个（12 个模块，`docs/catalog/inorganic-reactions.md`），知识 89 个（13 个模块，`docs/catalog/inorganic-knowledge.md`，逐章对照 Miessler 5e、Cotton 3e、Albright 2e、Crabtree 7e）。审批前不写数据文件。
+- 下一步：审批后写扩展方案（17 种新可视化类型；反应编号为三位数，目录解析程序要相应扩展）。
+
+## 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 
 - 反应、知识：均未开始（路线图阶段 6）。
 
