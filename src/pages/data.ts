@@ -97,21 +97,37 @@ function range(p: (typeof PROPS)[number]): [number, number] {
   return [Math.min(...v), Math.max(...v)];
 }
 
-function grid(p: (typeof PROPS)[number]): string {
+/** what the cells show: the block (cells carry the atomic weight), or one property as a heat map */
+type View = 'block' | PropId;
+const BLOCKS = ['s', 'p', 'd', 'f'] as const;
+
+function grid(view: View): string {
+  const p = PROPS.find((x) => x.id === view) ?? PROPS[0];
   const [lo, hi] = range(p);
   const cells = ELEMENTS.map((e) => {
     const v = p.value(e);
     const { row, col } = cell(e.z);
     const text = v === null ? '' : p.id === 'ie' ? ieMark(e, p.text(e)) : p.text(e);
     const said = v === null ? gap(p.id) : `${text}${p.unit ? ' ' + p.unit : ''}`;
-    const label = `${e.z} ${e.sym} ${pair(e)}, ${t(PROP_LABEL[p.id])}: ${said}`;
-    return `<a class="el${v === null ? ' none' : ''}" href="#/data/elements/${e.sym}" data-z="${e.z}" style="grid-row:${row + 1};grid-column:${col + 1};${v === null ? '' : shade((v - lo) / (hi - lo))}" aria-label="${esc(label)}" title="${esc(label)}"><i>${e.z}</i><b>${e.sym}</b><span>${esc(lang() === 'zh' ? e.zh : e.en)}</span><em>${esc(text || '—')}</em></a>`;
+    const b = block(e.z);
+    const byBlock = view === 'block';
+    const label = `${e.z} ${e.sym} ${pair(e)}, ${byBlock ? `${t('dtBlockOf', { b })}, ` : ''}${t(PROP_LABEL[p.id])}: ${said}`;
+    const cls = byBlock ? ` blk-${b.replace('/', '')}` : v === null ? ' none' : '';
+    return `<button type="button" class="el${cls}" data-sym="${e.sym}" aria-pressed="false" style="grid-row:${row + 1};grid-column:${col + 1};${byBlock || v === null ? '' : shade((v - lo) / (hi - lo))}" aria-label="${esc(label)}" title="${esc(label)}"><i>${e.z}${byBlock ? `<u>${b}</u>` : ''}</i><b>${e.sym}</b><span>${esc(lang() === 'zh' ? e.zh : e.en)}</span><em>${esc(text || '—')}</em></button>`;
   }).join('');
   const heads =
     Array.from({ length: 18 }, (_, i) => `<span class="gh" style="grid-row:1;grid-column:${i + 2}">${i + 1}</span>`).join('') +
     Array.from({ length: 7 }, (_, i) => `<span class="gh" style="grid-row:${i + 2};grid-column:1">${i + 1}</span>`).join('') +
     `<span class="slot" style="grid-row:7;grid-column:4">57–71</span><span class="slot" style="grid-row:8;grid-column:4">89–103</span>`;
   return heads + cells;
+}
+
+/** card of the chosen element, shown on the periodic-table page itself */
+function card(e: ElementRow): string {
+  const g = group(e.z);
+  const row = (k: UiKey, html: string) => `<div><dt>${esc(t(k))}</dt><dd>${html}</dd></div>`;
+  return `<div class="pc-head"><div class="elbox"><i>${e.z}</i><b>${e.sym}</b></div><div><h2>${esc(pair(e))}</h2><p>${esc(t('dtPeriod'))} ${period(e.z)} · ${esc(t('dtGroup'))} ${g ?? '—'} · ${esc(t('dtBlockOf', { b: block(e.z) }))}</p><a href="#/data/elements/${e.sym}">${esc(t('dtOpen'))}</a></div><button type="button" class="pc-x" aria-label="${esc(t('dtClose'))}" title="${esc(t('dtClose'))}">×</button></div>
+    <dl>${row('dtAw', e.aw ? esc(e.aw) : '—')}${row('dtConf', e.conf ? confHtml(e.conf) : none())}${row('dtIe', e.ie ? `${esc(ieMark(e, e.ie))} eV` : none())}</dl>`;
 }
 
 /** property against atomic number: one line with gaps where there is no data */
@@ -171,30 +187,43 @@ const COLS: Col[] = [
 
 function periodicPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta) {
   const s = shell(root, [{ href: `#/data/${sec.id}`, label: main(sec) }, { label: main(tab) }], main(tab));
-  let prop: PropId = 'aw';
+  let view: View = 'block';
+  let picked = '';
   let sort = { key: 'z', dir: 1 };
   s.wrap.innerHTML = `<h1>${esc(pair(tab))}${statusBadge(REVIEW[REVIEW_KEY])}</h1><p class="lead">${esc(tab.desc)}</p>
-    <fieldset class="dseg"><legend>${esc(t('dtShow'))}</legend>${PROPS.map((p) => `<label><input type="radio" name="prop" value="${p.id}"${p.id === prop ? ' checked' : ''}><span>${esc(t(PROP_LABEL[p.id]))}</span></label>`).join('')}</fieldset>
-    <div class="dlegend"><span id="lgLo"></span><i aria-hidden="true"></i><span id="lgHi"></span><b class="el none" aria-hidden="true"></b><span id="lgNote"></span></div>
-    <div class="dscroll" tabindex="0" role="group" aria-label="${esc(main(tab))}"><div class="ptable"></div></div>
+    <fieldset class="dseg"><legend>${esc(t('dtShow'))}</legend>${(['block', ...PROPS.map((p) => p.id)] as View[]).map((v) => `<label><input type="radio" name="prop" value="${v}"${v === view ? ' checked' : ''}><span>${esc(t(v === 'block' ? 'dtByBlock' : PROP_LABEL[v]))}</span></label>`).join('')}</fieldset>
+    <div class="dlegend" id="lgBlock">${BLOCKS.map((b) => `<b class="el blk-${b}" aria-hidden="true"></b><span>${esc(t('dtBlockOf', { b }))}</span>`).join('')}<b class="el blk-df" aria-hidden="true"></b><span>${esc(t('dtBlockOf', { b: 'd/f' }))}<span class="disp">${esc(t('disputed'))}</span></span></div>
+    <div class="dlegend" id="lgScale"><span id="lgLo"></span><i aria-hidden="true"></i><span id="lgHi"></span><b class="el none" aria-hidden="true"></b><span id="lgNote"></span></div>
+    <div class="pbox"><div class="dscroll" tabindex="0" role="group" aria-label="${esc(main(tab))}"><div class="ptable"></div></div><div class="pcard empty" aria-live="polite"></div></div>
     <p class="dnote">第 3 族<span class="disp">存在争议</span>：一种画法把 La、Ac 放在 Sc、Y 的下面，另一种把 Lu、Lr 放在那里。前者的理由是 La 的基态有一个 5d 电子，没有 4f 电子；后者的理由是这样 f 区正好 14 列，而且按原子序数连续。这里把主表的位置留空，不选边。</p>
-    <h2>${esc(t('dtTrend'))}</h2>
-    <div class="dscroll"><div class="dtrend"></div></div><p class="dtip" aria-live="polite"></p>
-    <h2>${esc(t('dtAll'))}</h2>
+    <section id="trendSec"><h2>${esc(t('dtTrend'))}</h2>
+    <div class="dscroll"><div class="dtrend"></div></div><p class="dtip" aria-live="polite"></p></section>
+    <details class="dall"><summary>${esc(t('dtAll'))} <small>${esc(t('dtRows', { n: ELEMENTS.length }))}</small></summary>
     <div class="dtools"><input type="search" id="dq" placeholder="${esc(t('dtFilterPh'))}" aria-label="${esc(t('dtFilterPh'))}">
       <label>${esc(t('dtBlock'))} <select id="dblk"><option value="">${esc(t('dtAny'))}</option>${['s', 'p', 'd', 'f'].map((b) => `<option>${b}</option>`).join('')}</select></label>
       <span id="dcount" class="gcount" role="status"></span></div>
-    <div class="dscroll"><table class="dtable"><thead><tr>${COLS.map((c) => `<th scope="col" data-k="${c.key}"${c.num ? ' class="num"' : ''}><button type="button">${esc(t(c.label))}<span aria-hidden="true"></span></button></th>`).join('')}</tr></thead><tbody></tbody></table></div>
+    <div class="dscroll"><table class="dtable"><thead><tr>${COLS.map((c) => `<th scope="col" data-k="${c.key}"${c.num ? ' class="num"' : ''}><button type="button">${esc(t(c.label))}<span aria-hidden="true"></span></button></th>`).join('')}</tr></thead><tbody></tbody></table></div></details>
     <p class="dnote">${esc(t('dtIeNote'))}</p>
     <p class="dnote">电负性和共价半径要等核对原始论文后再加入，目前暂无数据。</p>
     ${sourcesHtml(SOURCES)}${reportLink()}`;
   const $ = <T extends Element = HTMLElement>(q: string) => s.wrap.querySelector<T>(q)!;
 
+  const drawCard = () => {
+    const e = ELEMENTS.find((x) => x.sym === picked);
+    const box = $('.pcard');
+    box.classList.toggle('empty', !e);
+    box.innerHTML = e ? card(e) : `<p>${esc(t('dtPick'))}</p>`;
+    s.wrap.querySelectorAll<HTMLElement>('.ptable .el').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.sym === picked)));
+  };
   const drawProp = () => {
-    const p = PROPS.find((x) => x.id === prop)!;
+    $('.ptable').innerHTML = grid(view);
+    drawCard();
+    const p = PROPS.find((x) => x.id === view);
+    $('#lgBlock').hidden = !!p;
+    $('#lgScale').hidden = $('#trendSec').hidden = !p;
+    if (!p) return;
     const [lo, hi] = range(p);
     const u = p.unit ? ' ' + p.unit : '';
-    $('.ptable').innerHTML = grid(p);
     $('#lgLo').textContent = `${+lo.toFixed(2)}${u}`;
     $('#lgHi').textContent = `${+hi.toFixed(2)}${u}`;
     $('#lgNote').textContent = p.id === 'aw' ? t('dtNoWeight') : t('dtNoData');
@@ -221,8 +250,31 @@ function periodicPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta) {
   drawRows();
 
   $('.dseg').addEventListener('change', (e) => {
-    prop = (e.target as HTMLInputElement).value as PropId;
+    view = (e.target as HTMLInputElement).value as View;
     drawProp();
+  });
+  $('.ptable').addEventListener('click', (e) => {
+    const sym = (e.target as Element).closest<HTMLElement>('.el')?.dataset.sym;
+    if (!sym) return;
+    picked = sym === picked ? '' : sym;
+    drawCard();
+    // on narrow screens the card is a sheet at the bottom: keep the chosen cell visible above it
+    const cellBox = s.wrap.querySelector(`.ptable .el[data-sym="${sym}"]`)!.getBoundingClientRect();
+    const sheet = $('.pcard');
+    const over = cellBox.bottom + 12 - sheet.getBoundingClientRect().top;
+    if (picked && getComputedStyle(sheet).position === 'fixed' && over > 0) window.scrollBy({ top: over });
+  });
+  const close = () => {
+    const from = s.wrap.querySelector<HTMLElement>(`.ptable .el[data-sym="${picked}"]`);
+    picked = '';
+    drawCard();
+    from?.focus({ preventScroll: true });
+  };
+  $('.pcard').addEventListener('click', (e) => {
+    if ((e.target as Element).closest('.pc-x')) close();
+  });
+  $('.pbox').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && picked) close();
   });
   $('#dq').addEventListener('input', drawRows);
   $('#dblk').addEventListener('change', drawRows);
@@ -244,7 +296,7 @@ function periodicPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta) {
     const [l, w] = [+svg.dataset.l!, +svg.dataset.w!];
     const z = Math.max(1, Math.min(118, Math.round((((e.clientX - r.left) / r.width) * w - l) / ((w - l - 14) / 117)) + 1));
     const el = ELEMENTS[z - 1];
-    const p = PROPS.find((x) => x.id === prop)!;
+    const p = PROPS.find((x) => x.id === view) ?? PROPS[0];
     const cross = svg.querySelector('.cross')!;
     const px = String(l + ((z - 1) / 117) * (w - l - 14));
     cross.setAttribute('x1', px);

@@ -232,6 +232,7 @@
 ## 数据表
 
 - 2026-12-22 试点完成：`elements/periodic-table`（T01）。数据由 `scripts/fetch-tables.ts` 从 CIAAW、NIST ASD、Wikidata（中文名）读取生成；页面 `src/pages/data.ts`，计算 `src/tables/elements.ts`，分区登记 `src/data/tables/registry.ts`。
+- 按反馈修改：默认按 s、p、d、f 区上色（格子里写区的字母；La、Lu、Ac、Lr 标 d/f）；点元素在本页显示卡片（宽屏在表上方空白处，窄屏在屏幕底部），不跳页；总表默认折叠；第 3 族保持留空。
 - 抽查：10 个元素的原子量、电离能、电子排布与来源逐字一致；与 PubChem 比对，原子量只差修约位数，电离能有 24 个元素不同（NIST 的数值更新、更精确，采用 NIST）。
 - 未完成：电负性和共价半径两列（等 Allred 1961 与 Dalton Trans. 2008 两篇论文）。
 - 下一批：T02 同位素丰度、T03 物理常数、T04 单位换算、T05 水中 pKa。

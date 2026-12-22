@@ -419,20 +419,42 @@ test('data tables: sections, periodic table, heat map, trend, sorting, filters a
     const [a, b] = [boxes[i], boxes[j]];
     expect(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1).toBe(false);
   }
-  const x = (sym: string) => page.locator(`.ptable .el[href$="/${sym}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().x));
+  const x = (sym: string) => page.locator(`.ptable .el[data-sym="${sym}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().x));
   expect(await x('Ti')).toBe(await x('Hf'));
   expect(await x('Hf')).toBe(await x('Rf'));
   expect(await x('He')).toBe(await x('Og'));
-  await expect(page.locator('.ptable .el[href$="/Tc"]')).toHaveClass(/none/);
-  await expect(page.locator('.ptable .el[href$="/C"] em')).toHaveText('12.011');
+  // default view: coloured by block, with the letter in every cell; the full table is folded
+  for (const [b, n] of [['s', 14], ['p', 36], ['d', 38], ['f', 26], ['df', 4]] as const) await expect(page.locator(`.ptable .blk-${b}`)).toHaveCount(n);
+  await expect(page.locator('.ptable .el[data-sym="La"] u')).toHaveText('d/f');
+  await expect(page.locator('#trendSec')).toBeHidden();
+  await expect(page.locator('.dtable')).toBeHidden();
+  await page.screenshot({ path: join(SHOTS, 'data-periodic-block.png') });
+  // choosing an element shows its card without leaving the page; the card covers no cell
+  await page.locator('.ptable .el[data-sym="Pd"]').click();
+  await expect(page).toHaveURL(/periodic-table$/);
+  await expect(page.locator('.pcard')).toContainText('106.42(1)');
+  await expect(page.locator('.pcard')).toContainText('[Kr] 4d10');
+  await expect(page.locator('.ptable .el[aria-pressed="true"]')).toHaveAttribute('data-sym', 'Pd');
+  const pc = (await page.locator('.pcard').boundingBox())!;
+  for (const b of boxes) expect(b[0] < pc.x + pc.width && pc.x < b[2] && b[1] < pc.y + pc.height && pc.y < b[3]).toBe(false);
+  expect(await page.locator('.pcard').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: join(SHOTS, 'data-periodic-card.png') });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.pcard')).toHaveClass(/empty/);
+  await page.locator('.ptable .el[data-sym="U"]').click();
+  await page.locator('.pc-x').click();
+  await expect(page.locator('.pcard')).toHaveClass(/empty/);
+  await page.locator('.dseg label').nth(1).click();
+  await expect(page.locator('.ptable .el[data-sym="Tc"]')).toHaveClass(/none/);
+  await expect(page.locator('.ptable .el[data-sym="C"] em')).toHaveText('12.011');
   await page.screenshot({ path: join(SHOTS, 'data-periodic-aw.png'), fullPage: true });
   // ionization energy: helium highest; Mt has no data
-  await page.locator('.dseg label').nth(1).click();
-  await expect(page.locator('.ptable .el[href$="/He"] em')).toHaveText('24.59');
-  await expect(page.locator('.ptable .el[href$="/He"]')).toHaveAttribute('style', /rgb\(21, ?94, ?122\)/);
-  await expect(page.locator('.ptable .el[href$="/Mt"]')).toHaveClass(/none/);
+  await page.locator('.dseg label').nth(2).click();
+  await expect(page.locator('.ptable .el[data-sym="He"] em')).toHaveText('24.59');
+  await expect(page.locator('.ptable .el[data-sym="He"]')).toHaveAttribute('style', /rgb\(21, ?94, ?122\)/);
+  await expect(page.locator('.ptable .el[data-sym="Mt"]')).toHaveClass(/none/);
   await expect(page.locator('.dtrend circle')).toHaveCount(108);
-  await expect(page.locator('.ptable .el[href$="/Kr"] em')).toHaveText('14.00');
+  await expect(page.locator('.ptable .el[data-sym="Kr"] em')).toHaveText('14.00');
   await expect(page.locator('.dtable tr[data-sym="In"]')).toContainText('[Kr] 4d10 5s2 5p');
   // text on every shade of the heat map keeps a contrast of at least 4.5:1
   const worst = await page.locator('.ptable .el:not(.none)').evaluateAll((els) => {
@@ -443,6 +465,7 @@ test('data tables: sections, periodic table, heat map, trend, sorting, filters a
   await page.locator('.dtrend svg').hover({ position: { x: 60, y: 60 } });
   await expect(page.locator('.dtip')).toContainText('eV');
   await page.screenshot({ path: join(SHOTS, 'data-periodic-ie.png'), fullPage: true });
+  await page.locator('.dall > summary').click();
   // sorting: descending ionization energy starts with He, missing values stay last
   await page.locator('th[data-k="ie"] button').click();
   await expect(page.locator('.dtable tbody tr').first()).toHaveAttribute('data-sym', 'Cs');
@@ -513,6 +536,14 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
       await page.goto('./#/data/elements/periodic-table');
       await expect(page.locator('.ptable .el')).toHaveCount(118);
       await page.screenshot({ path: join(SHOTS, 'data-periodic-390.png'), fullPage: false });
+      // the card is a sheet at the bottom of the screen
+      await page.locator('.ptable .el[data-sym="Na"]').click();
+      const c = (await page.locator('.pcard').boundingBox())!;
+      expect(c.y + c.height).toBeLessThanOrEqual(844);
+      expect(c.y).toBeGreaterThan(400);
+      const na = (await page.locator('.ptable .el[data-sym="Na"]').boundingBox())!;
+      expect(na.y + na.height).toBeLessThanOrEqual(c.y);
+      await page.screenshot({ path: join(SHOTS, 'data-periodic-390-card.png') });
     }
     w.check();
     await ctx.close();

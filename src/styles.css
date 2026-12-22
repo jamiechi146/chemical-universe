@@ -485,19 +485,55 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .dseg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dlegend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--muted); margin: 0 0 8px; }
 .dlegend i { width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgb(237, 244, 247), rgb(21, 94, 122)); border: 1px solid var(--line); }
-.dlegend .el { width: 22px; height: 14px; min-height: 0; margin-left: 10px; padding: 0; }
+.dlegend .el { width: 22px; height: 14px; margin-left: 10px; padding: 0; cursor: default; }
+.dlegend .el:first-child { margin-left: 0; }
+.dlegend .disp { margin-left: 6px; }
 .dscroll { overflow-x: auto; }
 .dscroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ptable { display: grid; grid-template-columns: 16px repeat(18, minmax(54px, 1fr)); grid-template-rows: 16px repeat(7, auto) 10px repeat(2, auto); gap: 3px; min-width: 1050px; }
 .ptable .gh { font-size: 11px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .ptable .slot { font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 4px; display: flex; align-items: center; justify-content: center; }
-.el { display: flex; flex-direction: column; min-height: 62px; padding: 2px 4px 3px; border-radius: 4px; border: 1px solid rgba(23, 32, 42, .12); text-decoration: none; color: var(--ink); line-height: 1.2; overflow: hidden; }
-.el i { font-style: normal; font-size: 10px; }
+.el { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font: inherit; background: var(--panel); cursor: pointer; height: 66px; padding: 2px 4px 3px; border-radius: 4px; border: 1px solid rgba(23, 32, 42, .12); text-decoration: none; color: var(--ink); line-height: 1.2; overflow: hidden; }
+.el i { font-style: normal; font-size: 10px; width: 100%; display: flex; justify-content: space-between; }
+.el i u { text-decoration: none; font-weight: 600; }
 .el b { font-size: 16px; font-weight: 600; }
-.el span { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.el span { max-width: 100%; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .el em { font-style: normal; font-size: 10.5px; font-family: var(--mono); }
 .el.none { background: repeating-linear-gradient(45deg, var(--panel) 0 5px, #e3e8ed 5px 7px); }
-.ptable .el:hover, .ptable .el:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.ptable .el:hover, .ptable .el:focus-visible, .ptable .el[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 0; }
+.ptable .el[aria-pressed=true] { box-shadow: 0 0 0 5px var(--accent-weak); z-index: 1; }
+/* blocks: a tint with a stripe of the full colour; the letter in the cell repeats the block */
+.blk-s { background: #fbe1d6; border-top: 4px solid #eb6834; }
+.blk-p { background: #d1efe4; border-top: 4px solid #1baf7a; }
+.blk-d { background: #d4e4f7; border-top: 4px solid #2a78d6; }
+.blk-f { background: #dbd8ed; border-top: 4px solid #4a3aa7; }
+.blk-df { background: linear-gradient(90deg, #2a78d6 50%, #4a3aa7 50%) top / 100% 4px no-repeat, linear-gradient(135deg, #d4e4f7 50%, #dbd8ed 50%); border-top: 0; padding-top: 6px; }
+/* the chosen element: in the free area above the d block; on narrow screens a sheet at the bottom */
+.pbox { position: relative; --w: calc((100% - 70px) / 18); }
+.pcard { position: absolute; top: 19px; left: calc(19px + 2 * var(--w) + 14px); width: calc(10 * var(--w) + 11px); height: 198px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.pcard.empty { background: none; border-style: dashed; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; text-align: center; }
+.pcard .pc-head { display: flex; gap: 14px; align-items: center; }
+.pcard .elbox { width: 62px; height: 62px; }
+.pcard .elbox b { font-size: 25px; }
+.pcard h2 { margin: 0; font-size: 17px; }
+.pcard .pc-head p { margin: 2px 0; font-size: 12.5px; color: var(--muted); }
+.pcard .pc-head a { font-size: 13px; color: var(--accent); }
+.pc-x { margin-left: auto; align-self: flex-start; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; }
+.pc-x:hover, .pc-x:focus-visible { background: var(--soft); color: var(--ink); }
+.pcard dl { margin: 10px 0 0; font-size: 13px; }
+.pcard dl > div { display: flex; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.pcard dt { flex: 0 0 42%; color: var(--muted); }
+.pcard dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 1115px) {
+  .pcard { position: fixed; inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)); width: auto; height: auto; max-height: 45vh; z-index: 40; box-shadow: 0 -6px 24px rgba(20, 30, 40, .2); }
+  .pcard.empty { position: static; display: block; border: 0; padding: 6px 0 0; }
+  .pcard.empty p { margin: 0; text-align: left; }
+}
+.dall { margin: 22px 0 0; }
+.dall > summary { font-size: 16px; font-weight: 700; cursor: pointer; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.dall > summary small { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.dall > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dall[open] > summary { margin-bottom: 10px; }
 .dnote { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.65; }
 .dtrend { min-width: 760px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
 .dtrend svg { display: block; width: 100%; height: auto; font-size: 12px; }
