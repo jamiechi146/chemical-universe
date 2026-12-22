@@ -46,7 +46,7 @@ const META: { id: string; zh: string; en: string }[] = [
 type CatalogModule = { MODULES: ModuleMeta[]; CATALOG: CatalogEntry[] };
 const REACTION_CATALOGS = import.meta.glob('./data/*/catalog.generated.ts', { eager: true }) as Record<string, CatalogModule>;
 const KNOWLEDGE_CATALOGS = import.meta.glob('./data/*/knowledge-catalog.generated.ts', { eager: true }) as Record<string, CatalogModule>;
-const DATA = import.meta.glob('./data/*/*/*.ts') as Record<string, () => Promise<{ default: unknown }>>;
+const DATA = import.meta.glob(['./data/*/*/*.ts', '!./data/tables/**']) as Record<string, () => Promise<{ default: unknown }>>;
 
 function part<T>(subject: string, catalogs: Record<string, CatalogModule>, file: string): Part<T> {
   const c = catalogs[`./data/${subject}/${file}`];

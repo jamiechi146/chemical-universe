@@ -112,7 +112,7 @@ test('about page and reserved section routes', async ({ page }) => {
   await expect(page.locator('#about-license')).toContainText('MIT');
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
-  for (const r of ['books', 'paths', 'practice', 'synthesis', 'data', 'compute']) {
+  for (const r of ['books', 'paths', 'practice', 'synthesis', 'compute']) {
     await page.goto(`./#/${r}`);
     await expect(page.locator('.notyet')).toContainText('建设中');
   }
@@ -138,7 +138,8 @@ test('language: follows the browser on first visit, switches from the dropdown, 
   await expect(page.locator('.modiag .le')).toHaveCount(0);
   await page.goto('./');
   await expect(page.locator('.start h1')).toHaveText('CHEMICAL UNIVERSE');
-  await expect(page.locator('a.entry')).toContainText('Chemistry library');
+  await expect(page.locator('a.entry[href="#/library"]')).toContainText('Chemistry library');
+  await expect(page.locator('a.entry[href="#/data"]')).toContainText('Data tables');
   // the choice is remembered and applies to the inner pages
   await page.goto('./#/organic');
   await expect(page.locator('.topbar .lsel select')).toHaveValue('en');
@@ -395,6 +396,124 @@ test('glossary: page, search, language pairs and term cards', async ({ browser }
     await expect(card.locator('.tmain')).toContainText(main);
     await expect(card.locator('.tsub')).toContainText(sub);
     if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary-card.png') });
+    w.check();
+    await ctx.close();
+  }
+});
+
+test('data tables: sections, periodic table, heat map, trend, sorting, filters and element pages', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.goto('./');
+  await page.locator('a.entry[href="#/data"]').click();
+  await expect(page.locator('.dsec')).toHaveCount(12);
+  await expect(page.locator('#sec-solids')).toContainText('建设中');
+  await page.screenshot({ path: join(SHOTS, 'data.png'), fullPage: true });
+  await page.locator('#sec-elements h2 a').click();
+  await expect(page.locator('.crumbs .cur')).toHaveText('元素与周期表');
+  await page.locator('a[href="#/data/elements/periodic-table"]').click();
+  await expect(page.locator('.ptable .el')).toHaveCount(118);
+  await expect(page.locator('.rev')).toHaveText('未审核');
+  // every cell is where the periodic table has it, and none overlaps another
+  const boxes = await page.locator('.ptable .el, .ptable .slot').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom]; }));
+  for (let i = 0; i < boxes.length; i++) for (let j = 0; j < i; j++) {
+    const [a, b] = [boxes[i], boxes[j]];
+    expect(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1).toBe(false);
+  }
+  const x = (sym: string) => page.locator(`.ptable .el[href$="/${sym}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().x));
+  expect(await x('Ti')).toBe(await x('Hf'));
+  expect(await x('Hf')).toBe(await x('Rf'));
+  expect(await x('He')).toBe(await x('Og'));
+  await expect(page.locator('.ptable .el[href$="/Tc"]')).toHaveClass(/none/);
+  await expect(page.locator('.ptable .el[href$="/C"] em')).toHaveText('12.011');
+  await page.screenshot({ path: join(SHOTS, 'data-periodic-aw.png'), fullPage: true });
+  // ionization energy: helium highest; Mt has no data
+  await page.locator('.dseg label').nth(1).click();
+  await expect(page.locator('.ptable .el[href$="/He"] em')).toHaveText('24.59');
+  await expect(page.locator('.ptable .el[href$="/He"]')).toHaveAttribute('style', /rgb\(21, ?94, ?122\)/);
+  await expect(page.locator('.ptable .el[href$="/Mt"]')).toHaveClass(/none/);
+  await expect(page.locator('.dtrend circle')).toHaveCount(108);
+  await expect(page.locator('.ptable .el[href$="/Kr"] em')).toHaveText('14.00');
+  await expect(page.locator('.dtable tr[data-sym="In"]')).toContainText('[Kr] 4d10 5s2 5p');
+  // text on every shade of the heat map keeps a contrast of at least 4.5:1
+  const worst = await page.locator('.ptable .el:not(.none)').evaluateAll((els) => {
+    const lum = (s: string) => s.match(/\d+/g)!.slice(0, 3).map((v) => +v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return Math.min(...els.map((e) => { const c = getComputedStyle(e); const [a, b] = [lum(c.color), lum(c.backgroundColor)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); }));
+  });
+  expect(worst).toBeGreaterThanOrEqual(4.5);
+  await page.locator('.dtrend svg').hover({ position: { x: 60, y: 60 } });
+  await expect(page.locator('.dtip')).toContainText('eV');
+  await page.screenshot({ path: join(SHOTS, 'data-periodic-ie.png'), fullPage: true });
+  // sorting: descending ionization energy starts with He, missing values stay last
+  await page.locator('th[data-k="ie"] button').click();
+  await expect(page.locator('.dtable tbody tr').first()).toHaveAttribute('data-sym', 'Cs');
+  await page.locator('th[data-k="ie"] button').click();
+  await expect(page.locator('th[data-k="ie"]')).toHaveAttribute('aria-sort', 'descending');
+  await expect(page.locator('.dtable tbody tr').first()).toHaveAttribute('data-sym', 'He');
+  await expect(page.locator('.dtable tbody tr').last()).toContainText('暂无数据');
+  // filters
+  await page.locator('#dblk').selectOption('f');
+  await expect(page.locator('#dcount')).toHaveText('30 行');
+  await page.locator('#dblk').selectOption('');
+  await page.locator('#dq').fill('钯');
+  await expect(page.locator('.dtable tbody tr')).toHaveCount(1);
+  await page.locator('.dtable tbody td').nth(3).click();
+  await expect(page).toHaveURL(/#\/data\/elements\/Pd$/);
+  await expect(page.locator('.dprops')).toContainText('106.42(1)');
+  await expect(page.locator('.dprops')).toContainText('按 n + l 规则会得到');
+  await expect(page.locator('.dsec a[href="#/organic/organometallic/suzuki"]')).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, 'data-element-pd.png'), fullPage: true });
+  await page.locator('.elnav a[rel="next"]').click();
+  await expect(page.locator('h1')).toContainText('银');
+  // every element page opens
+  const syms = await page.evaluate(async () => {
+    const out: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      const b = document.querySelector('.elbox b')?.textContent ?? '';
+      out.push(b);
+      const n = document.querySelector<HTMLAnchorElement>('.elnav a[rel="next"]');
+      if (!n) break;
+      location.hash = n.getAttribute('href')!;
+      for (let k = 0; k < 100 && ['', b].includes(document.querySelector('.elbox b')?.textContent ?? ''); k++) await new Promise((r) => setTimeout(r, 10));
+    }
+    return out;
+  });
+  expect(syms.at(-1)).toBe('Og');
+  expect(syms.length).toBe(118 - 46);
+  await page.screenshot({ path: join(SHOTS, 'data-element-og.png'), fullPage: true });
+  // search and unknown paths
+  await page.goto('./#/data');
+  await page.locator('.gsearch input').fill('Os');
+  await expect(page.locator('.gsearch .hit').first()).toContainText('锇');
+  await page.locator('.gsearch input').fill('周期表');
+  await expect(page.locator('.gsearch .hit').first()).toContainText('数据表 · 元素与周期表');
+  await page.goto('./#/data/elements/isotopes');
+  await expect(page.locator('.building')).toBeVisible();
+  for (const bad of ['elements/Xx', 'elements/pd', 'nothing', 'elements/Pd/x']) {
+    await page.goto(`./#/data/${bad}`);
+    await expect(page.locator('.notyet')).toBeVisible();
+  }
+  w.check();
+});
+
+test('data tables on a phone and in the other languages', async ({ browser }) => {
+  for (const [locale, name] of [['fi', 'Taulukot'], ['ja', 'データ表'], ['en-US', 'Data tables']]) {
+    const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    const w = watchErrors(page);
+    await page.goto('./#/data');
+    await expect(page.locator('h1')).toHaveText(name);
+    for (const p of ['', '/elements/periodic-table', '/elements/H']) {
+      await page.goto(`./#/data${p}`);
+      await expect(page.locator('.dtab h1')).toBeVisible();
+      // wide parts scroll inside their own box: the page itself never scrolls sideways
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    if (locale === 'fi') {
+      await page.screenshot({ path: join(SHOTS, 'data-element-390.png'), fullPage: true });
+      await page.goto('./#/data/elements/periodic-table');
+      await expect(page.locator('.ptable .el')).toHaveCount(118);
+      await page.screenshot({ path: join(SHOTS, 'data-periodic-390.png'), fullPage: false });
+    }
     w.check();
     await ctx.close();
   }

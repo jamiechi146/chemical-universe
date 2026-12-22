@@ -5,14 +5,17 @@ import { searchBox } from '../search.ts';
 import { esc } from '../dom.ts';
 import { langSwitch, moduleName, subjectNames, t } from '../i18n/index.ts';
 
-/** top bar; breadcrumbs start at the chemistry library (or the given section), then the subject */
-export function topbar(s?: Subject, section?: { href: string; label: string }) {
+/** top bar; breadcrumbs start at the chemistry library (or the given section), then the subject, or the given
+ *  trail (the last entry is the current page) */
+export function topbar(s?: Subject, section?: { href: string; label: string }, trail: { href?: string; label: string }[] = []) {
   const el = document.createElement('header');
   el.className = 'topbar';
   const first = section ?? { href: '#/library', label: t('library') };
   const crumbs = s
     ? `<a href="${first.href}">${esc(first.label)}</a> <span>/</span> <a href="#/${s.id}">${esc(subjectNames(s.id, s)[0])}</a>`
-    : `<span class="cur">${esc(first.label)}</span>`;
+    : trail.length
+      ? `<a href="${first.href}">${esc(first.label)}</a>` + trail.map((c) => ` <span>/</span> ${c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : `<span class="cur">${esc(c.label)}</span>`}`).join('')
+      : `<span class="cur">${esc(first.label)}</span>`;
   el.innerHTML = `<a class="brand" href="#/">CHEMICAL UNIVERSE</a><nav class="crumbs" aria-label="${t('crumbs')}">${crumbs}<span class="more"></span></nav>`;
   el.appendChild(searchBox());
   el.appendChild(langSwitch());

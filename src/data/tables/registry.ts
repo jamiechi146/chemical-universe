@@ -1,0 +1,56 @@
+// Sections and tables of the data-table library (approved in docs/proposals/data-tables.md and
+// docs/data/tables-organic.md). Table ids are lower case with at least three letters, so they never collide with
+// an element symbol in #/data/elements/<symbol>. A section or table that is not ready shows "under construction".
+import type { SectionMeta, TableMeta } from './types.ts';
+
+const T = (id: string, zh: string, en: string, desc: string, ready = false): TableMeta => ({ id, zh, en, desc, ready });
+
+export const SECTIONS: SectionMeta[] = [
+  {
+    id: 'elements', zh: '元素与周期表', en: 'Elements and the periodic table', subjects: [],
+    desc: '118 种元素的基本性质、周期性趋势和同位素丰度。',
+    tables: [
+      T('periodic-table', '元素周期表与趋势', 'Periodic table and trends', '原子量、基态电子排布和第一电离能；用颜色和折线看它们随原子序数怎样变化。', true),
+      T('isotopes', '同位素丰度', 'Isotopic abundances', '天然存在的同位素及其丰度。'),
+    ],
+  },
+  {
+    id: 'constants', zh: '物理常数与单位换算', en: 'Physical constants and units', subjects: [],
+    desc: 'CODATA 推荐的物理常数，以及化学中常用单位的换算。',
+    tables: [T('constants', '物理常数', 'Physical constants', '化学计算常用的物理常数。'), T('units', '单位换算', 'Unit conversion', '能量、压力、长度、温度、偶极矩等单位的换算。')],
+  },
+  {
+    id: 'equilibria', zh: '酸碱、溶解与配位平衡', en: 'Acid–base, solubility and complexation equilibria', subjects: ['organic', 'analytical', 'inorganic'],
+    desc: '酸碱的 pKa；以后加入溶解性、溶度积和稳定常数。',
+    tables: [T('pka-water', '水中的 pKa', 'pKa in water', '有机酸和有机碱在水中的 pKa。'), T('pka-dmso', 'DMSO 中的 pKa', 'pKa in DMSO', '弱酸在 DMSO 中的 pKa。')],
+  },
+  {
+    id: 'spectroscopy', zh: '谱学', en: 'Spectroscopy', subjects: ['organic', 'analytical'],
+    desc: '解析有机结构常用的谱学数据。',
+    tables: [
+      T('h1-shifts', '¹H NMR 化学位移', '1H NMR chemical shifts', '不同化学环境中氢的化学位移。'),
+      T('c13-shifts', '¹³C NMR 化学位移', '13C NMR chemical shifts', '不同化学环境中碳的化学位移。'),
+      T('j-couplings', '偶合常数', 'Coupling constants', '常见结构单元的偶合常数。'),
+      T('ir-bands', 'IR 特征吸收', 'IR absorption bands', '官能团的特征吸收区。'),
+      T('ms-fragments', 'MS 常见碎片', 'Common MS fragments', '常见的碎片离子和中性丢失。'),
+    ],
+  },
+  {
+    id: 'structure', zh: '结构与键', en: 'Structure and bonding', subjects: ['organic', 'inorganic'],
+    desc: '键的解离能和键长；以后加入离子半径。',
+    tables: [T('bond-energies', '键解离能', 'Bond dissociation energies', '常见化学键的解离能。'), T('bond-lengths', '键长', 'Bond lengths', '常见化学键的长度。')],
+  },
+  {
+    id: 'substituents', zh: '取代基参数', en: 'Substituent parameters', subjects: ['organic', 'medicinal'],
+    desc: '描述取代基电子效应和体积的参数。',
+    tables: [T('hammett-sigma', 'Hammett σ 与 σ⁺', 'Hammett sigma constants', '取代基的电子效应参数。'), T('a-values', '环己烷 A 值', 'Cyclohexane A values', '取代基处于直立与平伏位置的自由能差。')],
+  },
+  { id: 'thermodynamics', zh: '热力学', en: 'Thermodynamics', subjects: ['physical'], desc: '标准生成焓、标准熵和标准生成吉布斯能。', tables: [] },
+  { id: 'electrochemistry', zh: '电化学', en: 'Electrochemistry', subjects: ['physical', 'analytical'], desc: '标准电极电势。', tables: [] },
+  { id: 'polymers', zh: '高分子性质', en: 'Polymer properties', subjects: ['polymer'], desc: '玻璃化转变温度和熔点。', tables: [] },
+  { id: 'biomolecules', zh: '生物分子', en: 'Biomolecules', subjects: ['biochemistry'], desc: '氨基酸的性质与侧链 pKa，遗传密码。', tables: [] },
+  { id: 'drug-properties', zh: '类药性参数', en: 'Drug-like properties', subjects: ['medicinal'], desc: '类药性规则与示例药物的参数。', tables: [] },
+  { id: 'solids', zh: '晶体与能带', en: 'Crystals and bands', subjects: ['materials'], desc: '晶体结构、晶格参数和带隙。', tables: [] },
+];
+
+export const sectionById = (id: string) => SECTIONS.find((s) => s.id === id);

@@ -3,8 +3,10 @@
 import { PARTS, SUBJECTS, isImplemented, reactionHref, type PartId, type Subject } from './registry.ts';
 import type { CatalogEntry } from './data/organic/catalog-types.ts';
 import { esc } from './dom.ts';
-import { allReactionNames, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
+import { allReactionNames, lang, moduleName, reactionName, subjectNames, t } from './i18n/index.ts';
 import { TERMS, termPair } from './glossary.ts';
+import { SECTIONS } from './data/tables/registry.ts';
+import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';
 
 /** lower-case and drop spaces / hyphens / dashes / primes so "diels alder" matches "Diels–Alder" */
 export const norm = (s: string) => s.toLowerCase().replace(/[\s\-–—_·'′’()（）]/g, '');
@@ -48,6 +50,27 @@ export function searchTerms(q: string, limit = 8) {
     .map((h) => h.x);
 }
 
+/** data tables that can be opened, and chemical elements (symbol, atomic number, English or Chinese name) */
+export function searchData(q: string, limit = 6): { href: string; name: string; where: string }[] {
+  const n = norm(q);
+  if (!n) return [];
+  const zh = lang() === 'zh';
+  const pick = (x: { zh: string; en: string }) => (zh ? x.zh : x.en);
+  const hits: { href: string; name: string; where: string; score: number }[] = [];
+  for (const s of SECTIONS)
+    for (const x of s.tables) {
+      if (!x.ready) continue;
+      const forms = [x.zh, x.en, x.id].map(norm);
+      const score = forms.some((f) => f.startsWith(n)) ? 3 : forms.some((f) => f.includes(n)) ? 2 : 0;
+      if (score) hits.push({ href: `#/data/${s.id}/${x.id}`, name: pick(x), where: `${t('dataTables')} · ${pick(s)}`, score });
+    }
+  ELEMENT_NAMES.forEach(([sym, en, cn], i) => {
+    const score = norm(sym) === n || cn === q.trim() || en === n ? 4 : String(i + 1) === n ? 3 : n.length > 2 && en.startsWith(n) ? 1 : 0;
+    if (score) hits.push({ href: `#/data/elements/${sym}`, name: `${sym} · ${zh ? `${cn}（${en}）` : `${en} (${cn})`}`, where: `${t('dataTables')} · ${pick(SECTIONS[0])}`, score });
+  });
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
 /** header search box with a dropdown of results; returns its root element */
 export function searchBox(placeholder = t('searchPh')): HTMLElement {
   const root = document.createElement('div');
@@ -66,17 +89,22 @@ export function searchBox(placeholder = t('searchPh')): HTMLElement {
     }
     res.hidden = false;
     const terms = searchTerms(input.value);
-    if (!hits.length && !terms.length) {
+    const data = searchData(input.value);
+    if (!hits.length && !terms.length && !data.length) {
       res.innerHTML = `<div class="empty">${t('noHits')}</div>`;
       return;
     }
+    const dataHtml = data
+      .map((d) => `<a class="hit" role="option" href="${esc(d.href)}"><span class="code"></span><span class="nm">${esc(d.name)}</span><span class="md">${esc(d.where)}</span></a>`)
+      .join('');
     const termHtml = terms
       .map((x) => {
         const [a, b] = termPair(x);
         return `<a class="hit" role="option" href="#/glossary?q=${encodeURIComponent(x.id)}"><span class="code"></span><span class="nm">${esc(a.text)} · ${esc(b.text)}</span><span class="md">${esc(t('glossary'))}</span></a>`;
       })
       .join('');
-    res.innerHTML = hits
+    // an exact element symbol or name goes first ("Pd", "钯"); other data hits follow the reactions
+    const rest = hits
       .map(({ s, e, part }) => {
         const mm = s[part].modules.find((m) => m.id === e.module);
         // location: library · subject · part · module
@@ -84,7 +112,9 @@ export function searchBox(placeholder = t('searchPh')): HTMLElement {
         const ok = isImplemented(s, e);
         return `<a class="hit" role="option" href="${reactionHref(s, e)}"><span class="code">${esc(e.code)}</span><span class="nm">${esc(reactionName(e))}</span><span class="md">${esc(mz)}</span>${ok ? '' : `<span class="badge">${t('pending')}</span>`}</a>`;
       })
-      .join('') + termHtml;
+      .join('');
+    const exact = ELEMENT_NAMES.some(([s, en, cn]) => [norm(s), en, cn].includes(norm(input.value)));
+    res.innerHTML = exact ? dataHtml + rest + termHtml : rest + dataHtml + termHtml;
   };
   const items = () => [...res.querySelectorAll<HTMLAnchorElement>('.hit')];
   const mark = () => items().forEach((a, i) => a.setAttribute('aria-selected', String(i === sel)));

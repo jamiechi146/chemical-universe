@@ -32,7 +32,7 @@
   2. 学段列：已完成。
   3. 149 个反应补出处：出处放在单独的数据文件（不改已完成的 149 个文件），按教材章节逐条核对，拿不准的标“出处待补”。先交方案。
   4. 合成库有机分区（`docs/spec/synthesis.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 暂时搁置：方案未写，内容也要等参考书 PDF。
-  5. 数据表：与有机相关的分区及元素与周期表分区（`docs/spec/data-tables.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 方案 `docs/proposals/data-tables.md` 已全部批准；内容清单 `docs/data/tables-organic.md`（15 张表）已交，待审批。批准后试点 T01 周期表。
+  5. 数据表：与有机相关的分区及元素与周期表分区（`docs/spec/data-tables.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 方案 `docs/proposals/data-tables.md` 已全部批准；内容清单 `docs/data/tables-organic.md`（15 张表）已批准；试点 T01 周期表已完成，待确认。
   6. 有机术语表补全（随内容同步补充）。
   7. 有机学习路径（先修关系生成，审批前显示“草案”）。
   8. 开放数据导出（先导出有机内容）。
@@ -229,7 +229,14 @@
 
 - 未开始（路线图阶段 3a 之后，随笔记提供开始）。
 
-## 练习库 · 合成库 · 数据表 · 计算工具 · 术语表
+## 数据表
+
+- 2026-12-22 试点完成：`elements/periodic-table`（T01）。数据由 `scripts/fetch-tables.ts` 从 CIAAW、NIST ASD、Wikidata（中文名）读取生成；页面 `src/pages/data.ts`，计算 `src/tables/elements.ts`，分区登记 `src/data/tables/registry.ts`。
+- 抽查：10 个元素的原子量、电离能、电子排布与来源逐字一致；与 PubChem 比对，原子量只差修约位数，电离能有 24 个元素不同（NIST 的数值更新、更精确，采用 NIST）。
+- 未完成：电负性和共价半径两列（等 Allred 1961 与 Dalton Trans. 2008 两篇论文）。
+- 下一批：T02 同位素丰度、T03 物理常数、T04 单位换算、T05 水中 pKa。
+
+## 练习库 · 合成库 · 计算工具 · 术语表
 
 - 未开始。
 

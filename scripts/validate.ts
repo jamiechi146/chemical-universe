@@ -88,7 +88,7 @@ if (subjectIds.length !== 8) issues.push(`registry: 应注册 8 个学科，实�
 if (reserved.length === 0) issues.push('registry: 找不到保留路由词 RESERVED');
 for (const id of subjectIds) if (reserved.includes(id)) issues.push(`registry: 学科 ID ${id} 是保留路由词`);
 for (const d of readdirSync(join(root, 'src/data'))) {
-  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books', 'sources'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
+  if (statSync(join(root, 'src/data', d)).isDirectory() && !subjectIds.includes(d) && !['glossary', 'books', 'sources', 'tables'].includes(d)) issues.push(`src/data/${d} 不是已注册的学科`);
 }
 
 // 2c. interface dictionary: every key has text in all four languages (the type already forces the keys;
@@ -114,7 +114,10 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   const { REVIEW } = (await import(pathToFileURL(join(root, 'src/data/review.ts')).href)) as typeof import('../src/data/review.ts');
   for (const [key, r] of Object.entries(REVIEW)) {
     const [subj, mod, id] = key.split('/');
-    if (!subjectIds.includes(subj) || !(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]) || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
+    if (subj === 'data') {
+      const { sectionById } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
+      if (!sectionById(mod)?.tables.some((x) => x.id === id && x.ready)) issues.push(`review: 找不到数据表 ${key}`);
+    } else if (!subjectIds.includes(subj) || !(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]) || subj !== 'organic') issues.push(`review: 找不到条目 ${key}`);
     if (!['unreviewed', 'reviewed', 'questioned'].includes(r.status)) issues.push(`review: ${key} 的状态 ${r.status} 无效`);
     if (r.status === 'reviewed' && (!r.reviewer || !/^\d{4}-\d{2}-\d{2}$/.test(r.date ?? ''))) issues.push(`review: ${key} 已审核但缺少审核人或日期（YYYY-MM-DD）`);
     if (r.status === 'questioned' && !r.note) issues.push(`review: ${key} 有疑问但没有说明`);
@@ -801,6 +804,67 @@ let sourcesPending = 0;
   sourcesPending = Object.keys(loaded).filter((k) => !(SOURCES as Record<string, unknown[]>)[k]?.length).length;
 }
 
+// 2j. data tables (src/data/tables): sections and tables, sources of every table, and the element data
+let tableCount = 0;
+{
+  const { SECTIONS } = (await import(pathToFileURL(join(root, 'src/data/tables/registry.ts')).href)) as typeof import('../src/data/tables/registry.ts');
+  const { ELEMENTS } = (await import(pathToFileURL(join(root, 'src/data/tables/elements/elements.generated.ts')).href)) as typeof import('../src/data/tables/elements/elements.generated.ts');
+  const { ELEMENT_NAMES } = (await import(pathToFileURL(join(root, 'src/data/tables/elements/names.generated.ts')).href)) as typeof import('../src/data/tables/elements/names.generated.ts');
+  const { SOURCES } = (await import(pathToFileURL(join(root, 'src/data/tables/elements/sources.ts')).href)) as typeof import('../src/data/tables/elements/sources.ts');
+  const { ELEMENT_LINKS } = (await import(pathToFileURL(join(root, 'src/data/tables/elements/links.ts')).href)) as typeof import('../src/data/tables/elements/links.ts');
+  const E = (await import(pathToFileURL(join(root, 'src/tables/elements.ts')).href)) as typeof import('../src/tables/elements.ts');
+  const bad = (m: string) => issues.push(`tables: ${m}`);
+  const seen = new Set<string>();
+  for (const s of SECTIONS) {
+    if (seen.has(s.id)) bad(`分区 ${s.id} 重复`);
+    seen.add(s.id);
+    for (const x of s.subjects) if (!subjectIds.includes(x)) bad(`分区 ${s.id} 的学科 ${x} 未注册`);
+    for (const x of s.tables) {
+      if (!/^[a-z][a-z0-9-]{2,}$/.test(x.id)) bad(`表 ID ${s.id}/${x.id} 应为小写、至少 3 个字符`);
+      if (!x.zh || !x.en || !x.desc) bad(`${s.id}/${x.id} 缺少名称或说明`);
+      if (x.ready) tableCount++;
+    }
+  }
+  // every subject has at least one section of its own
+  for (const id of subjectIds) if (!SECTIONS.some((s) => s.subjects.includes(id))) bad(`学科 ${id} 没有对应的分区`);
+  for (const s of SOURCES) if (!s.cite || !s.what || !s.rights || !/^https:\/\//.test(s.url) || !/^\d{4}-\d{2}-\d{2}$/.test(s.accessed)) bad(`来源 ${s.id} 信息不完整`);
+  if (ELEMENTS.length !== 118 || ELEMENTS.some((e, i) => e.z !== i + 1)) bad('元素应为 118 个且原子序数连续');
+  if (new Set(ELEMENTS.map((e) => e.sym)).size !== ELEMENTS.length) bad('元素符号重复');
+  const cells = new Set(ELEMENTS.map((e) => JSON.stringify(E.cell(e.z))));
+  if (cells.size !== ELEMENTS.length) bad('周期表中有两个元素占同一格');
+  for (const [i, e] of ELEMENTS.entries()) {
+    if (!e.en || !e.zh) bad(`${e.sym} 缺少名称`);
+    if (ELEMENT_NAMES[i]?.join() !== [e.sym, e.en, e.zh].join()) bad(`${e.sym} 的名称与 names.generated.ts 不一致，请运行 node scripts/fetch-tables.ts`);
+    try {
+      if (e.aw) {
+        const [lo, hi] = E.weightRange(e.aw);
+        if (!(lo > 0 && lo <= hi && hi < 300)) bad(`${e.sym} 的原子量 ${e.aw} 不合理`);
+        // the abridged value lies inside the full one, allowing for its own uncertainty
+        const u = +(e.awShortText?.split('±')[1] ?? NaN);
+        if (e.awShort === null || !(e.awShort + u >= lo && e.awShort - u <= hi)) bad(`${e.sym} 的简化原子量 ${e.awShortText} 与 ${e.aw} 不一致`);
+      } else if (e.awShort !== null) bad(`${e.sym} 有简化原子量却没有标准原子量`);
+      if (e.conf) {
+        const occ = E.occupation(e.conf);
+        const same = E.occupation(E.nobleCore(e.conf));
+        if (occ.size !== same.size || [...occ].some(([sh, k]) => same.get(sh) !== k)) bad(`${e.sym} 换成惰性气体芯后电子排布改变`);
+        if (E.electrons(occ) !== e.z) bad(`${e.sym} 的电子排布 ${e.conf} 有 ${E.electrons(occ)} 个电子，应为 ${e.z}`);
+        for (const [sh, k] of occ) if (k > { s: 2, p: 6, d: 10, f: 14 }[sh[1]]!) bad(`${e.sym} 的 ${sh} 亚层电子数超出`);
+      }
+    } catch (err) {
+      bad(`${e.sym}: ${(err as Error).message}`);
+    }
+    if ((e.ie === null) !== (e.ieKind === null)) bad(`${e.sym} 的电离能缺少来源标记`);
+    if (e.ie && !(+e.ie > 3 && +e.ie < 25)) bad(`${e.sym} 的电离能 ${e.ie} eV 超出合理范围`);
+  }
+  // helium has the highest first ionization energy of all elements
+  const top = ELEMENTS.reduce((a, b) => (+(b.ie ?? 0) > +(a.ie ?? 0) ? b : a));
+  if (top.sym !== 'He') bad(`电离能最高的应为 He（得到 ${top.sym}）`);
+  for (const [sym, codes] of Object.entries(ELEMENT_LINKS)) {
+    if (!ELEMENTS.some((e) => e.sym === sym)) bad(`链接表中的元素 ${sym} 不存在`);
+    for (const c of codes) if (!parsed.entries.some((e) => e.code === c && loaded[`${e.module}/${e.id}`])) bad(`${sym} 的链接 ${c} 找不到已实现的反应`);
+  }
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -856,4 +920,5 @@ console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实�
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
 console.log(`术语表：${glossaryCount} 个术语`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
+console.log(`数据表：已完成 ${tableCount} 张`);
 console.log(`反应出处：${count - sourcesPending} 个反应已有出处，${sourcesPending} 个显示“出处待补”`);

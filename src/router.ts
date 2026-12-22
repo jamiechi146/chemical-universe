@@ -1,4 +1,4 @@
-// Hash router: #/  ·  #/library  ·  #/about  ·  #/<subject>[?m=<module>]  ·  #/<subject>/<module>/<item>
+// Hash router: #/  ·  #/library  ·  #/about  ·  #/data/...  ·  #/<subject>[?m=<module>]  ·  #/<subject>/<module>/<item>
 // Reserved section words (RESERVED) are matched before subjects; sections not built yet show a placeholder.
 import { RESERVED, partOfModule, subjectById } from './registry.ts';
 import { homePage } from './pages/home.ts';
@@ -42,6 +42,7 @@ export function startRouter(root: HTMLElement) {
     else if (reserved) {
       // built sections are single pages for now; every other section word shows the placeholder
       if (['library', 'about', 'errata', 'glossary'].includes(parts[0])) kind = parts.length === 1 ? parts[0] : 'missing';
+      else if (parts[0] === 'data') kind = `data:${parts.slice(1).join('/')}`;
       else if (parts[0] === 'dev') kind = parts.length === 2 ? 'dev:' + parts[1] : 'missing';
       else kind = 'building';
     }
@@ -71,6 +72,21 @@ export function startRouter(root: HTMLElement) {
     else if (kind === 'errata') page = errataPage(root);
     else if (kind === 'glossary') page = glossaryPage(root, query);
     else if (kind === 'building') page = buildingPage(root);
+    else if (kind.startsWith('data:')) {
+      // the data tables (element data, periodic table) are a separate chunk
+      root.innerHTML = `<div class="notyet">${t('loading')}</div>`;
+      page = { kind: 'loading', destroy() {} };
+      import('./pages/data.ts').then(
+        (m) => {
+          if (token !== nav) return;
+          root.innerHTML = '';
+          page = m.dataPage(root, parts.slice(1));
+        },
+        (err) => {
+          if (token === nav) root.innerHTML = `<div class="notyet"><h2>${t('loadFail')}</h2><p>${esc(String(err))}</p></div>`;
+        },
+      );
+    }
     else if (kind.startsWith('dev:')) {
       // example pages load their own chunk (KaTeX styles, renderers, ...)
       page = { kind: 'loading', destroy() {} };

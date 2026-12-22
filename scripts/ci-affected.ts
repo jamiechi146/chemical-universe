@@ -16,7 +16,8 @@ const shared = files.some((f) =>
 const modules = new Set<string>();
 for (const f of files) {
   const m = f.match(/^src\/data\/[^/]+\/([^/]+)\/[^/]+\.ts$/) ?? f.match(/^src\/i18n\/rx\/[^/]+\/([^/]+)\.ts$/);
-  if (m) modules.add(m[1]);
+  // data tables have no reaction tests of their own; the site tests cover them
+  if (m && !f.startsWith('src/data/tables/')) modules.add(m[1]);
 }
 if (shared || files.some((f) => /catalog/.test(f))) console.log('all');
 else if (modules.size) console.log([...modules].map((m) => ` ${m}/`).join('|'));
