@@ -41,6 +41,7 @@ for (const e of [...parsed.entries, ...kParsed.entries]) if (!e.level || !LEVEL_
 const dataDir = join(root, 'src/data/organic');
 let count = 0;
 let glossaryCount = 0;
+let glossaryVerified = { ja: 0, fi: 0 };
 let knowledgeCount = 0;
 const loaded: Record<string, Reaction> = {};
 const knowledge: Record<string, Knowledge> = {};
@@ -175,7 +176,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     }
     for (const r of x.related ?? []) {
       const [subj, mod, item] = r.split('/');
-      if (!subjectIds.includes(subj) || !(subj === 'organic' && loaded[`${mod}/${item}`])) issues.push(`${w} 相关条目 ${r} 不存在`);
+      if (!subjectIds.includes(subj) || !(subj === 'organic' && (loaded[`${mod}/${item}`] || knowledge[`${mod}/${item}`]))) issues.push(`${w} 相关条目 ${r} 不存在`);
     }
   }
   // a synonym must not equal another term's own form
@@ -186,6 +187,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     }
   }
   glossaryCount = terms.length;
+  glossaryVerified = { ja: terms.filter((x) => x.ja.verified).length, fi: terms.filter((x) => x.fi.verified).length };
 }
 
 // 2g. knowledge visualization "atomic-orbital": over the whole adjustable range (n ≤ 5, Z ≤ 6) the radial
@@ -941,6 +943,46 @@ let pkaDiff: string[] = [];
   pkaDiff = k09.filter((a) => Math.abs((mine.get(code(a.smiles)) ?? a.pKa) - a.pKa) > 0.05).map((a) => `${a.name} ${a.pKa} / ${mine.get(code(a.smiles))}`);
 }
 
+// 2l. data tables T07-T15: formulas match their nominal masses, ranges are ordered and in a sensible interval, bond
+//     dissociation energies follow the known order, links on the pages lead to existing items
+{
+  const imp = async <T>(f: string) => (await import(pathToFileURL(join(root, f)).href)) as T;
+  const { H_SHIFTS, C_SHIFTS, H_CLASSES, C_CLASSES } = await imp<typeof import('../src/data/tables/spectroscopy/shifts.ts')>('src/data/tables/spectroscopy/shifts.ts');
+  const { COUPLINGS, IR_BANDS, FRAGMENTS } = await imp<typeof import('../src/data/tables/spectroscopy/bands.ts')>('src/data/tables/spectroscopy/bands.ts');
+  const { LENGTHS } = await imp<typeof import('../src/data/tables/structure/bonds.ts')>('src/data/tables/structure/bonds.ts');
+  const { SIGMA, A_VALUES } = await imp<typeof import('../src/data/tables/substituents/values.ts')>('src/data/tables/substituents/values.ts');
+  const { SRC } = await imp<typeof import('../src/data/tables/organic-sources.ts')>('src/data/tables/organic-sources.ts');
+  const { bondEnergies, nominalMass } = await imp<typeof import('../src/tables/organic.ts')>('src/tables/organic.ts');
+  const bad = (m: string) => issues.push(`tables: ${m}`);
+  for (const s of Object.values(SRC)) if (!s.cite || !s.what || !s.rights || !/^https:/.test(s.url) || !/^\d{4}-\d{2}-\d{2}$/.test(s.accessed)) bad(`来源 ${s.id} 信息不完整`);
+  for (const [list, cls, lo, hi] of [[H_SHIFTS, H_CLASSES, 0, 12], [C_SHIFTS, C_CLASSES, -5, 220]] as const)
+    for (const s of list) {
+      const d = Array.isArray(s.d) ? s.d : [s.d, s.d];
+      if (!(d[0] >= lo && d[0] <= d[1] && d[1] <= hi)) bad(`${s.zh} ${s.at} 的化学位移 ${s.d} 不合理`);
+      if (!cls[s.cls]) bad(`${s.zh} ${s.at} 的类别 ${s.cls} 无效`);
+    }
+  for (const j of COUPLINGS) if (!(j.j[0] <= j.j[1] && Math.abs(j.j[1]) < 300)) bad(`偶合常数 ${j.zh} 不合理`);
+  for (const b of IR_BANDS) for (const [a, z] of b.at) if (!(a >= 400 && a <= z && z <= 4000)) bad(`IR ${b.zh} ${b.vib} 的范围不合理`);
+  for (const f of FRAGMENTS) for (const x of f.f) if (nominalMass(x) !== f.m) bad(`MS ${f.m}: ${x} 的质量数是 ${nominalMass(x)}`);
+  const D = Object.fromEntries(bondEnergies().map((b) => [b.bond, b.d]));
+  for (const [b, d] of Object.entries(D)) if (!(d > 150 && d < 600)) bad(`键 ${b} 的解离能 ${d} 不合理`);
+  for (const order of [['CH₃–H', 'C₂H₅–H', '(CH₃)₂CH–H', '(CH₃)₃C–H', 'C₆H₅CH₂–H'], ['HC≡C–H', 'CH₂=CH–H', 'C₂H₅–H'], ['H–F', 'H–Cl', 'H–Br', 'H–I'], ['CH₃–Cl', 'CH₃–Br', 'CH₃–I'], ['HO–H', 'CH₃O–H', 'C₆H₅O–H']])
+    for (let i = 1; i < order.length; i++) if (!(D[order[i - 1]] > D[order[i]])) bad(`解离能次序不对：${order[i - 1]} 应大于 ${order[i]}`);
+  const len = (bond: string, kind: string) => LENGTHS.find((l) => l[1] === bond && l[2] === kind)![5];
+  if (!(len('C–C', 'sp³–sp³') > len('C–C', 'sp²–sp²') && len('C–C', 'sp²–sp²') > len('C–C', '芳环') && len('C–C', '芳环') > len('C=C', '双键') && len('C=C', '双键') > len('C≡C', '三键'))) bad('碳碳键长次序不对');
+  if (LENGTHS.some((l) => !(l[5] > 0.9 && l[5] < 2.3) || !l[6])) bad('键长超出合理范围或缺少文献');
+  if (SIGMA.some((s) => Math.abs(s[2]) > 1 || Math.abs(s[3]) > 1) || SIGMA.find((s) => s[0] === 'H')!.slice(2, 5).some((v) => v !== 0)) bad('σ 值不合理');
+  // the same constants on the knowledge page OG-K19
+  const k19 = (knowledge['physical-organic/hammett']?.data as { substituents?: { label: string; sm: number; sp: number; spPlus: number }[] } | undefined)?.substituents ?? [];
+  for (const k of k19) {
+    const s = SIGMA.find((x) => x[0] === k.label);
+    if (s && (s[2] !== k.sm || s[3] !== k.sp || (s[4] !== null && s[4] !== k.spPlus))) bad(`${k.label} 的 σ 与知识页 OG-K19 不同`);
+  }
+  if (A_VALUES.some((a) => (Array.isArray(a[3]) ? a[3] : [a[3]]).some((v) => !(v > 0 && v < 6)))) bad('A 值超出合理范围');
+  const src = readFileSync(join(root, 'src/pages/data-organic.ts'), 'utf8') + readFileSync(join(root, 'src/pages/data-tables.ts'), 'utf8');
+  for (const m of src.matchAll(/#\/organic\/([a-z-]+\/[a-z0-9-]+)/g)) if (!loaded[m[1]] && !knowledge[m[1]]) bad(`页面链接 #/organic/${m[1]} 找不到目标`);
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];
@@ -994,7 +1036,7 @@ if (issues.length) {
 }
 console.log(`校验通过：目录 ${parsed.entries.length} 个反应，已实现 ${count} 个，全部通过。`);
 console.log(`译文覆盖（条）：${coverage.join('，')}`);
-console.log(`术语表：${glossaryCount} 个术语`);
+console.log(`术语表：${glossaryCount} 个术语（芬兰语已核实 ${glossaryVerified.fi} 个，日文已核实 ${glossaryVerified.ja} 个）`);
 console.log(`知识条目：目录 ${kParsed.entries.length} 个，已实现 ${knowledgeCount} 个`);
 console.log(`数据表：已完成 ${tableCount} 张`);
 if (pkaDiff.length) console.log(`pKa 与知识页 OG-K09 不同（知识页 / 数据表）：${pkaDiff.join('；')}`);

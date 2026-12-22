@@ -16,7 +16,7 @@
 
 - 阶段 3 进行中（方案见 `docs/proposals/stage-3.md`，已批准）：
   - 3a 已完成：Markdown（markdown-it 15.0.3）与公式（KaTeX 0.19.1）在构建时渲染，`import x from '….md?note'`（`scripts/notes/`）；支持标题、加粗、列表、表格、callout、行内与独立公式（含 `	ag{}`）、代码块、`[[wikilink]]`、`![[图片]]`；无法渲染的插件语法按代码块显示并列入汇报；公式渲染失败即构建失败。只打包 woff2 字体。示例页 `#/dev/markdown`（不进导航）。
-  - 3b 已完成：术语表 `#/glossary`（搜索、按学科筛选、按当前界面语言排序；显示当前语言 + 英文，英文界面显示英文 + 中文）；术语数据 `src/data/glossary/<subject>.ts`，首批有机 42 个；机理页分步说明与注意事项中每个术语的第一次出现可悬停、聚焦或点击查看卡片。日文、芬兰语写法均为 AI 拟定、标“待核实”（见 `docs/UNCERTAIN.md`）。
+  - 3b 已完成：术语表 `#/glossary`（搜索、按学科筛选、按当前界面语言排序；显示当前语言 + 英文，英文界面显示英文 + 中文）；术语数据 `src/data/glossary/<subject>.ts`，首批有机 42 个（现为 143 个）；机理页分步说明与注意事项中每个术语的第一次出现可悬停、聚焦或点击查看卡片。日文、芬兰语写法多数为 AI 拟定、标“待核实”（见 `docs/UNCERTAIN.md`）。
   - 3c 已完成：知识页框架——数据类型 `Knowledge`（`src/knowledge/types.ts`，与 `Reaction` 并列，已完成的 149 个文件不受影响）、可视化类型注册表（按需加载）、知识页布局（左栏列表、中间可视化、右栏结论 / 公式 / 约定 / 分步说明 / 链接 / 先修 / 出处、底部参数与 PNG 导出；两栏可折叠、可调宽，与机理页共用 `src/pages/panels.ts`）。第一种可视化类型“原子轨道”：类氢实轨道（n ≤ 5，Z ≤ 6），Web Worker 中按公式采样并用 marching cubes 求 ±ψ 等值面，径向节面球面、θ 锥面 / xy 平面、φ 平面，R(r) 与 r²R²(r) 曲线；z 轴朝上。validate 检查径向节面数 n−l−1、角向节面数 l、归一化和有限值。示例页 `#/dev/knowledge`（出处待补）。正式知识条目要等知识目录审批。
   - 3d 已完成：OpenChemLib 9.26.0（BSD-3-Clause，`src/chem/structure.ts`，只在需要的页面按需加载）：SMILES 解析、2D 结构式（SVG）、分子式、规范 SMILES、立体中心 CIP 标记、按 ID code 判断两个结构是否相同（含立体化学）、结构编辑器（CanvasEditor）。示例页 `#/dev/structure`。单文件版因此增大到约 5.9 MB。
   - 3f 已完成：离线安装（PWA，不加依赖，`scripts/pwa/vite-plugin.ts` + `src/pwa.ts`）：构建时生成 manifest、图标（SVG 与 192 / 512 PNG）和 `sw.js`；预缓存首页外壳，按需加载的内容第一次打开后缓存，断网时导航回落到缓存的首页；新版本等用户点击“有新版本，点此刷新”后才接管。开发服务器和单文件版不注册 service worker。e2e：断网后已访问的页面仍能打开。
@@ -33,7 +33,7 @@
   3. 149 个反应补出处：出处放在单独的数据文件（不改已完成的 149 个文件），按教材章节逐条核对，拿不准的标“出处待补”。先交方案。
   4. 合成库有机分区（`docs/spec/synthesis.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 暂时搁置：方案未写，内容也要等参考书 PDF。
   5. 数据表：与有机相关的分区及元素与周期表分区（`docs/spec/data-tables.md`）：实现方案 → 内容清单 → 试点 → 分批。2026-12-22 方案 `docs/proposals/data-tables.md` 已全部批准；内容清单 `docs/data/tables-organic.md`（15 张表）已批准；试点 T01 周期表已完成，待确认。
-  6. 有机术语表补全（随内容同步补充）。
+  6. 有机术语表补全（随内容同步补充）：2026-12-22 由 42 个补到 143 个，只收站内实际出现的词；芬兰文 12 个已由 Finto（芬兰国家图书馆词表）核实，其余日文、芬兰文写明佐证并标“待核实”。
   7. 有机学习路径（先修关系生成，审批前显示“草案”）。
   8. 开放数据导出（先导出有机内容）。
 - 待确认：推送到 GitHub、仓库公开、首次部署。
@@ -237,8 +237,11 @@
 - 未完成：电负性和共价半径两列（等 Allred 1961 与 Dalton Trans. 2008 两篇论文）。
 - 2026-12-22 第 1 批完成：T02 `elements/isotopes`（84 种元素、289 个同位素）、T03 `constants/constants`（28 个，CODATA 2022）、T04 `constants/units`（6 组）、T05 `equilibria/pka-water`（62 种化合物、72 个数值）。页面 `src/pages/data-tables.ts`；选值清单 `src/data/tables/equilibria/pka-picks.ts`。pKa 数据采用 CC BY-NC 4.0，`LICENSE-CONTENT`、README、“关于”页和表页都已注明；做开放数据导出时要单独打包。
 - 抽查：T02–T05 每张表随机 10 个数值与来源逐字一致（T04 为 9 个已知换算值）。
-- pKa 与知识页 OG-K09 有 4 处不同（乙醇、二氯乙酸、三氯乙酸、3-氯丁酸），`npm run validate` 会列出；是否统一待决定。
-- 下一批（等 PDF）：T07–T11 谱学；之后 T06、T12–T15。
+- 知识页 OG-K09 的乙醇、二氯乙酸、三氯乙酸已改成和 T05 一致；3-氯丁酸（4.05 / 4.2）按决定保留不同。
+- 2026-12-22 第 2 批完成（数据改从网上找）：T07、T08、T09、T10、T11、T12、T13、T14、T15，共 9 张。来源登记 `src/data/tables/organic-sources.ts`，页面 `src/pages/data-organic.ts`（一份描述同时生成图和表），来源取舍见 `docs/data/tables-organic.md` 末尾。
+- 核对：98 个化学位移逐个在原表中找到；MS 全部分子式的质量数由程序核对；σ 与知识页一致；键解离能和键长的次序由校验脚本检查。
+- 未完成：T06 DMSO 中的 pKa（等 Bordwell 1977 的 PDF）；周期表的电负性和共价半径两列。
+- 用户的待处理事项记录在 Obsidian：`CHEMICAL-UNIVERSE-待处理事项.md`，每次有变化都要同步更新。
 
 ## 练习库 · 合成库 · 计算工具 · 术语表
 

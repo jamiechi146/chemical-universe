@@ -613,3 +613,8 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .pkd .st svg { max-width: 100%; }
 @media (max-width: 640px) { .pkd { grid-template-columns: 1fr; max-width: calc(100vw - 60px); } .isobars > div { grid-template-columns: 48px minmax(40px, 1fr) minmax(112px, auto); } }
 .dnote + .units { margin-top: 12px; }
+.ladder rect { fill: var(--accent); cursor: pointer; }
+.ladder rect:hover { stroke: var(--ink); stroke-width: 2; }
+.ladder rect.unc { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
+.dtable tbody tr.hit { background: var(--accent-weak); box-shadow: inset 4px 0 0 var(--accent); }
+.dtable .hf { font-size: 12px; color: var(--muted); }

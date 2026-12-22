@@ -377,6 +377,13 @@ test('glossary: page, search, language pairs and term cards', async ({ browser }
     await expect(term.locator('.tsub')).toContainText(sub);
     // Japanese and Finnish renderings are marked "to be verified"
     if (l === 'ja' || l === 'fi') await expect(term.locator('.tmain .tbd')).toBeVisible();
+    // a Finnish form found in the national vocabulary is not marked; related items are shown by name
+    if (l === 'fi') {
+      await expect(page.locator('#term-hydrolysis .tmain .tbd')).toHaveCount(0);
+      await expect(page.locator('#term-hydrolysis .gsrc')).toContainText('Finto');
+    }
+    await expect(page.locator('#term-conformation .gmeta a').first()).toHaveAttribute('href', '#/organic/conformation/acyclic-conformations');
+    if (l === 'zh') await expect(page.locator('#term-conformation .gmeta a').first()).toContainText('构象');
     // search across languages
     await page.locator('#gq').fill('leaving');
     await expect(page.locator('.gterm:not([hidden])')).toHaveCount(1);
@@ -396,6 +403,24 @@ test('glossary: page, search, language pairs and term cards', async ({ browser }
     await expect(card.locator('.tmain')).toContainText(main);
     await expect(card.locator('.tsub')).toContainText(sub);
     if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary-card.png') });
+    // phrases that only contain a term are left alone (succinimide is no imine, Fermi resonance is no resonance form)
+    if (l === 'zh') {
+      for (const [path, id] of [['reaction/substitution/nbs', 'imine'], ['knowledge/structure-determination/ir-modes', 'resonance']]) {
+        await page.goto(`./#/organic/${path.split('/').slice(1).join('/')}`);
+        await expect(page.locator(path.startsWith('reaction') ? '#steps li' : '.ksteps li').first()).toBeVisible();
+        await expect(page.locator(`span.term[data-term="${id}"]`)).toHaveCount(0);
+      }
+    }
+    // knowledge pages mark terms too
+    await page.goto('./#/organic/conformation/cyclohexane');
+    const km = page.locator('#right span.term');
+    await expect(km.first()).toBeVisible();
+    const ids = await km.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.term));
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
+    await km.first().focus();
+    await expect(card).toBeVisible();
+    await expect(card.locator('.tmain')).not.toBeEmpty();
     w.check();
     await ctx.close();
   }
@@ -598,6 +623,45 @@ test('data tables: isotopes, constants, units and pKa', async ({ page }) => {
   w.check();
 });
 
+test('data tables of organic chemistry: chart, table, filters and sorting', async ({ page }) => {
+  const w = watchErrors(page);
+  const T: [string, number, string][] = [
+    ['spectroscopy/h1-shifts', 50, '丙酮'], ['spectroscopy/c13-shifts', 48, '丙酮'], ['spectroscopy/j-couplings', 18, '反式'], ['spectroscopy/ir-bands', 36, '羧酸'], ['spectroscopy/ms-fragments', 45, 'SO2'],
+    ['structure/bond-energies', 29, '甲苯'], ['structure/bond-lengths', 33, '乙炔'], ['substituents/hammett-sigma', 21, '硝基'], ['substituents/a-values', 25, '叔丁基'],
+  ];
+  for (const [path, n, q] of T) {
+    await page.goto(`./#/data/${path}`);
+    await expect(page.locator('.dall small')).toHaveText(`${n} 行`);
+    await expect(page.locator('#dtSources li').first()).toBeVisible();
+    const marks = page.locator('.ladder [data-id]');
+    if (path !== 'spectroscopy/ms-fragments') {
+      await marks.first().click();
+      await expect(page.locator('.dtable tr.hit')).toHaveCount(1);
+    }
+    await expect(page.locator('.dtable tbody tr')).toHaveCount(n);
+    // no mark lies outside the drawing or on the lane names
+    expect(await marks.evaluateAll((els) => els.filter((e) => { const b = (e as SVGGraphicsElement).getBBox(); return b.x < 220 || b.x + b.width > 1092; }).length)).toBe(0);
+    for (const k of await page.locator('th[data-k] button').all()) { await k.click(); await k.click(); }
+    await expect(page.locator('.dtable tbody')).not.toContainText(/NaN|undefined|null/);
+    for (const o of await page.locator('.tg option').evaluateAll((x) => x.map((e) => (e as HTMLOptionElement).value))) {
+      await page.locator('.tg').selectOption(o);
+      await expect(page.locator('.dtable tbody tr[data-id]').first()).toBeVisible();
+    }
+    if (await page.locator('.tg').count()) await page.locator('.tg').selectOption('');
+    await page.locator('.tq').fill(q);
+    await expect(page.locator('.dtable tbody tr[data-id]').first()).toBeVisible();
+    await page.locator('.tq').fill('');
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: join(SHOTS, `data-${path.split('/')[1]}.png`) });
+  }
+  // textbook values: benzylic C-H about 376, methane 439 kJ/mol
+  await page.goto('./#/data/structure/bond-energies');
+  await page.locator('.dall > summary').click();
+  await expect(page.locator('tr[data-id="0"]')).toContainText('439');
+  await expect(page.locator('tr[data-id="4"]')).toContainText('376');
+  w.check();
+});
+
 test('data tables on a phone and in the other languages', async ({ browser }) => {
   for (const [locale, name] of [['fi', 'Taulukot'], ['ja', 'データ表'], ['en-US', 'Data tables']]) {
     const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
@@ -605,7 +669,7 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
     const w = watchErrors(page);
     await page.goto('./#/data');
     await expect(page.locator('h1')).toHaveText(name);
-    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/equilibria/pka-water']) {
+    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/spectroscopy/ir-bands', '/structure/bond-energies', '/equilibria/pka-water']) {
       await page.goto(`./#/data${p}`);
       await expect(page.locator('.dtab h1')).toBeVisible();
       // wide parts scroll inside their own box: the page itself never scrolls sideways
@@ -981,7 +1045,7 @@ test('knowledge batch 2: heteroaromatics, FMO, pKa, stereoisomers and projection
   await setP('pick', '3');
   d = await viz();
   expect(d.acid).toBe('acetic');
-  expect(Math.log10(d.ratio as number)).toBeCloseTo(16 - 4.76, 6);
+  expect(Math.log10(d.ratio as number)).toBeCloseTo(15.93 - 4.76, 6);
   await page.screenshot({ path: join(SHOTS, 'knowledge-pka.png') });
   // stereoisomers: one centre inverted → diastereomer; tartaric acid (R,S) is meso, 3 stereoisomers in all
   await page.goto('./#/organic/stereochemistry/stereoisomers');

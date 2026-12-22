@@ -12,6 +12,7 @@ import { topbar } from './chrome.ts';
 import { reviewBadge } from './review-badge.ts';
 import { entryByPath, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
+import { markTerms } from '../glossary.ts';
 import type { Page } from '../router.ts';
 
 export interface KnowledgeContext {
@@ -100,6 +101,8 @@ const SHELL = (k: KnowledgeContext) => `
 
 export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   root.innerHTML = SHELL(k);
+  // hover / click definitions on the first occurrence of each glossary term (not in the live conclusion)
+  markTerms(['.kformulas', '.kconv', '.ksteps'].map((c) => root.querySelector<HTMLElement>(c)));
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const bar = k.subject ? topbar(k.subject) : topbar(undefined, k.section);
   q('.topbar-slot').replaceWith(bar.el);

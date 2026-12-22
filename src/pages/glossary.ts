@@ -2,7 +2,7 @@
 // Each entry shows the current language plus English (English interface: English plus Chinese), the
 // one-sentence definition, synonyms, related items and the source of each Japanese / Finnish rendering.
 import { SUBJECTS } from '../registry.ts';
-import { TERMS, pairHtml, termPair } from '../glossary.ts';
+import { TERMS, pairHtml, relatedHtml, termPair } from '../glossary.ts';
 import type { Term } from '../data/glossary/types.ts';
 import { esc } from '../dom.ts';
 import { lang, subjectNames, t } from '../i18n/index.ts';
@@ -17,7 +17,7 @@ function entry(term: Term): string {
   const sources = (['ja', 'fi'] as const)
     .map((l) => `<li>${l.toUpperCase()}：${esc(term[l].text)} — ${esc(term[l].source)}${term[l].verified ? '' : ` <span class="tbd">${esc(t('tbd'))}</span>`}</li>`)
     .join('');
-  const related = term.related.map((r) => `<a href="#/${esc(r)}">${esc(r)}</a>`).join(' · ');
+  const related = relatedHtml(term);
   return `<li class="gterm" id="term-${esc(term.id)}" data-term="${esc(term.id)}" data-subject="${esc(term.subject)}">
     <div class="gname">${pairHtml(term)}<span class="gsubj">${esc(subj ? subjectNames(subj.id, subj)[0] : term.subject)}</span></div>
     <p class="gdef">${esc(term.def)}</p>

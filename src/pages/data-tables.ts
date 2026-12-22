@@ -19,9 +19,10 @@ import { esc } from '../dom.ts';
 import { reactionName, t, type UiKey } from '../i18n/index.ts';
 import { norm } from '../search.ts';
 import { statusBadge } from './review-badge.ts';
+import { ORGANIC_PAGES } from './data-organic.ts';
 import { main, pair, reportLink, shell, sourcesHtml } from './data.ts';
 
-interface Col<R> {
+export interface Col<R> {
   key: string;
   label: UiKey;
   num?: boolean;
@@ -42,7 +43,7 @@ interface GridOptions<R> {
 }
 
 /** sortable, filterable table; returns a function that opens the detail of a row */
-function table<R>(host: HTMLElement, o: GridOptions<R>, q = '') {
+export function table<R>(host: HTMLElement, o: GridOptions<R>, q = '') {
   let sort = { key: '', dir: 1 };
   let open = '';
   const all = o.detail ? [{ key: '', label: 'dtDetail' as UiKey }, ...o.cols] : o.cols;
@@ -68,7 +69,7 @@ function table<R>(host: HTMLElement, o: GridOptions<R>, q = '') {
       rows
         .map((r) => {
           const id = o.id(r);
-          return `<tr data-id="${esc(id)}">${o.detail ? `<td><button type="button" class="rowx" aria-expanded="${id === open}" aria-label="${esc(t('dtDetail'))}"></button></td>` : ''}${o.cols.map((k) => `<td${k.num ? ' class="num"' : ''}>${k.html(r)}</td>`).join('')}</tr>${id === open ? `<tr class="rowd"><td colspan="${all.length}"></td></tr>` : ''}`;
+          return `<tr data-id="${esc(id)}">${o.detail ? `<td><button type="button" class="rowx" aria-expanded="${id === open}" aria-label="${esc(t('dtDetail'))}"></button></td>` : ''}${o.cols.map((k) => `<td${k.num ? ' class="num"' : ''}>${k.html(r)}</td>`).join('')}</tr>${o.detail && id === open ? `<tr class="rowd"><td colspan="${all.length}"></td></tr>` : ''}`;
         })
         .join('') || `<tr><td colspan="${all.length}">${esc(t('noHits'))}</td></tr>`;
     $('.gcount').textContent = t('dtRows', { n: rows.length });
@@ -107,13 +108,16 @@ function table<R>(host: HTMLElement, o: GridOptions<R>, q = '') {
     open = id;
     draw();
     host.closest('details')?.setAttribute('open', '');
-    host.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' });
+    const row = host.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+    row?.scrollIntoView({ block: 'center' });
+    // tables without a detail row mark the row instead
+    if (!o.detail) row?.classList.add('hit');
   };
 }
 
-const folded = (n: number, open = false) => `<details class="dall"${open ? ' open' : ''}><summary>${esc(t('dtRowsAll'))} <small>${esc(t('dtRows', { n }))}</small></summary><div class="grid"></div></details>`;
-const head = (sec: SectionMeta, tab: TableMeta) => `<h1>${esc(pair(tab))}${statusBadge(REVIEW[`data/${sec.id}/${tab.id}`])}</h1><p class="lead">${esc(tab.desc)}</p>`;
-const page = (root: HTMLElement, sec: SectionMeta, tab: TableMeta) => shell(root, [{ href: `#/data/${sec.id}`, label: main(sec) }, { label: main(tab) }], main(tab));
+export const folded = (n: number, open = false) => `<details class="dall"${open ? ' open' : ''}><summary>${esc(t('dtRowsAll'))} <small>${esc(t('dtRows', { n }))}</small></summary><div class="grid"></div></details>`;
+export const head = (sec: SectionMeta, tab: TableMeta) => `<h1>${esc(pair(tab))}${statusBadge(REVIEW[`data/${sec.id}/${tab.id}`])}</h1><p class="lead">${esc(tab.desc)}</p>`;
+export const page = (root: HTMLElement, sec: SectionMeta, tab: TableMeta) => shell(root, [{ href: `#/data/${sec.id}`, label: main(sec) }, { label: main(tab) }], main(tab));
 
 /* ---------- isotopes ---------- */
 /** bars of the natural abundances of one element; intervals as a bar to the middle with the two limits marked */
@@ -295,7 +299,7 @@ function pkaPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string)
 }
 
 export function otherTable(root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string) {
-  const make = { isotopes: isotopesPage, constants: constantsPage, units: unitsPage, 'pka-water': pkaPage }[tab.id];
+  const make = { isotopes: isotopesPage, constants: constantsPage, units: unitsPage, 'pka-water': pkaPage, ...ORGANIC_PAGES }[tab.id];
   if (!make) throw new Error(`no page for table ${tab.id}`);
   return make(root, sec, tab, q);
 }

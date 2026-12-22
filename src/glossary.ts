@@ -2,10 +2,13 @@
 // interface language, and hover / click cards on the first occurrence of each term in rendered text.
 import type { Term } from './data/glossary/types.ts';
 import { esc } from './dom.ts';
-import { lang, t, type Lang } from './i18n/index.ts';
+import { lang, reactionName, t, type Lang } from './i18n/index.ts';
+import { entryByPath, subjectById } from './registry.ts';
 
-const MODS = import.meta.glob('./data/glossary/*.ts', { eager: true }) as Record<string, { TERMS?: Term[] }>;
+const MODS = import.meta.glob('./data/glossary/*.ts', { eager: true }) as Record<string, { TERMS?: Term[]; NOT_TERMS?: string[] }>;
 export const TERMS: Term[] = Object.values(MODS).flatMap((m) => m.TERMS ?? []);
+/** phrases that contain a term but mean something else ("酰亚胺" is not an imine): never marked */
+const NOT_TERMS = Object.values(MODS).flatMap((m) => m.NOT_TERMS ?? []);
 export const termById = (id: string) => TERMS.find((x) => x.id === id);
 
 export interface Form {
@@ -26,6 +29,17 @@ export function termPair(term: Term): [Form, Form] {
   return l === 'en' ? [termIn(term, 'en'), termIn(term, 'zh')] : [termIn(term, l), termIn(term, 'en')];
 }
 
+/** links to the related library items, shown by name */
+export const relatedHtml = (term: Term) =>
+  term.related
+    .map((r) => {
+      const [subj, mod, item] = r.split('/');
+      const s = subjectById(subj);
+      const e = s && entryByPath(s, mod, item);
+      return `<a href="#/${esc(r)}">${esc(e ? reactionName(e) : r)}</a>`;
+    })
+    .join(' · ');
+
 const tbd = () => `<span class="tbd">${esc(t('tbd'))}</span>`;
 export const pairHtml = (term: Term) =>
   termPair(term)
@@ -33,21 +47,23 @@ export const pairHtml = (term: Term) =>
     .join(' ');
 
 /* ---------- marking the first occurrence of each term ---------- */
-// matched forms: every language and every synonym, longest first (so a longer term wins over a shorter one)
-let matcher: { re: RegExp; byForm: Map<string, Term> } | null = null;
+// matched forms: Chinese, English, the interface language and every synonym, longest first (so a longer term wins
+// over a shorter one). Japanese forms are left out of other languages: some read as ordinary Chinese words.
+let matcher: { lang: Lang; re: RegExp; byForm: Map<string, Term> } | null = null;
 function getMatcher() {
-  if (matcher) return matcher;
+  const l = lang();
+  if (matcher?.lang === l) return matcher;
   const byForm = new Map<string, Term>();
   for (const term of TERMS) {
-    for (const f of [term.zh, term.en, term.ja.text, term.fi.text, ...term.synonyms]) {
+    for (const f of [term.zh, term.en, ...(l === 'ja' || l === 'fi' ? [term[l].text] : []), ...term.synonyms]) {
       const k = f.toLowerCase();
       // Latin forms need at least 4 characters, so symbols and formulas are not matched
       if (!f || (/^[\x00-\x7f]+$/.test(f) && f.length < 4) || byForm.has(k)) continue;
       byForm.set(k, term);
     }
   }
-  const forms = [...byForm.keys()].sort((a, b) => b.length - a.length).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  matcher = { re: new RegExp(forms.join('|'), 'giu'), byForm };
+  const forms = [...byForm.keys(), ...NOT_TERMS.map((x) => x.toLowerCase())].sort((a, b) => b.length - a.length).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  matcher = { lang: l, re: new RegExp(forms.join('|'), 'giu'), byForm };
   return matcher;
 }
 
@@ -122,7 +138,7 @@ function show(mark: HTMLElement) {
   if (!term) return;
   clearTimeout(hideTimer);
   const c = cardEl();
-  const links = term.related.map((r) => `<a href="#/${esc(r)}">${esc(r.split('/').slice(1).join(' / '))}</a>`).join(' · ');
+  const links = relatedHtml(term);
   c.innerHTML =
     `<div class="tc-name">${pairHtml(term)}</div><p class="tc-def">${esc(term.def)}</p>` +
     (links ? `<p class="tc-rel"><b>${esc(t('termRelated'))}</b> ${links}</p>` : '') +
