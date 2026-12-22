@@ -223,8 +223,9 @@
 
 ## 无机化学
 
-- 2026-12-22 目录草案已写好，**待审批**：反应 124 个（12 个模块，`docs/catalog/inorganic-reactions.md`），知识 89 个（13 个模块，`docs/catalog/inorganic-knowledge.md`，逐章对照 Miessler 5e、Cotton 3e、Albright 2e、Crabtree 7e）。审批前不写数据文件。
-- 下一步：审批后写扩展方案（17 种新可视化类型；反应编号为三位数，目录解析程序要相应扩展）。
+- 2026-12-22 目录已批准：反应 124 个（12 个模块，`docs/catalog/inorganic-reactions.md`），知识 89 个（13 个模块，`docs/catalog/inorganic-knowledge.md`，逐章对照 Miessler 5e、Cotton 3e、Albright 2e、Crabtree 7e）。
+- 2026-12-22 扩展方案已写好，**待审批**：`docs/proposals/inorganic-extension.md`（引擎改动 10 项、新可视化类型 17 种、站点改动、试点与分批顺序）。
+- 下一步：审批后做试点 IN-R062（内层电子转移）和 IN-K53（八面体配合物的分子轨道）。
 
 ## 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 
