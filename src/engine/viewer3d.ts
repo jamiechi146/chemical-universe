@@ -25,6 +25,7 @@ export const ELEMENTS: Record<string, { c: number; r: number }> = {
   Mg: { c: 0x8aff00, r: 0.48 }, Zn: { c: 0x7d80b0, r: 0.5 }, Rh: { c: 0x0a7d8c, r: 0.55 }, Ru: { c: 0x248f8f, r: 0.55 }, Os: { c: 0x266696, r: 0.55 },
   Ti: { c: 0xbfc2c7, r: 0.5 }, Sn: { c: 0x668080, r: 0.55 }, K: { c: 0x8f40d4, r: 0.55 }, Se: { c: 0xffa100, r: 0.46 }, Cr: { c: 0x8a99c7, r: 0.5 }, Mn: { c: 0x9c7ac7, r: 0.5 },
   V: { c: 0xa6a6ab, r: 0.5 }, Co: { c: 0xf090a0, r: 0.5 }, Ni: { c: 0x50d050, r: 0.5 }, Zr: { c: 0x94e0e0, r: 0.56 }, Mo: { c: 0x54b5b5, r: 0.55 }, Ag: { c: 0xc0c0c0, r: 0.56 }, Sb: { c: 0x9e63b5, r: 0.54 },
+  e: { c: 0x5b8def, r: 1.15 },
   Xe: { c: 0x429eb0, r: 0.54 }, Lu: { c: 0x00ab24, r: 0.58 }, Ta: { c: 0x4da6ff, r: 0.55 }, W: { c: 0x2194d6, r: 0.55 }, Ir: { c: 0x175487, r: 0.55 }, Pt: { c: 0xd0d0e0, r: 0.55 },
 };
 export const PHASE_A = 0x2f6fde;
@@ -169,6 +170,7 @@ export class Viewer {
   private ro: ResizeObserver;
   private atomMeshes: THREE.Mesh[] = [];
   private bondObjs: Line[][] = [];
+  private cavity: { i: number; mat: THREE.MeshPhongMaterial; lps: number[] }[] = [];
   private lpObjs: LpObj[] = [];
   private orbObjs: OrbObj[] = [];
   private arrowObjs: ArrowObj[] = [];
@@ -392,6 +394,14 @@ export class Viewer {
       this.root.add(m);
       return m;
     });
+    // solvated electrons: own translucent material, faded with the occupation of the cavity
+    this.cavity = rx.atoms.flatMap((a, i) => {
+      if (a.el !== 'e') return [];
+      const mat = new THREE.MeshPhongMaterial({ color: ELEMENTS.e.c, transparent: true, opacity: 0.3, depthWrite: false, shininess: 10 });
+      this.atomMeshes[i].material = mat;
+      this.atomMeshes[i].renderOrder = 2;
+      return [{ i, mat, lps: rx.lps.flatMap((l, j) => (l.atom === a.id ? [j] : [])) }];
+    });
     this.bondObjs = rx.bonds.map(() => [0, 1, 2].map(() => this.makeLine()));
     this.lpObjs = rx.lps.map(() => {
       const mat = new THREE.MeshBasicMaterial({ color: 0x26313c, transparent: true });
@@ -404,7 +414,7 @@ export class Viewer {
       this.root.add(group);
       const lobes = o.lobes.map((l) => {
         const mat = new THREE.MeshPhongMaterial({ color: l.ph > 0 ? PHASE_A : PHASE_B, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, shininess: 30 });
-        const m = new THREE.Mesh(l.between ? G.sphere : l.shape === 'ring' ? G.torus : G.lobe, mat);
+        const m = new THREE.Mesh(l.between || l.shape === 's' ? G.sphere : l.shape === 'ring' ? G.torus : G.lobe, mat);
         m.renderOrder = 2;
         group.add(m);
         return { m, mat, l };
@@ -432,7 +442,7 @@ export class Viewer {
       return { mat, tube, head };
     });
     this.atomLabels = rx.atoms.map((a) => {
-      const txt = a.lab !== undefined ? a.lab : a.el === 'H' || this.spect.has(C.idx[a.id]) ? '' : a.el;
+      const txt = a.lab !== undefined ? a.lab : a.el === 'H' || a.el === 'e' || this.spect.has(C.idx[a.id]) ? '' : a.el;
       if (!txt) return null;
       const s = this.makeSprite();
       this.setText(s, txt, 'atom');
@@ -523,6 +533,12 @@ export class Viewer {
     st.pos.forEach((p, i) => {
       this.atomMeshes[i].position.set(p[0], p[1], p[2]);
       this.atomMeshes[i].visible = L.spect || !this.spect.has(i);
+    });
+
+    this.cavity.forEach(({ i, mat, lps }) => {
+      const o = Math.min(1, lps.reduce((s, j) => s + st.lp[j], 0));
+      this.atomMeshes[i].visible = o > 0.02;
+      mat.opacity = 0.34 * o;
     });
 
     /* three-centre bonds: weight 0…1 of each bond they contain */
@@ -619,7 +635,7 @@ export class Viewer {
       }
       const A = P(lp.atom);
       const d = lpDirSt(st, j, P);
-      const c = vfrom(A, d, R(lp.atom) + 0.2);
+      const c = rx.atoms[C.idx[lp.atom]].el === 'e' ? A : vfrom(A, d, R(lp.atom) + 0.2);
       let off = vcross(d, vd);
       off = vlen(off) > 1e-3 ? vmul(vnorm(off), 0.1) : vmul(basis(d)[1], 0.1);
       obj.mat.opacity = o;
@@ -672,6 +688,10 @@ export class Viewer {
         if (l.shape === 'ring') {
           m.quaternion.setFromUnitVectors(_Z, _v);
           m.scale.set(l.len || 0.5, l.len || 0.5, l.w || 0.5);
+          return;
+        }
+        if (l.shape === 's') {
+          m.scale.setScalar(l.w / 2);
           return;
         }
         m.quaternion.setFromUnitVectors(_Y, _v);

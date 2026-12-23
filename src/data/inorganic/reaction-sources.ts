@@ -34,6 +34,18 @@ export const SOURCES: ReactionSources = {
   'main-group-substitution/so3-hydration': [M(8, '8.8.1 The Elements'), paper('10.1073/pnas.97.16.8874', 'T. Loerting, K. R. Liedl', 'Proc. Natl. Acad. Sci. U.S.A.', 2000, '97', '8874–8878')],
   'main-group-substitution/sulfur-sulfite': [B(22, '22.6 The Other Group 6A Elements: S, Se, Te, and Po')],
   'main-group-substitution/xenon-fluoride-cation': [M(8, '8.10.2 Chemistry of Group 18 Elements')],
+  // redox reactions of the main-group elements
+  'main-group-redox/sodium-water': [M(8, '8.3.2 Chemical Properties'), paper('10.1038/nchem.2161', 'P. E. Mason, F. Uhlig, V. Vaněk, T. Buttersack, S. Bauerecker, P. Jungwirth', 'Nat. Chem.', 2015, '7', '250–254')],
+  'main-group-redox/solvated-electron': [M(8, '8.3.2 Chemical Properties')],
+  'main-group-redox/halogen-displacement': [B(4, 'Exercises: Oxidation–Reduction Reactions (Cl₂ + NaBr)')],
+  'main-group-redox/triiodide': [M(6, '6.4.2 Spectroscopic Support for Frontier Orbital Interactions')],
+  'main-group-redox/chlorine-hydrolysis': [B(7, '7.8 Trends for Selected Nonmetals'), M(8, '8.9.1 The Elements'), paper('10.1021/ic00084a014', 'T. X. Wang, D. W. Margerum', 'Inorg. Chem.', 1994, '33', '1050–1055')],
+  'main-group-redox/hypochlorite-iodide': [paper('10.1021/ic00244a012', 'K. Kumar, R. A. Day, D. W. Margerum', 'Inorg. Chem.', 1986, '25', '4344–4350')],
+  'main-group-redox/chloramine': [
+    B(22, '22.7 Nitrogen'), paper('10.1021/es0347484', 'Z. Qiang, C. D. Adams', 'Environ. Sci. Technol.', 2004, '38', '1435–1444'),
+    paper('10.1021/jp9088657', 'M. S. Rayson, M. Altarawneh, J. C. Mackie, E. M. Kennedy, B. Z. Dlugogorski', 'J. Phys. Chem. A', 2010, '114', '2597–2606'),
+  ],
+  'main-group-redox/peroxide-iodide': [B(14, '14.7 Catalysis'), paper('10.1039/dt9850002525', 'D. F. Evans, M. W. Upton', 'J. Chem. Soc., Dalton Trans.', 1985, '', '2525–2529')],
   // electron transfer
   'electron-transfer/inner-sphere': [M(12, '12.8.1 Inner-Sphere and Outer-Sphere Reactions')],
 };

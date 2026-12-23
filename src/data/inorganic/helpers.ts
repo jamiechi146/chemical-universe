@@ -1,5 +1,5 @@
 // Geometry and orbital building blocks for coordination compounds (plain data helpers, no engine code).
-import type { ArrowDef, AtomDef, BondDef, Lobe, LpDef, Vec3 } from '../../engine/types.ts';
+import type { ArrowDef, AtomDef, BondDef, Lobe, LpDef, LpMode, OrbitalDef, Vec3 } from '../../engine/types.ts';
 import { D2R, basis, tet3, vadd, vfrom, vmul, vnorm } from '../../engine/geom.ts';
 
 export type Pos = Record<string, Vec3>;
@@ -90,6 +90,22 @@ export const crown = (n: number, th: number, az = 90): Vec3[] =>
     const f = (az + (360 * i) / n) * D2R;
     return [Math.cos(th * D2R), Math.sin(th * D2R) * Math.cos(f), Math.sin(th * D2R) * Math.sin(f)];
   });
+
+/* ---------- halogen transfer along the x axis ---------- */
+
+/** the three lone pairs of a halogen (ids k0…k2); ang 70.5 = terminal, 90 = in the plane across a three-centre bond */
+export const halSpec = (id: string, from: string, ang = 70.5): Record<string, LpMode> =>
+  Object.fromEntries([0, 120, 240].map((az, i) => [`${id}${i}`, { away: from, ang, az, hint: [0, 1, 0] as Vec3 }]));
+export const hal3 = (id: string, from: string): LpDef[] => Object.entries(halSpec(id, from)).map(([k, m]) => ({ id: k, atom: id, ...m }) as LpDef);
+/** nucleophile Nu, attacked atom X, leaving group L: lone pair of Nu with σ* of X–L */
+export const sigmaStar = (id: string, Nu: string, X: string, L: string, s = 1): OrbitalDef => ({
+  id,
+  lobes: [
+    { at: Nu, toward: X, len: 1.3 * s, w: 0.85 * s, ph: 1 }, { at: X, away: L, len: 1.3 * s, w: 0.9 * s, ph: 1 }, { at: X, toward: L, len: 0.65 * s, w: 0.5 * s, ph: -1 },
+    { at: L, toward: X, len: 0.7 * s, w: 0.5 * s, ph: 1 }, { at: L, away: X, len: 1.0 * s, w: 0.65 * s, ph: -1 },
+  ],
+  nodes: [{ between: [X, L], r: 0.7 * s }],
+});
 
 /** orbitals of a proton transfer D–H···A: lone pair of A with σ* of D–H (in phase between A and H) */
 export const protonOrbs = (D: string, H: string, A: string, scale = 1): Lobe[] => [

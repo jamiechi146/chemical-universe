@@ -1062,6 +1062,19 @@ test('three-centre bonds: legend per kind, half charges, hidden elsewhere', asyn
   w.check();
 });
 
+test('solvated electron: legend entry, unpaired electron moves from sodium to the solvent', async ({ page }) => {
+  const w = watchErrors(page);
+  await openReaction(page, 'main-group-redox', 'solvated-electron', 'inorganic');
+  await expect(page.locator('#lgE')).toBeVisible();
+  await page.locator('.step[data-i="2"]').click();
+  await expect(page.locator('#netq')).toContainText('0');
+  await openReaction(page, 'main-group-redox', 'peroxide-iodide', 'inorganic');
+  await expect(page.locator('#lgE')).toBeHidden();
+  // a source without a volume number leaves no empty field
+  await expect(page.locator('#sources')).not.toContainText(', ,');
+  w.check();
+});
+
 test('knowledge pilots: Hückel aromaticity and CIP R/S give the textbook answers', async ({ page }) => {
   const w = watchErrors(page);
   const ready = () => page.waitForFunction(() => window.__KN__?.ready === true);

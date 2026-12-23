@@ -6,7 +6,7 @@ import { vdot, vnorm, vsub } from './geom.ts';
 import { spinPossible } from './dlevels.ts';
 
 /** valence electrons for formal-charge bookkeeping; metals are deliberately absent (skipped) */
-export const VALENCE: Record<string, number> = { H: 1, D: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Al: 3, Sb: 5, Xe: 8 };
+export const VALENCE: Record<string, number> = { H: 1, D: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Al: 3, Sb: 5, Xe: 8, e: 0 };
 /** group number of the transition metals = valence electrons of the free atom (d count = group − oxidation state) */
 export const D_GROUP: Record<string, number> = { Ti: 4, V: 5, Cr: 6, Mn: 7, Fe: 8, Co: 9, Ni: 10, Cu: 11, Zn: 12, Zr: 4, Mo: 6, Ru: 8, Rh: 9, Pd: 10, Ag: 11, Lu: 3, Ta: 5, W: 6, Os: 8, Ir: 9, Pt: 10, Hg: 12 };
 const SECOND_ROW = new Set(['B', 'C', 'N', 'O', 'F']);
@@ -176,7 +176,7 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         const centre = (R.special ?? []).some((s) => s.kind === '3c2e' && s.atoms[1] === a.id);
         const ne = 2 * bs + 2 * (lp2 + dative) + rad + (centre ? 0 : tc);
         if (a.el === 'H' || a.el === 'D') {
-          if (ne !== 2) err(tag + `${fn}：${a.id} 价电子数 ${ne}（应为 2）`);
+          if (ne !== 2 && !(ne === 1 && exc[a.id] === 'radical')) err(tag + `${fn}：${a.id} 价电子数 ${ne}（应为 2）`);
         } else if (SECOND_ROW.has(a.el)) {
           const e = exc[a.id];
           const ok = ne === 8 || (ne === 6 && (e === 'carbocation' || e === 'carbene' || e === 'electron-deficient')) || (ne === 7 && e === 'radical');

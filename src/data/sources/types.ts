@@ -30,6 +30,7 @@ export interface PaperRef {
   authors: string;
   journal: string;
   year: number;
+  /** empty for journals without volume numbers */
   volume: string;
   pages: string;
   status: 'checked' | 'tbd';

@@ -6,6 +6,7 @@ export type Vec3 = [number, number, number];
 
 export interface AtomDef {
   id: string;
+  /** element symbol; 'e' = place of a solvated electron (a cavity in the solvent), drawn as a translucent sphere while occupied */
   el: string;
   /** Optional label override for the 3D atom label (e.g. "Hg*", "¹⁴C"). Empty string hides it. */
   lab?: string;
@@ -58,8 +59,8 @@ export interface Lobe {
   w: number;
   /** phase: +1 / -1 (two colours, site-wide) */
   ph: 1 | -1;
-  /** 'ring': torus around the direction (the collar of d(z²)); len = radius, w = thickness */
-  shape?: 'ring';
+  /** 'ring': torus around the direction (the collar of d(z²)); len = radius, w = thickness; 's': sphere of diameter w around the atom (s orbital) */
+  shape?: 'ring' | 's';
 }
 
 export interface NodePlane {

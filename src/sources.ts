@@ -25,7 +25,7 @@ export function sourceHtml(r: SourceRef): string {
     const chapter = r.chapter === undefined ? (r.section ?? '') : `${t('srcChapter', { n: r.chapter })}${ch ? ` ${ch.title}` : ''}${r.section ? ` — ${r.section}` : ''}`;
     return `<li>${esc(b.authors)}, <i>${esc(b.title)}</i>, ${esc(b.edition)}, ${esc(b.publisher)}, ${b.year}. ${esc(chapter)}${tbd}</li>`;
   }
-  return `<li>${esc(r.authors)}, <i>${esc(r.journal)}</i> ${r.year}, ${esc(r.volume)}, ${esc(r.pages)}. <a href="https://doi.org/${encodeURI(r.doi)}" target="_blank" rel="noopener">doi:${esc(r.doi)}</a>${tbd}</li>`;
+  return `<li>${esc(r.authors)}, <i>${esc(r.journal)}</i> ${r.year}, ${r.volume ? `${esc(r.volume)}, ` : ''}${esc(r.pages)}. <a href="https://doi.org/${encodeURI(r.doi)}" target="_blank" rel="noopener">doi:${esc(r.doi)}</a>${tbd}</li>`;
 }
 
 export const sourcesHtml = (refs: SourceRef[]) => (refs.length ? refs.map(sourceHtml).join('') : `<li class="tbd">${esc(t('knSourcePending'))}</li>`);

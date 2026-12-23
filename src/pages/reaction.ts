@@ -60,6 +60,7 @@ const SHELL = () => `
         <div><span class="sw" style="background:var(--faint);opacity:.5"></span>${t('legNode')}</div>
         <div><span class="ln dash"></span>${t('legPartial')}　<span class="ln thin"></span>${t('legBreaking')}</div>
         <div id="lgTc" hidden></div>
+        <div id="lgE" hidden><span class="sw esolv"></span>${t('legESolv')}</div>
         <div><span class="ln arr"></span>${t('legArrow')}</div>
         <div id="netq"></div>
       </div>
@@ -249,6 +250,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     metals.load(C);
     q('#mtSec').hidden = !C.rx.fields?.length;
     q('#chSpect').hidden = !C.rx.spectators?.length;
+    q('#lgE').hidden = !C.rx.atoms.some((a) => a.el === 'e');
     const tc = [...new Set((C.rx.special ?? []).map((s) => s.kind))];
     q('#lgTc').hidden = !tc.length;
     q('#lgTc').innerHTML = tc.map((k) => `<span class="ln tc"></span>${t(k === '3c2e' ? 'leg3c2e' : 'leg3c4e')}`).join('　');

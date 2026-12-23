@@ -65,7 +65,7 @@ const plain = (h: string) => h.replace(/<sup>(.*?)<\/sup>/g, (_, x: string) => [
 
 /** one reference as a line of text (the wording of the "Sources" section) */
 export function citation(r: SourceRef): string {
-  if (!isBookRef(r)) return `${r.authors}, ${r.journal} ${r.year}, ${r.volume}, ${r.pages}. doi:${r.doi}`;
+  if (!isBookRef(r)) return `${r.authors}, ${r.journal} ${r.year}, ${r.volume ? `${r.volume}, ` : ''}${r.pages}. doi:${r.doi}`;
   const b = BOOKS.find((x) => x.id === r.book)!;
   const ch = r.chapter === undefined ? '' : `Chapter ${r.chapter}, ${b.toc.find((c) => c.n === r.chapter)!.title}. `;
   return `${b.authors}, ${b.title}, ${b.edition}, ${b.publisher}, ${b.year}. ${ch}${r.section ?? ''}`.trim();
