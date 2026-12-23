@@ -129,6 +129,8 @@ export interface MetalState {
   spin?: 'high' | 'low';
   /** why the count is not 18 (required then) */
   why?: string;
+  /** excited frames only: electrons in the five d levels of the diagram (`fields`), lowest first, e.g. [2, 2, 1, 1, 0]; without it the diagram shows no electrons in that frame */
+  occ?: number[];
 }
 
 /**
@@ -195,14 +197,30 @@ export interface Keyframe {
   metals?: Record<string, MetalState>;
   /** photoexcitation badge for this frame, e.g. "hν：HOMO → LUMO" */
   photo?: string;
+  /**
+   * this stable frame is an electronically excited state; its `ep` is the x of an 'X' point of the profile.
+   * `mult` = spin multiplicity; `text` says what the state is, e.g. '³MLCT：Ru(III)–bpy•⁻'.
+   * `metals.unpaired` counts the singly occupied orbitals of the metal in this state (2 for an open-shell singlet t₂g⁵e_g¹).
+   * `atoms` = the excited centre (metals and radicals) where the frame also holds other open-shell centres: `mult` then counts
+   * only these atoms, and metals outside the list are treated as in their ground state.
+   */
+  excited?: { term: string; mult: 1 | 2 | 3 | 4 | 5 | 6; text?: string; atoms?: string[] };
 }
 
 export interface ProfilePoint {
   id: string;
   x: number;
   E: number;
-  type: 'R' | 'TS' | 'I' | 'P';
+  /** 'X' = electronically excited state: a stable point of its own, without ‡ */
+  type: 'R' | 'TS' | 'I' | 'P' | 'X';
   label: string;
+  /**
+   * how this point is reached from the previous one without a thermal barrier: absorption of light ('hv'), intersystem crossing
+   * ('isc') or internal conversion ('ic'). Set on the point that is reached; no TS lies between the two points then.
+   */
+  via?: 'hv' | 'isc' | 'ic';
+  /** term label of the state, e.g. '⁴A₂', '³MLCT', '¹A₁' */
+  term?: string;
 }
 
 export interface FactorOption {

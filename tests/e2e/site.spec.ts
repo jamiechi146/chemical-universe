@@ -1075,6 +1075,70 @@ test('links: legend per kind (η, metal–metal), hidden elsewhere, spectator ri
   w.check();
 });
 
+test('excited states: levels, photon and radiationless arrows in the profile, vertical marker, state line, thermal branch without them', async ({ page }) => {
+  const w = watchErrors(page);
+  await openReaction(page, 'photochemistry', 'carbonyl-photosubstitution', 'inorganic');
+  await expect(page.locator('#prof .pt.ex')).toHaveCount(3);
+  await expect(page.locator('#prof .exw[data-via="hv"]')).toHaveCount(1);
+  await expect(page.locator('#prof .exw[data-via="ic"]')).toHaveCount(2);
+  await expect(page.locator('#prof .pt.ex').first()).toContainText('¹T₁ᵤ');
+  await expect(page.locator('#prof svg')).toHaveAttribute('aria-label', /吸收光子.*激发态 MLCT.*内转换/);
+  await expect(page.locator('#profEx')).toBeVisible();
+  const mark = async () => {
+    const m = page.locator('#prof .pmark');
+    return { x: Number(await m.getAttribute('cx')), y: Number(await m.getAttribute('cy')) };
+  };
+  // ground state: no state line; the photon badge is shown
+  await page.locator('.step[data-i="0"]').click();
+  await expect(page.locator('#ovPhoto')).toBeVisible();
+  await expect(page.locator('#ovMetal .exs')).toHaveCount(0);
+  const ground = await mark();
+  // half-way up the photon arrow the marker is already under the excited level
+  const [t0, t1] = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#ticks i')].slice(0, 2).map((e) => parseFloat(e.style.left) / 100));
+  await page.locator('#tl').evaluate((el, f) => {
+    const i = el as HTMLInputElement;
+    i.value = String(Number(i.max) * f);
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+  }, (t0 + t1) / 2);
+  const half = await mark();
+  await page.locator('.step[data-i="1"]').click();
+  const excited = await mark();
+  expect(Math.abs(half.x - excited.x)).toBeLessThan(0.2);
+  expect(half.y).toBeLessThan(ground.y - 10);
+  expect(half.y).toBeGreaterThan(excited.y + 10);
+  await expect(page.locator('#ovMetal .exs')).toContainText('激发态 ¹T₁ᵤ');
+  // a click on a level jumps to its keyframe
+  await page.locator('#prof .pt.ex').nth(1).click();
+  await expect(page.locator('#ovMetal .exs')).toContainText('¹T₂g');
+  // heat: another profile, with a rate-determining step and no excited states
+  await page.locator('#factors .fac').first().locator('.opt').nth(2).click();
+  await expect(page.locator('#prof .pt.ex')).toHaveCount(0);
+  await expect(page.locator('#prof .rdsl')).toHaveText('决速步（RDS）');
+  await expect(page.locator('#profEx')).toBeHidden();
+  // reactions without excited states are drawn as before
+  await openReaction(page, 'addition', 'hx-addition');
+  await expect(page.locator('#prof .exw')).toHaveCount(0);
+  await expect(page.locator('#profEx')).toBeHidden();
+  w.check();
+});
+
+test('branches: the profile, its markers and the conclusion belong to the branch shown', async ({ page }) => {
+  const w = watchErrors(page);
+  // a branch with other steps: its own curve, no comparison with the default one
+  await openReaction(page, 'organometallic-steps', 'hieber-base', 'inorganic');
+  await expect(page.locator('#prof .pt')).toHaveCount(5);
+  await page.locator('#factors .fac').first().locator('.opt').nth(1).click();
+  await expect(page.locator('#prof .pt')).toHaveCount(9);
+  await expect(page.locator('#prof .base')).toHaveCount(0);
+  await expect(page.locator('#concl')).toContainText('这条路径的步骤与默认路径不同');
+  // the same steps at other energies: the default curve stays as a dashed line
+  await openReaction(page, 'organometallic-steps', 'alkene-insertion', 'inorganic');
+  await page.locator('#factors .fac').first().locator('.opt').nth(1).click();
+  await expect(page.locator('#prof .base')).toHaveCount(1);
+  await expect(page.locator('#concl')).toContainText('决速步能垒');
+  w.check();
+});
+
 test('default view shows every atom: cycle diagram, branch switch, folded panel; a turned view is kept', async ({ page }) => {
   const w = watchErrors(page);
   await page.setViewportSize({ width: 1500, height: 860 });
@@ -1089,6 +1153,9 @@ test('default view shows every atom: cycle diagram, branch switch, folded panel;
   await expect.poll(() => page.evaluate(() => (window as unknown as { __CU__: D }).__CU__.variant)).toBe('sym');
   await expect.poll(outside).toBe(0);
   await page.locator('#foldL').click();
+  await expect.poll(outside).toBe(0);
+  // narrow stage: the legend sits at the bottom and covers no atom
+  await openReaction(page, 'small-molecule-catalysis', 'water-oxidation', 'inorganic');
   await expect.poll(outside).toBe(0);
   // zoomed in by the user: the resize does not undo it
   await page.locator('#gl canvas').hover();

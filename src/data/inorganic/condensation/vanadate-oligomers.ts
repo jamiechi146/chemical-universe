@@ -215,7 +215,7 @@ const ringBody: Partial<ReactionBody> = {
   profile: {
     points: [
       { id: 'R', x: 0, E: 0.55, type: 'R', label: '2H₂V₂O₇²⁻' }, { id: 'TS1', x: 0.25, E: 0.82, type: 'TS', label: '成桥‡' }, { id: 'I', x: 0.5, E: 0.5, type: 'I', label: '链状四聚体' },
-      { id: 'TS2', x: 0.75, E: 0.72, type: 'TS', label: '关环‡' }, { id: 'P', x: 1, E: 0.3, type: 'P', label: 'V₄O₁₂⁴⁻' },
+      { id: 'TS2', x: 0.75, E: 0.72, type: 'TS', label: '关环‡' }, { id: 'P', x: 1, E: 0.42, type: 'P', label: 'V₄O₁₂⁴⁻' },
     ],
   },
   caveats: [
@@ -272,7 +272,7 @@ const rx: Reaction = {
   profile: {
     points: [
       { id: 'R', x: 0, E: 0.4, type: 'R', label: '2H₂VO₄⁻' }, { id: 'TS1', x: 0.2, E: 0.68, type: 'TS', label: '加成‡' }, { id: 'I', x: 0.45, E: 0.55, type: 'I', label: '五配位' },
-      { id: 'TS2', x: 0.75, E: 0.74, type: 'TS', label: '失水‡' }, { id: 'P', x: 1, E: 0.32, type: 'P', label: 'H₂V₂O₇²⁻ + H₂O' },
+      { id: 'TS2', x: 0.75, E: 0.74, type: 'TS', label: '失水‡' }, { id: 'P', x: 1, E: 0.44, type: 'P', label: 'H₂V₂O₇²⁻ + H₂O' },
     ],
   },
   variantFactor: 'part',
@@ -296,8 +296,8 @@ const rx: Reaction = {
     {
       id: 'conc', label: '总钒浓度',
       options: [
-        { label: '很稀', dE: { P: 0.12 }, text: '缩合使粒子数减少（不算水），稀溶液不利，单体占多数。' },
-        { label: '较浓', dE: { P: -0.06 }, text: '平衡移向寡聚体，四聚体的比例增加得最快，因为它要用四个单体。' },
+        { label: '很稀', text: '缩合使粒子数减少（不算水），稀溶液不利，单体占多数。' },
+        { label: '较浓', dE: { P: -0.18 }, text: '平衡移向寡聚体，四聚体的比例增加得最快，因为它要用四个单体。' },
       ],
     },
   ],

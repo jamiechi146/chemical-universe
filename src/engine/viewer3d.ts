@@ -26,7 +26,7 @@ export const ELEMENTS: Record<string, { c: number; r: number }> = {
   Ti: { c: 0xbfc2c7, r: 0.5 }, Sn: { c: 0x668080, r: 0.55 }, K: { c: 0x8f40d4, r: 0.55 }, Se: { c: 0xffa100, r: 0.46 }, Cr: { c: 0x8a99c7, r: 0.5 }, Mn: { c: 0x9c7ac7, r: 0.5 },
   V: { c: 0xa6a6ab, r: 0.5 }, Co: { c: 0xf090a0, r: 0.5 }, Ni: { c: 0x50d050, r: 0.5 }, Zr: { c: 0x94e0e0, r: 0.56 }, Mo: { c: 0x54b5b5, r: 0.55 }, Ag: { c: 0xc0c0c0, r: 0.56 }, Sb: { c: 0x9e63b5, r: 0.54 },
   e: { c: 0x5b8def, r: 1.15 },
-  Xe: { c: 0x429eb0, r: 0.54 }, Lu: { c: 0x00ab24, r: 0.58 }, Ta: { c: 0x4da6ff, r: 0.55 }, W: { c: 0x2194d6, r: 0.55 }, Ir: { c: 0x175487, r: 0.55 }, Pt: { c: 0xd0d0e0, r: 0.55 },
+  Xe: { c: 0x429eb0, r: 0.54 }, Ce: { c: 0xffffc7, r: 0.56 }, Lu: { c: 0x00ab24, r: 0.58 }, Ta: { c: 0x4da6ff, r: 0.55 }, W: { c: 0x2194d6, r: 0.55 }, Ir: { c: 0x175487, r: 0.55 }, Pt: { c: 0xd0d0e0, r: 0.55 },
 };
 export const PHASE_A = 0x2f6fde;
 export const PHASE_B = 0xe0812a;
@@ -186,6 +186,8 @@ export class Viewer {
   private tex = new Map<string, { tex: THREE.CanvasTexture; aspect: number; h: number }>();
   private atomMat = new Map<string, THREE.MeshPhongMaterial>();
   private ro: ResizeObserver;
+  /** heights (px) taken by the title at the top and by the legend when it sits at the bottom (narrow stage; 0 otherwise) */
+  insets: () => { top: number; bottom: number } = () => ({ top: 0, bottom: 0 });
   private atomMeshes: THREE.Mesh[] = [];
   private bondObjs: Line[][] = [];
   private linkObjs: LinkObj[] = [];
@@ -520,6 +522,25 @@ export class Viewer {
         y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       }),
     );
+    // legend at the bottom: the atoms go into the band between the title and the legend
+    const { top, bottom } = this.insets();
+    const H = this.stage[1];
+    const half = 1 - (top + bottom) / H;
+    if (bottom > 0 && half > 0.35) {
+      const [T, B] = [1 - (2 * top) / H, 1 - (2 * bottom) / H]; // band limits, as fractions of the half height
+      const mid = vadd(vadd(v.target, vmul(right, (x0 + x1) / 2)), vmul(up, (y0 + y1) / 2));
+      let D = 6;
+      C.K.forEach((k) =>
+        k.pos.forEach((p) => {
+          const o = vsub(p, mid);
+          const z = vdot(o, d);
+          const y = vdot(o, up);
+          D = Math.max(D, z + (Math.abs(vdot(o, right)) + M) / (hf * 0.92), (y + M + z * vf * T) / (vf * half), (-y + M + z * vf * B) / (vf * half));
+        }),
+      );
+      D = Math.min(D, 70);
+      return { target: vadd(mid, vmul(up, -((bottom - top) / H) * vf * D)), dir: v.dir, dist: D };
+    }
     // shift slightly down so the title / legend overlays at the top do not cover atoms
     const target = vadd(vadd(v.target, vmul(right, (x0 + x1) / 2)), vmul(up, (y0 + y1) / 2 + 0.06 * (y1 - y0)));
     let need = 6;
@@ -533,15 +554,16 @@ export class Viewer {
     return { target, dir: v.dir, dist: Math.min(need, 70) };
   }
 
-  /** atoms (over all keyframes) that the current view leaves outside the stage; used by the tests */
+  /** atoms (over all keyframes) that the current view leaves outside the stage or behind the legend at the bottom; used by the tests */
   get outside(): number {
     if (!this.C) return 0;
     this.camera.updateMatrixWorld();
     const v = new THREE.Vector3();
+    const low = -1 + (2 * this.insets().bottom) / this.stage[1];
     let n = 0;
     this.C.K.forEach((k) => k.pos.forEach((p) => {
       v.set(p[0], p[1], p[2]).project(this.camera);
-      if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) n++;
+      if (Math.abs(v.x) > 1 || v.y > 1 || v.y < low) n++;
     }));
     return n;
   }

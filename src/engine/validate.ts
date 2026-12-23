@@ -35,6 +35,8 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
   // factors: jumps and variants resolve
   const keys = variantKeys(rx);
   rx.factors?.forEach((F) => {
+    // the default condition is the profile itself; a shift there would draw it against its own dashed copy
+    if (Object.values(F.options[F.def ?? 0]?.dE ?? {}).some((v) => v)) err(`影响因素「${F.label}」的默认选项不应改变能量（dE），请直接写进能量图`);
     if (!F.options.length) err(`因素 ${F.id} 没有选项`);
     F.options.forEach((o) => {
       if (o.jump && !catIds.has(o.jump) && !opts.jumpTargets?.has(o.jump)) err(`因素 ${F.id} 的跳转目标 ${o.jump} 不在目录中`);
@@ -265,7 +267,14 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         if (ox !== m.ox) err(tag + `${fn}：${id} 的氧化态由键和电荷算出 ${ox}，标注 ${m.ox}`);
         if (d !== m.d) err(tag + `${fn}：${id} 的 d 电子数算出 ${d}，标注 ${m.d}`);
         if (ve !== m.ve) err(tag + `${fn}：${id} 的价电子数算出 ${ve}，标注 ${m.ve}`);
-        if (!spinPossible(m.d, m.unpaired, mm)) err(tag + `${fn}：${id} 的 d${m.d}${mm ? `（其中 ${mm} 个用于金属–金属键）` : ''} 不可能有 ${m.unpaired} 个未成对电子`);
+        // an excited state need not follow the ligand field: only the parity is fixed
+        const exc1 = k.src.excited && (k.src.excited.atoms?.includes(id) ?? true);
+        if (exc1 && (m.unpaired < 0 || m.unpaired > m.d || (m.d - mm - m.unpaired) % 2)) err(tag + `${fn}：${id} 的 d${m.d} 不可能有 ${m.unpaired} 个未成对电子`);
+        if (m.occ) {
+          if (!exc1) err(tag + `${fn}：${id} 的 occ 只用于激发态（excited）的帧`);
+          if (m.occ.length !== 5 || m.occ.some((n) => ![0, 1, 2].includes(n)) || m.occ.reduce((s, n) => s + n, 0) !== m.d || m.occ.filter((n) => n === 1).length !== m.unpaired) err(tag + `${fn}：${id} 的 occ 应是 5 个 0–2 的数，合计等于 d 电子数，单占轨道数等于 unpaired`);
+        }
+        if (!exc1 && !spinPossible(m.d, m.unpaired, mm)) err(tag + `${fn}：${id} 的 d${m.d}${mm ? `（其中 ${mm} 个用于金属–金属键）` : ''} 不可能有 ${m.unpaired} 个未成对电子`);
         if (mm && R.fields?.some((F) => F.metal === id)) err(tag + `${fn}：${id} 有金属–金属键，d 轨道小图（fields）不能表示`);
         if (m.ve !== 18 && !m.why) err(tag + `${fn}：${id} 为 ${m.ve} 电子，需要写明原因（why）`);
       }
@@ -278,18 +287,74 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
     const pts = R.profile.points;
     if (pts[0]?.type !== 'R' || pts[pts.length - 1]?.type !== 'P') err(tag + '能量图应以反应物开始、产物结束');
     pts.forEach((p, i) => {
-      if (i && p.x <= pts[i - 1].x) err(tag + `能量图点 ${p.id} 的 x 不递增`);
-      const shouldTS = i % 2 === 1;
-      if ((p.type === 'TS') !== shouldTS) err(tag + `能量图点 ${p.id} 应与相邻点交替出现极小/极大`);
+      const a = pts[i - 1];
+      if (i && p.x <= a.x) err(tag + `能量图点 ${p.id} 的 x 不递增`);
+      if (p.via) {
+        // light or a radiationless change: no transition state between the two points
+        if (!a || a.type === 'TS' || p.type === 'TS') err(tag + `能量图点 ${p.id} 有 via，它和前一点都应是稳定点（不是过渡态）`);
+        else if (p.via === 'hv') {
+          if (p.type !== 'X') err(tag + `能量图点 ${p.id} 由光到达（via: 'hv'），类型应为 'X'`);
+          if (p.E <= a.E) err(tag + `能量图点 ${p.id} 吸收光子后能量应升高`);
+          if (p.x - a.x > 0.12) err(tag + `能量图点 ${p.id} 应紧靠前一点（x 相差不超过 0.12），使光子箭头竖直`);
+        } else if (p.E > a.E) err(tag + `能量图点 ${p.id} 经${p.via === 'isc' ? '系间窜越' : '内转换'}到达，能量不应高于前一点`);
+      } else if ((p.type === 'TS') !== (i > 0 && a.type !== 'TS')) err(tag + `能量图点 ${p.id} 应与相邻点交替出现极小/极大`);
       if (p.type === 'TS') {
         if (p.E <= pts[i - 1].E || p.E <= pts[i + 1]?.E) err(tag + `过渡态 ${p.id} 不高于相邻点`);
       }
     });
     const nTS = pts.filter((p) => p.type === 'TS').length;
-    const nI = pts.filter((p) => p.type === 'I').length;
+    const nX = pts.filter((p) => p.type === 'X').length;
+    const nVia = pts.filter((p) => p.via).length;
+    const nI = pts.filter((p) => p.type === 'I').length + nX - nVia; // stable points between R and P that a TS separates
     const nTSframes = R.keyframes.filter((k) => k.ts).length;
-    if (nI !== nTS - 1) err(tag + `能量图中间体 ${nI} 个，应为过渡态数 ${nTS} − 1`);
+    if (nI !== nTS - 1) err(tag + (nX || nVia ? `能量图稳定点之间共 ${nI + 1 + nVia} 步，其中 ${nVia} 步有 via，过渡态应为 ${nI + 1} 个，实际 ${nTS} 个` : `能量图中间体 ${nI} 个，应为过渡态数 ${nTS} − 1`));
     if (nTS !== nTSframes) err(tag + `能量图过渡态 ${nTS} 个，但过渡态关键帧（基元步骤）有 ${nTSframes} 个`);
+    // excited states: every 'X' point has its keyframes and the other way round; spin and geometry rules of the steps with `via`
+    const at = (p: { x: number }) => K.filter((k) => !k.src.ts && Math.abs(k.ep - p.x) < 0.005);
+    K.forEach((k, ki) => {
+      const x = k.src.excited;
+      if (!x) return;
+      const fn = `关键帧 ${ki + 1}`;
+      if (k.src.ts) err(tag + `${fn}：过渡态帧不能标 excited`);
+      if (!pts.some((p) => p.type === 'X' && Math.abs(p.x - k.ep) < 0.005)) err(tag + `${fn}：激发态帧的 ep ${k.ep} 应等于某个 'X' 点的 x`);
+      const lost = (x.atoms ?? []).filter((id) => !(id in C.idx));
+      if (lost.length) err(tag + `${fn}：excited.atoms 引用了不存在的原子 ${lost.join('、')}`);
+      if (x.atoms && !x.atoms.length) err(tag + `${fn}：excited.atoms 不能为空`);
+      if (k.src.metals || k.src.radicals) {
+        const own = (id: string) => x.atoms?.includes(id) ?? true;
+        const n = Object.entries(k.src.metals ?? {}).reduce((s, [id, m]) => s + (own(id) ? m.unpaired : 0), 0) + (k.src.radicals ?? []).filter((r) => own(r) && !k.src.metals?.[r]).length;
+        const metalAtoms = R.atoms.some((a) => D_GROUP[a.el] !== undefined);
+        if ((k.src.metals || !metalAtoms) && (x.mult - 1 > n || (n - x.mult + 1) % 2)) err(tag + `${fn}：${n} 个单占轨道不能得到自旋多重度 ${x.mult}`);
+      }
+    });
+    /** multiplicity where the frame fixes it: stated, or all unpaired electrons on one centre */
+    const multOf = (k?: (typeof K)[number]): number | undefined => {
+      if (!k) return undefined;
+      if (k.src.excited) return k.src.excited.mult;
+      if (!k.src.metals && R.atoms.some((a) => D_GROUP[a.el] !== undefined)) return undefined;
+      const u = [...Object.values(k.src.metals ?? {}).map((m) => m.unpaired), ...(k.src.radicals ?? []).filter((r) => !k.src.metals?.[r]).map(() => 1)].filter((n) => n);
+      return u.length > 1 ? undefined : (u[0] ?? 0) + 1;
+    };
+    pts.forEach((p, i) => {
+      const fr = at(p);
+      if (p.type === 'X') {
+        const ex = fr.filter((k) => k.src.excited);
+        if (!ex.length) err(tag + `能量图点 ${p.id} 是激发态，但没有 ep = ${p.x} 且标有 excited 的关键帧`);
+        for (const k of ex) if (p.term && p.term !== k.src.excited!.term) err(tag + `能量图点 ${p.id} 的 term ${p.term} 与关键帧的 ${k.src.excited!.term} 不一致`);
+      }
+      if (!p.via || !fr.length) return;
+      const kb = fr[0];
+      const ib = K.indexOf(kb);
+      const ka = K.slice(0, ib).filter((k) => !k.src.ts).pop();
+      const [ma, mb] = [multOf(ka), multOf(kb)];
+      if (ma && mb && (ma === mb) !== (p.via !== 'isc')) err(tag + `能量图点 ${p.id}：${p.via === 'isc' ? '系间窜越应改变自旋多重度' : `${p.via === 'hv' ? '吸收光子' : '内转换'}应保持自旋多重度`}，实际 ${ma} → ${mb}`);
+      if (p.via === 'hv' && ka) {
+        const far = R.atoms.filter((_, j) => { const d = vsub(ka.pos[j], kb.pos[j]); return vdot(d, d) > 0.0025; });
+        if (far.length) err(tag + `能量图点 ${p.id}：吸收光子时原子核不动（Franck–Condon），但 ${far.slice(0, 4).map((a) => a.id).join('、')} 移动了`);
+        if (!K.slice(0, ib + 1).some((k) => k.src.photo)) err(tag + `能量图点 ${p.id} 由光到达，但它或之前的关键帧没有 photo`);
+      }
+      if (i && K.slice(0, ib).some((k) => k.src.ts && k.ep > pts[i - 1].x && k.ep < p.x)) err(tag + `能量图点 ${p.id} 有 via，它与前一点之间不应有过渡态关键帧`);
+    });
     const pids = new Set(pts.map((p) => p.id));
     rx.factors.forEach((F) =>
       F.options.forEach((o) => {

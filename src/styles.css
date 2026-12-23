@@ -15,6 +15,8 @@
   --ph-b: #e0812a;
   --arrow: #c8372d;
   --stage: #f7f9fb;
+  /* electronically excited states: levels, wavy arrows, labels (6.9 : 1 on white) */
+  --ex: #6b3fb3;
   --warn: #8a5a00;
   --warn-bg: #fff4dc;
   --font: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
@@ -211,6 +213,7 @@ span.item { color: var(--faint-text); }
 #ovStep { left: 14px; bottom: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-weight: 600; max-width: calc(100% - 28px); }
 #ovMetal { left: 14px; bottom: 44px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 11.5px; line-height: 1.5; }
 #ovMetal.up { bottom: 78px; }
+#ovMetal .exs { color: var(--ex); max-width: 420px; }
 .mtbox svg { cursor: default; margin: 0 auto; }
 .mtbox .lv { stroke: var(--ink); stroke-width: 2; }
 .mtbox .ln { font-size: 9px; fill: var(--muted); }
@@ -241,6 +244,14 @@ span.item { color: var(--faint-text); }
 .svgbox .pl { fill: var(--ink); font-size: 10px; }
 .svgbox .rds .pl, .svgbox .rdsl { fill: var(--rds); font-weight: 600; }
 .svgbox .rdsl { font-size: 9.5px; }
+.svgbox .exlv { stroke: var(--ex); stroke-width: 3; }
+.svgbox .gslv { stroke: var(--ink); stroke-width: 2; }
+.svgbox .exw { fill: none; stroke: var(--ex); stroke-width: 1.4; }
+.svgbox .exh { fill: var(--ex); }
+.svgbox .exl { fill: var(--ex); font-size: 9.5px; }
+.svgbox .ex .pl { fill: var(--ex); }
+.svgbox .ex .dot { stroke: var(--ex); }
+.svgbox .term { font-weight: 600; }
 .svgbox .mark { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .svgbox .cy-ring { fill: none; stroke: var(--line); stroke-width: 10; }
 .svgbox .cy-arc { fill: none; stroke: var(--faint); stroke-width: 1.4; }

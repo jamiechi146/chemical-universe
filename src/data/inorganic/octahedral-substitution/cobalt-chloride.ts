@@ -109,7 +109,7 @@ const rx: Reaction = {
     points: [
       { id: 'R', x: 0, E: 0.32, type: 'R', label: '[Co(H₂O)₆]²⁺' }, { id: 'TS1', x: 0.1, E: 0.52, type: 'TS', label: '‡' }, { id: 'I1', x: 0.2, E: 0.36, type: 'I', label: 'CoCl(H₂O)₅' }, { id: 'TS2', x: 0.3, E: 0.55, type: 'TS', label: '‡' },
       { id: 'I2', x: 0.4, E: 0.42, type: 'I', label: 'CoCl₂(H₂O)₄' }, { id: 'TS3', x: 0.52, E: 0.76, type: 'TS', label: '变形‡' }, { id: 'I3', x: 0.62, E: 0.6, type: 'I', label: 'CoCl₂(H₂O)₂' }, { id: 'TS4', x: 0.72, E: 0.7, type: 'TS', label: '‡' },
-      { id: 'I4', x: 0.81, E: 0.56, type: 'I', label: 'CoCl₃(H₂O)' }, { id: 'TS5', x: 0.9, E: 0.67, type: 'TS', label: '‡' }, { id: 'P', x: 1, E: 0.52, type: 'P', label: '[CoCl₄]²⁻' },
+      { id: 'I4', x: 0.81, E: 0.46, type: 'I', label: 'CoCl₃(H₂O)' }, { id: 'TS5', x: 0.9, E: 0.57, type: 'TS', label: '‡' }, { id: 'P', x: 1, E: 0.36, type: 'P', label: '[CoCl₄]²⁻' },
     ],
   },
   factors: [
@@ -124,8 +124,8 @@ const rx: Reaction = {
     {
       id: 'c', label: '浓度',
       options: [
-        { label: '加浓盐酸', dE: { P: -0.16, I4: -0.1, TS5: -0.1 }, text: 'Cl⁻ 增多，平衡右移，变蓝。' },
-        { label: '加水稀释', dE: { P: 0.2, I4: 0.12, TS5: 0.12 }, text: 'Cl⁻ 变稀，平衡左移，变回粉红色。变色硅胶用的也是这个变化：干燥时蓝色，吸水后粉红色。' },
+        { label: '加浓盐酸', text: 'Cl⁻ 增多，平衡右移，变蓝。' },
+        { label: '加水稀释', dE: { P: 0.36, I4: 0.22, TS5: 0.22 }, text: 'Cl⁻ 变稀，平衡左移，变回粉红色。变色硅胶用的也是这个变化：干燥时蓝色，吸水后粉红色。' },
       ],
       def: 0,
     },

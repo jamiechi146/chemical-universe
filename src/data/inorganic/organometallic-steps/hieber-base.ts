@@ -146,7 +146,7 @@ const base: Partial<ReactionBody> = {
   profile: {
     points: [
       { id: 'R', x: 0, E: 0.46, type: 'R', label: '反应物' }, { id: 'TS1', x: 0.14, E: 0.75, type: 'TS', label: '进攻 C‡' }, { id: 'I1', x: 0.28, E: 0.38, type: 'I', label: '金属羧酸' }, { id: 'TS2', x: 0.38, E: 0.44, type: 'TS', label: '去质子‡' }, { id: 'I2', x: 0.48, E: 0.35, type: 'I', label: '去质子后' },
-      { id: 'TS3', x: 0.6, E: 0.6, type: 'TS', label: '失 CO₂‡' }, { id: 'I3', x: 0.72, E: 0.47, type: 'I', label: 'Fe(CO)₄²⁻' }, { id: 'TS4', x: 0.84, E: 0.54, type: 'TS', label: '质子化‡' }, { id: 'P', x: 1, E: 0.2, type: 'P', label: '氢化物 + CO₂' },
+      { id: 'TS3', x: 0.6, E: 0.6, type: 'TS', label: '失 CO₂‡' }, { id: 'I3', x: 0.72, E: 0.47, type: 'I', label: 'Fe(CO)₄²⁻' }, { id: 'TS4', x: 0.84, E: 0.54, type: 'TS', label: '质子化‡' }, { id: 'P', x: 1, E: 0.1, type: 'P', label: '氢化物 + CO₂' },
     ],
   },
 };
@@ -180,7 +180,7 @@ const rx: Reaction = {
   ],
   profile: {
     points: [
-      { id: 'R', x: 0, E: 0.46, type: 'R', label: '反应物' }, { id: 'TS1', x: 0.24, E: 0.75, type: 'TS', label: '进攻 C‡' }, { id: 'I1', x: 0.5, E: 0.38, type: 'I', label: '金属羧酸' }, { id: 'TS2', x: 0.76, E: 0.8, type: 'TS', label: '失 CO₂‡' }, { id: 'P', x: 1, E: 0.2, type: 'P', label: '氢化物 + CO₂' },
+      { id: 'R', x: 0, E: 0.46, type: 'R', label: '反应物' }, { id: 'TS1', x: 0.24, E: 0.75, type: 'TS', label: '进攻 C‡' }, { id: 'I1', x: 0.5, E: 0.38, type: 'I', label: '金属羧酸' }, { id: 'TS2', x: 0.76, E: 0.8, type: 'TS', label: '失 CO₂‡' }, { id: 'P', x: 1, E: 0.1, type: 'P', label: '氢化物 + CO₂' },
     ],
   },
   variantFactor: 'way',
@@ -211,7 +211,7 @@ const rx: Reaction = {
     {
       id: 'next', label: 'CO₂ 与氢化物的去向',
       options: [
-        { label: '碱过量', dE: { P: -0.1 }, text: 'CO₂ 变成 CO₃²⁻，反应不可逆。酸化后得到 H₂Fe(CO)₄。' },
+        { label: '碱过量', text: 'CO₂ 变成 CO₃²⁻，反应不可逆。酸化后得到 H₂Fe(CO)₄。' },
         { label: '加热并通入 CO', jump: 'water-gas-shift', text: '氢化物放出 H₂，再结合 CO 变回 [Fe(CO)₅]，就成了水煤气变换的催化循环。' },
       ],
     },

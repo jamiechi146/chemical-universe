@@ -229,4 +229,88 @@ export const SOURCES: ReactionSources = {
     paper('10.1021/ja00829a044', 'M. F. Semmelhack, H. T. Hall', 'J. Am. Chem. Soc.', 1974, '96', '7092–7094'),
   ],
   'organometallic-steps/oxidative-coupling': [K(6, '6.9 Oxidative Coupling'), paper('10.1021/ja00345a039', 'Y. Wakatsuki, O. Nomura, K. Kitaura, K. Morokuma, H. Yamazaki', 'J. Am. Chem. Soc.', 1983, '105', '1907–1912')],
+  'photochemistry/carbonyl-photosubstitution': [
+    A(17, '17.3 Five Coordination'), K(4, '4.7 Photochemical Substitution'), M(14, '14.1.1 Ligand Dissociation and Substitution'),
+    paper('10.1021/ja01023a011', 'N. A. Beach, H. B. Gray', 'J. Am. Chem. Soc.', 1968, '90', '5713–5721'),
+    paper('10.1021/ja990747t', 'A. Rosa, E. J. Baerends, S. J. A. van Gisbergen, E. van Lenthe, J. A. Groeneveld, J. G. Snijders', 'J. Am. Chem. Soc.', 1999, '121', '10356–10365'),
+    paper('10.1021/jp973133o', 'S. A. Trushin, W. Fuss, W. E. Schmid, K. L. Kompa', 'J. Phys. Chem. A', 1998, '102', '4129–4137'),
+  ],
+  'photochemistry/manganese-homolysis': [
+    K(4, '4.7 Photochemical Substitution'), A(16, '16.3 Electron Counting'), M(13, '13.3.1 Counting Electrons'),
+    paper('10.1021/ja00410a017', 'R. W. Wegman, R. J. Olsen, D. R. Gard, L. R. Faulkner, T. L. Brown', 'J. Am. Chem. Soc.', 1981, '103', '6089–6092'),
+    paper('10.1016/s0009-2614(00)00394-8', 'O. Kühn, M. R. D. Hachey, M. M. Rohmer, C. Daniel', 'Chem. Phys. Lett.', 2000, '322', '199–206'),
+  ],
+  'photochemistry/silver-halide': [
+    paper('10.1098/rspa.1938.0011', 'R. W. Gurney, N. F. Mott', 'Proc. R. Soc. Lond. A', 1938, '164', '151–167'), paper('10.1080/14786435708242745', 'J. W. Mitchell, N. F. Mott', 'Philos. Mag.', 1957, '2', '1149–1170'),
+    paper('10.1080/00018738800101399', 'J. F. Hamilton', 'Adv. Phys.', 1988, '37', '359–441'),
+  ],
+  'photochemistry/photoaquation': [
+    paper('10.1080/02603598108078078', 'A. W. Adamson', 'Comments Inorg. Chem.', 1981, '1', '33–45'), paper('10.1021/ic9715207', 'K. Doclo, D. De Corte, C. Daul, H.-U. Güdel', 'Inorg. Chem.', 1998, '37', '3842–3847'),
+    paper('10.1021/cr960111+', 'A. D. Kirk', 'Chem. Rev.', 1999, '99', '1607–1640'),
+  ],
+  'photochemistry/ferrioxalate': [
+    M(11, '11.3.7 Charge-Transfer Spectra'), paper('10.1098/rspa.1956.0102', 'C. G. Hatchard, C. A. Parker', 'Proc. R. Soc. Lond. A', 1956, '235', '518–536'),
+    paper('10.1021/ic7016566', 'J. Chen, H. Zhang, I. V. Tomov, P. M. Rentzepis', 'Inorg. Chem.', 2008, '47', '2024–2032'),
+    paper('10.1021/jp8040583', 'I. P. Pozdnyakov, O. V. Kel, V. F. Plyusnin, V. P. Grivin, N. M. Bazhin', 'J. Phys. Chem. A', 2008, '112', '8316–8322'),
+    paper('10.1039/d1cp02872c', 'L. Longetti, T. R. Barillot, M. Puppin, J. Ojeda, L. Poletto, F. van Mourik, C. A. Arrell, M. Chergui', 'Phys. Chem. Chem. Phys.', 2021, '23', '25308–25316'),
+    paper('10.1016/j.watres.2004.05.016', 'J. Jeong, J. Yoon', 'Water Res.', 2004, '38', '3531–3540'),
+  ],
+  'photochemistry/rubpy-quenching': [
+    M(11, '11.3.8 Charge-Transfer and Energy Applications'), paper('10.1021/ja00821a078', 'C. R. Bock, T. J. Meyer, D. G. Whitten', 'J. Am. Chem. Soc.', 1974, '96', '4710–4712'),
+    paper('10.1126/science.275.5296.54', 'N. H. Damrauer, G. Cerullo, A. Yeh, T. R. Boussie, C. V. Shank, J. K. McCusker', 'Science', 1997, '275', '54–57'),
+  ],
+  'small-molecule-catalysis/haber-bosch': [
+    A(23, '23.3 General Considerations of Adsorption on Surfaces'), A(23, '23.4 Diatomics on a Surface'), K(16, '16.3 Nitrogen Fixation'), B(15, '15.2 The Equilibrium Constant'),
+    paper('10.1116/1.572299', 'G. Ertl', 'J. Vac. Sci. Technol. A', 1983, '1', '1247–1253'), paper('10.1007/bf00617888', 'M. Grunze, G. Strasser, M. Golze', 'Appl. Phys. A', 1987, '44', '19–29'),
+    paper('10.1038/s41586-023-06844-5', 'C. M. Goodwin et al.', 'Nature', 2024, '625', '282–286'),
+  ],
+  'small-molecule-catalysis/contact-process': [
+    M(8, '8.8.1 The Elements'), paper('10.1021/jp0126715', 'S. Boghosian, A. Chrissanthopoulos, R. Fehrmann', 'J. Phys. Chem. B', 2002, '106', '49–56'),
+    paper('10.1039/dc9898700133', 'B. S. Balzhinimaev, A. A. Ivanov, O. B. Lapina, V. M. Mastikhin, K. I. Zamaraev', 'Faraday Discuss. Chem. Soc.', 1989, '87', '133'),
+  ],
+  'small-molecule-catalysis/ammonia-oxidation': [
+    B(22, '22.7 Nitrogen'), A(23, '23.4 Diatomics on a Surface'), paper('10.1039/b700866j', 'R. Imbihl et al.', 'Phys. Chem. Chem. Phys.', 2007, '9', '3522–3540'),
+    paper('10.1021/jp802489y', 'G. Novell-Leruth, J. M. Ricart, J. Pérez-Ramírez', 'J. Phys. Chem. C', 2008, '112', '13554–13562'),
+  ],
+  'small-molecule-catalysis/dioxygen-binding': [
+    M(8, '8.8.1 The Elements'), paper('10.1021/ja00704a010', 'B. M. Hoffman, D. L. Diemente, F. Basolo', 'J. Am. Chem. Soc.', 1970, '92', '61–65'),
+    paper('10.1021/ar50154a003', 'R. S. Drago, B. B. Corden', 'Acc. Chem. Res.', 1980, '13', '353–360'), paper('10.1021/cr60318a002', 'R. D. Jones, D. A. Summerville, F. Basolo', 'Chem. Rev.', 1979, '79', '139–179'),
+  ],
+  'small-molecule-catalysis/hydrocyanation': [K(9, '9.5 Alkene Hydrocyanation'), paper('10.1021/ja00277a022', 'R. J. McKinney, D. C. Roe', 'J. Am. Chem. Soc.', 1986, '108', '5167–5173')],
+  'small-molecule-catalysis/alkene-isomerization': [
+    K(9, '9.2 Alkene Isomerization'), paper('10.1021/ja00788a025', 'C. P. Casey, C. R. Cyr', 'J. Am. Chem. Soc.', 1973, '95', '2248–2253'), paper('10.1021/ja00764a016', 'C. A. Tolman', 'J. Am. Chem. Soc.', 1972, '94', '2994–2999'),
+  ],
+  'small-molecule-catalysis/co2-hydrogenation': [
+    K(12, '12.3 Activation of CO and CO2'), K(7, '7.4 Outer Sphere Insertions'), paper('10.1021/ja903574e', 'R. Tanaka, M. Yamashita, K. Nozaki', 'J. Am. Chem. Soc.', 2009, '131', '14168–14169'),
+    paper('10.1021/om2010172', 'R. Tanaka, M. Yamashita, L. W. Chung, K. Morokuma, K. Nozaki', 'Organometallics', 2011, '30', '6742–6750'),
+  ],
+  'small-molecule-catalysis/hydrogen-evolution': [
+    paper('10.1021/ar900253e', 'J. L. Dempsey, B. S. Brunschwig, J. R. Winkler, H. B. Gray', 'Acc. Chem. Res.', 2009, '42', '1995–2004'),
+    paper('10.1021/ja109351h', 'J. L. Dempsey, J. R. Winkler, H. B. Gray', 'J. Am. Chem. Soc.', 2010, '132', '16774–16776'), paper('10.1021/ja067876b', 'X. Hu, B. S. Brunschwig, J. C. Peters', 'J. Am. Chem. Soc.', 2007, '129', '8988–8998'),
+  ],
+  'small-molecule-catalysis/water-oxidation': [
+    paper('10.1021/ja904906v', 'J. J. Concepcion, M.-K. Tsai, J. T. Muckerman, T. J. Meyer', 'J. Am. Chem. Soc.', 2010, '132', '1545–1557'),
+    paper('10.1021/ja8059649', 'J. J. Concepcion, J. W. Jurss, J. L. Templeton, T. J. Meyer', 'J. Am. Chem. Soc.', 2008, '130', '16462–16463'),
+    paper('10.1038/nchem.1301', 'L. Duan, F. Bozoglian, S. Mandal, B. Stewart, T. Privalov, A. Llobet, L. Sun', 'Nat. Chem.', 2012, '4', '418–423'),
+  ],
+  'small-molecule-catalysis/water-gas-shift': [
+    K(12, '12.3 Activation of CO and CO2'), M(14, '14.4.2 Water Gas Reaction'), paper('10.1021/ja00523a020', 'A. D. King, R. B. King, D. B. Yang', 'J. Am. Chem. Soc.', 1980, '102', '1028–1032'),
+    paper('10.1021/ic8001866', 'X. Rozanska, R. Vuilleumier', 'Inorg. Chem.', 2008, '47', '8635–8640'),
+  ],
+  'small-molecule-catalysis/n2-cleavage': [
+    paper('10.1126/science.268.5212.861', 'C. E. Laplaza, C. C. Cummins', 'Science', 1995, '268', '861–863'), paper('10.1021/ja8002638', 'J. J. Curley, T. R. Cook, S. Y. Reece, P. Müller, C. C. Cummins', 'J. Am. Chem. Soc.', 2008, '130', '9394–9405'),
+    paper('10.1021/ja00154a052', 'Q. Cui, D. G. Musaev, M. Svensson, S. Sieber, K. Morokuma', 'J. Am. Chem. Soc.', 1995, '117', '12366–12367'),
+  ],
+  'small-molecule-catalysis/schrock-nitrogen': [
+    K(16, '16.3 Nitrogen Fixation'), paper('10.1126/science.1085326', 'D. V. Yandulov, R. R. Schrock', 'Science', 2003, '301', '76–78'), paper('10.1021/ar0501121', 'R. R. Schrock', 'Acc. Chem. Res.', 2005, '38', '955–962'),
+    paper('10.1073/pnas.0602778103', 'W. W. Weare, X. Dai, M. J. Byrnes, J. M. Chin, R. R. Schrock, P. Müller', 'Proc. Natl. Acad. Sci. U.S.A.', 2006, '103', '17099–17106'),
+  ],
+  'small-molecule-catalysis/fischer-tropsch': [
+    A(23, '23.3 General Considerations of Adsorption on Surfaces'), M(14, '14.4.2 Water Gas Reaction'), paper('10.1021/ja00395a081', 'R. C. Brady, R. Pettit', 'J. Am. Chem. Soc.', 1981, '103', '1287–1289'),
+    paper('10.1002/cctc.201300173', 'R. A. van Santen, A. J. Markvoort', 'ChemCatChem', 2013, '5', '3384–3397'), paper('10.1021/jp900281h', 'M. Zhuo, K. F. Tan, A. Borgna, M. Saeys', 'J. Phys. Chem. C', 2009, '113', '8357–8365'),
+  ],
+  'small-molecule-catalysis/hydrosilylation': [
+    K(9, '9.6 Alkene Hydrosilylation'), paper('10.1021/ja01079a004', 'A. J. Chalk, J. F. Harrod', 'J. Am. Chem. Soc.', 1965, '87', '16–21'), paper('10.1021/om980190a', 'S. Sakaki, N. Mizoe, M. Sugimoto', 'Organometallics', 1998, '17', '2510–2523'),
+    paper('10.1021/om020239j', 'S. Sakaki, M. Sumimoto, M. Fukuhara, M. Sugimoto, H. Fujimoto, S. Matsuzaki', 'Organometallics', 2002, '21', '3788–3802'),
+  ],
 };

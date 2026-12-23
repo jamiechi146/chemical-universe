@@ -89,6 +89,7 @@ const SHELL = () => `
           </div>
         </div>
         <p class="note">${t('profNote')}</p>
+        <p class="note" id="profEx" hidden>${t('profNoteEx')}</p>
       </section>
       <section class="sec" id="mtSec" hidden>
         <h3>${t('metalsH')}<small>${t('orbQual')}</small></h3>
@@ -155,6 +156,12 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
   let viewer: Viewer | null = null;
   try {
     viewer = new Viewer(q('#gl'));
+    viewer.insets = () => {
+      const s = q('#stage').getBoundingClientRect();
+      const lg = q('#ovLegend').getBoundingClientRect();
+      const atBottom = lg.height > 0 && lg.top > s.top + s.height / 2;
+      return { top: Math.max(0, q('#ovTitle').getBoundingClientRect().bottom - s.top) + 8, bottom: atBottom ? s.bottom - lg.top + 6 : 0 };
+    };
     // keyboard-operable canvas with a text alternative (the steps panel carries the full text)
     const cv = q('#gl').querySelector('canvas');
     cv?.setAttribute('tabindex', '0');
@@ -272,17 +279,21 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
 
   const updateFactors = () => {
     const rx = ui.rx!;
-    const { base, cur, ev } = shiftedProfile(rx, ui.sel);
+    const { base, cur, ev, other } = shiftedProfile(rx, ui.sel);
     prof.draw(base, cur);
+    q('#profEx').hidden = !cur.some((p) => p.via);
     const d = spanOf(cur) - spanOf(base);
     let head: string;
-    if (Math.abs(d) < 0.015) head = t('conclSame');
+    // driven by light: there is no overall rate-determining barrier, only thermal steps after the photon
+    if (other) head = t('conclBranch');
+    else if (cur.some((p) => p.via === 'hv')) head = t(Math.abs(d) < 0.015 ? 'conclHvSame' : d > 0 ? 'conclHvHigher' : 'conclHvLower');
+    else if (Math.abs(d) < 0.015) head = t('conclSame');
     else if (d > 0.3) head = t('conclMuchHigher');
     else if (d > 0) head = t('conclHigher');
     else head = t('conclLower');
     const rb = rdsOf(base);
     const rc = rdsOf(cur);
-    if (rb !== rc && rc >= 0) head += t('rdsBecomes', { x: cur[rc].label });
+    if (!other && rb !== rc && rc >= 0 && !cur.some((p) => p.via === 'hv')) head += t('rdsBecomes', { x: cur[rc].label });
     const v = variantOf(rx, ui.sel);
     const vOpt = rx.variantFactor ? rx.factors.find((f) => f.id === rx.variantFactor) : undefined;
     let h = `<p class="head">${t('conclusion')}${esc(head)}</p>`;
@@ -421,8 +432,9 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       ph.textContent = K.src.photo ?? '';
       const ms = K.src.metals ?? {};
       const om = q('#ovMetal');
-      om.hidden = !Object.keys(ms).length;
-      om.innerHTML = Object.entries(ms).map(([id, m]) => `<div>${esc(metalLine(C.rx.atoms[C.idx[id]].el, m))}</div>`).join('');
+      const ex = K.src.excited;
+      om.hidden = !Object.keys(ms).length && !ex;
+      om.innerHTML = (ex ? `<div class="exs"><b>${t('exState')} ${esc(ex.term)}</b>${ex.text ? ` · ${esc(ex.text)}` : ''}</div>` : '') + Object.entries(ms).map(([id, m]) => `<div>${esc(metalLine(C.rx.atoms[C.idx[id]].el, m))}</div>`).join('');
       om.classList.toggle('up', !!K.src.photo);
     }
     if (viewer) viewer.needs = true;

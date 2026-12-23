@@ -292,6 +292,39 @@ export function lpDirSt(st: FrameState, j: number, P: PosFn): Vec3 {
 
 /* ---------- energy profile ---------- */
 
+/** index of the point where the thermal part before point i starts: the last state reached by light, or the first point */
+export function thermalStart(pts: ProfilePoint[], i: number): number {
+  for (let j = i; j > 0; j--) if (pts[j].via === 'hv') return j;
+  return 0;
+}
+
+/** half-width (in x) of the short level lines that light and radiationless changes connect */
+export const LEVEL_W = 0.028;
+/** part of a photon step that the marker spends moving under the excited level, before it goes straight up */
+const HV_RUN = 0.15;
+
+/** marker position on the drawn profile: the smooth curve, or the straight connection of a step that has `via` */
+export function profileAt(pts: ProfilePoint[], ep: number): { x: number; E: number } {
+  const i = pts.findIndex((p, j) => j > 0 && ep <= p.x);
+  const b = pts[i];
+  if (!b?.via || ep < pts[i - 1].x) return { x: ep, E: Ecurve(pts, ep) };
+  const a = pts[i - 1];
+  const s = (ep - a.x) / (b.x - a.x);
+  if (b.via === 'hv') return s < HV_RUN ? { x: lerp(a.x, b.x, s / HV_RUN), E: a.E } : { x: b.x, E: lerp(a.E, b.E, (s - HV_RUN) / (1 - HV_RUN)) };
+  const h = Math.min(LEVEL_W, (b.x - a.x) * 0.3);
+  return { x: ep, E: lerp(a.E, b.E, clamp((ep - a.x - h) / (b.x - a.x - 2 * h), 0, 1)) };
+}
+
+/** inverse of profileAt for a click at (x, E): a click on the vertical photon arrow gives a place on that arrow */
+export function epOfClick(pts: ProfilePoint[], x: number, E: number): number {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    if (b.via === 'hv' && Math.abs(x - b.x) < 0.02 && E > a.E && E < b.E) return lerp(a.x, b.x, HV_RUN + ((1 - HV_RUN) * (E - a.E)) / (b.E - a.E));
+  }
+  return x;
+}
+
 /** zero-slope cubic Hermite through the points, so every given point is a stationary point */
 export function Ecurve(pts: ProfilePoint[], x: number): number {
   if (x <= pts[0].x) return pts[0].E;
@@ -306,14 +339,14 @@ export function Ecurve(pts: ProfilePoint[], x: number): number {
   return pts[pts.length - 1].E;
 }
 
-/** rate-determining TS by the energetic-span idea: largest rise from the lowest earlier point */
+/** rate-determining TS by the energetic-span idea: largest rise from the lowest earlier point (light pays for what lies before the last photon) */
 export function rdsOf(pts: ProfilePoint[]): number {
   let best = -1;
   let bi = -1;
   pts.forEach((p, i) => {
     if (p.type !== 'TS') return;
     let mn = Infinity;
-    for (let j = 0; j < i; j++) mn = Math.min(mn, pts[j].E);
+    for (let j = thermalStart(pts, i); j < i; j++) mn = Math.min(mn, pts[j].E);
     if (p.E - mn > best) {
       best = p.E - mn;
       bi = i;
@@ -326,7 +359,7 @@ export function spanOf(pts: ProfilePoint[]): number {
   const i = rdsOf(pts);
   if (i < 0) return 0;
   let mn = Infinity;
-  for (let j = 0; j < i; j++) mn = Math.min(mn, pts[j].E);
+  for (let j = thermalStart(pts, i); j < i; j++) mn = Math.min(mn, pts[j].E);
   return pts[i].E - mn;
 }
 
@@ -344,18 +377,34 @@ export function evalFactors(rx: Reaction, sel: Record<string, number>): FactorRe
   return { dE, lines, jumps };
 }
 
-/** profile points after factor shifts; each TS is kept above its neighbours */
-export function shiftedProfile(rx: Reaction, sel: Record<string, number>): { base: ProfilePoint[]; cur: ProfilePoint[]; ev: FactorResult } {
+/**
+ * Profile points after factor shifts; each TS is kept above its neighbours, a state reached by light above the state before it,
+ * a state reached by a radiationless change not above it. A branch with its own profile is drawn with it. When it has the same
+ * steps as the default path, `base` stays the default profile (dashed, for comparison); when the steps differ (`other`), the
+ * two curves cannot be compared and `base` is the profile of the branch itself.
+ */
+export function shiftedProfile(rx: Reaction, sel: Record<string, number>): { base: ProfilePoint[]; cur: ProfilePoint[]; ev: FactorResult; other: boolean } {
   const ev = evalFactors(rx, sel);
-  const base = rx.profile.points.map((p) => ({ ...p }));
-  const cur = rx.profile.points.map((p) => ({ ...p, E: p.E + (ev.dE[p.id] ?? 0) }));
-  cur.forEach((p, i) => {
-    if (p.type === 'TS') {
-      const m = Math.max(cur[i - 1]?.E ?? -9, cur[i + 1]?.E ?? -9);
-      if (p.E < m + 0.05) p.E = m + 0.05;
-    }
-  });
-  return { base, cur, ev };
+  const v = variantOf(rx, sel);
+  const def = rx.profile.points;
+  const own = resolveVariant(rx, v).profile.points;
+  const other = own.length !== def.length || own.some((p, i) => p.id !== def[i].id || p.x !== def[i].x || p.via !== def[i].via);
+  // energies of the branch are already those of its own profile: the option that selects it must not shift them again
+  const vf = own === def ? undefined : rx.factors.find((f) => f.id === rx.variantFactor);
+  const vd = vf?.options[sel[vf.id] ?? vf.def ?? 0].dE ?? {};
+  const base = (other ? own : def).map((p) => ({ ...p }));
+  const cur = own.map((p) => ({ ...p, E: p.E + (ev.dE[p.id] ?? 0) - (vd[p.id] ?? 0) }));
+  // the same limits for both curves, so that they coincide when no factor is changed
+  for (const pts of [base, cur]) {
+    pts.forEach((p, i) => {
+      if (p.via === 'hv') p.E = Math.max(p.E, pts[i - 1].E + 0.1);
+      else if (p.via) p.E = Math.min(p.E, pts[i - 1].E);
+    });
+    pts.forEach((p, i) => {
+      if (p.type === 'TS') p.E = Math.max(p.E, (pts[i - 1]?.E ?? -9) + 0.05, (pts[i + 1]?.E ?? -9) + 0.05);
+    });
+  }
+  return { base, cur, ev, other };
 }
 
 /** time at which the profile marker reaches x (inverse of the eased keyframe mapping) */

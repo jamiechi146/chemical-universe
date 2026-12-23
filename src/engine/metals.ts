@@ -3,7 +3,7 @@
 // state, d count, valence electrons and spin come from the keyframe. Qualitative.
 import type { Compiled, FrameState } from './compile.ts';
 import { levelsAt, occupy, type DName } from './dlevels.ts';
-import type { MetalState, Vec3 } from './types.ts';
+import type { Keyframe, MetalState, Vec3 } from './types.ts';
 import { esc } from '../dom.ts';
 import { t } from '../i18n/index.ts';
 
@@ -43,10 +43,10 @@ export class MetalView {
 
   /** state of a metal in the nearest keyframe; a transition state keeps the state before it */
   static stateOf(C: Compiled, st: FrameState, metal: string): MetalState | undefined {
-    for (let i = st.near; i >= 0; i--) {
-      const m = C.K[i].src.metals?.[metal];
-      if (m) return m;
-    }
+    return MetalView.frameOf(C, st, metal)?.metals![metal];
+  }
+  private static frameOf(C: Compiled, st: FrameState, metal: string): Keyframe | undefined {
+    for (let i = st.near; i >= 0; i--) if (C.K[i].src.metals?.[metal]) return C.K[i].src;
     return undefined;
   }
 
@@ -61,17 +61,24 @@ export class MetalView {
       if (!m) return '';
       const el = C.rx.atoms[C.idx[f.metal]].el;
       const x0 = k * W;
-      const occ = occupy(m.d, m.unpaired);
+      const ex0 = MetalView.frameOf(C, st, f.metal)!.excited;
+      const ex = ex0?.atoms && !ex0.atoms.includes(f.metal) ? undefined : ex0;
+      // an excited state does not fill the levels from below: the data say where the electrons are
+      const occ = ex ? (m.occ ?? []) : occupy(m.d, m.unpaired);
+      // of the singly occupied levels the highest ones hold spin-down electrons where the multiplicity asks for it
+      let flip = ex ? Math.max(0, Math.floor((m.unpaired - (ex.mult - 1)) / 2)) : 0;
+      const down = new Set<number>();
+      for (let i = 4; i >= 0 && flip; i--) if (occ[i] === 1) down.add(i), flip--;
       const lv = levelsAt(f, P)
         .map((l, i) => {
           const x = x0 + 14 + SLOT[l.name] * (W - 28);
           const y = Y(l.E);
           const e = (dx: number, up: boolean) => `<path class="${up ? 'eu' : 'ed'}" d="M${x + dx} ${y + (up ? 7 : -7)}v${up ? -12 : 12}m-2.6 ${up ? 4 : -4}l2.6 ${up ? -4 : 4}l2.6 ${up ? 4 : -4}"/>`;
           const n = occ[i];
-          return `<line class="lv" x1="${x - 15}" x2="${x + 15}" y1="${y}" y2="${y}"/>${n ? e(n === 2 ? -4 : 0, true) : ''}${n === 2 ? e(4, false) : ''}<text class="ln" x="${x}" y="${y + 17}" text-anchor="middle">${l.name}</text>`;
+          return `<line class="lv" x1="${x - 15}" x2="${x + 15}" y1="${y}" y2="${y}"/>${n ? e(n === 2 ? -4 : 0, !down.has(i)) : ''}${n === 2 ? e(4, false) : ''}<text class="ln" x="${x}" y="${y + 17}" text-anchor="middle">${l.name}</text>`;
         })
         .join('');
-      return `<g data-metal="${esc(f.metal)}"><text class="mt" x="${x0 + W / 2}" y="13" text-anchor="middle">${esc(`${oxName(el, m.ox)} · d${sup(m.d)}`)}</text><text class="ms" x="${x0 + W / 2}" y="27" text-anchor="middle">${esc([`${m.ve} e⁻`, ...(m.spin ? [t(m.spin === 'high' ? 'spinHigh' : 'spinLow')] : []), t('unpairedN', { n: m.unpaired })].join(' · '))}</text>${lv}</g>`;
+      return `<g data-metal="${esc(f.metal)}"><text class="mt" x="${x0 + W / 2}" y="13" text-anchor="middle">${esc(`${oxName(el, m.ox)} · d${sup(m.d)}`)}</text><text class="ms" x="${x0 + W / 2}" y="27" text-anchor="middle">${esc([`${m.ve} e⁻`, ...(ex ? [ex.term] : []), ...(m.spin ? [t(m.spin === 'high' ? 'spinHigh' : 'spinLow')] : []), t('unpairedN', { n: m.unpaired })].join(' · '))}</text>${lv}</g>`;
     }).join('');
     if (body === this.last) return;
     this.last = body;
