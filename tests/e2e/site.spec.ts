@@ -1062,6 +1062,31 @@ test('three-centre bonds: legend per kind, half charges, hidden elsewhere', asyn
   w.check();
 });
 
+test('default view shows every atom: cycle diagram, branch switch, folded panel; a turned view is kept', async ({ page }) => {
+  const w = watchErrors(page);
+  await page.setViewportSize({ width: 1500, height: 860 });
+  type D = { outside: number; variant: string };
+  const outside = () => page.evaluate(() => (window as unknown as { __CU__: D }).__CU__.outside);
+  // the cycle diagram widens the right panel just before the scene is loaded
+  await openReaction(page, 'main-group-redox', 'hydrogen-chlorine', 'inorganic');
+  await expect.poll(outside).toBe(0);
+  // a branch with a different extent
+  await openReaction(page, 'main-group-redox', 'no2-water', 'inorganic');
+  await page.locator('#factors .fac').first().locator('.opt').nth(1).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __CU__: D }).__CU__.variant)).toBe('sym');
+  await expect.poll(outside).toBe(0);
+  await page.locator('#foldL').click();
+  await expect.poll(outside).toBe(0);
+  // zoomed in by the user: the resize does not undo it
+  await page.locator('#gl canvas').hover();
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -300);
+  await expect.poll(outside).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1480, height: 860 });
+  await page.waitForTimeout(400);
+  expect(await outside()).toBeGreaterThan(0);
+  w.check();
+});
+
 test('solvated electron: legend entry, unpaired electron moves from sodium to the solvent', async ({ page }) => {
   const w = watchErrors(page);
   await openReaction(page, 'main-group-redox', 'solvated-electron', 'inorganic');

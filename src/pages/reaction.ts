@@ -35,6 +35,8 @@ interface DebugInfo {
   playing: boolean;
   variant: string;
   memory: { geometries: number; textures: number };
+  /** atoms cut off by the edge of the stage in the current view */
+  readonly outside: number;
 }
 declare global {
   interface Window {
@@ -188,7 +190,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     token: 0,
     layers: { orb: true, arrows: true, charges: true, lp: true, labels: true, spect: true } as Layers,
   };
-  const debug: DebugInfo = { id: '', ready: false, keyframes: 0, near: 0, t: 0, total: 0, playing: false, variant: '', memory: { geometries: 0, textures: 0 } };
+  const debug: DebugInfo = { id: '', ready: false, keyframes: 0, near: 0, t: 0, total: 0, playing: false, variant: '', memory: { geometries: 0, textures: 0 }, get outside() { return viewer?.outside ?? 0; } };
   window.__CU__ = debug;
 
   /* ---------- side panels: drag the gutters to resize, fold buttons collapse ---------- */

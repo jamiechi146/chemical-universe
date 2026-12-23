@@ -118,9 +118,9 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         });
       }
     });
-    // the number of unpaired electrons keeps its parity as long as the metals of a frame are all given
-    const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0));
-    if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对 d 电子总数的奇偶不一致：${nu.join('、')}`);
+    // the number of unpaired electrons (metals and radicals) keeps its parity as long as the metals of a frame are all given
+    const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0) + (k.src.radicals ?? []).filter((r) => !(r in k.src.metals!)).length);
+    if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对电子总数（金属与自由基）的奇偶不一致：${nu.join('、')}`);
 
     // stable frames: charge conservation, formal charges, octets, radicals
     K.forEach((k, ki) => {

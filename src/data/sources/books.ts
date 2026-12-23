@@ -290,5 +290,10 @@ export const BOOKS: Book[] = [
     { n: 2, title: 'Water, the Solvent of Life' },
     { n: 5, title: 'Protein Function' },
     { n: 6, title: 'Enzymes' },
+    { n: 13, title: 'Introduction to Metabolism' },
+  ] },
+  { id: 'levine-6e', authors: 'I. N. Levine', title: 'Physical Chemistry', edition: '6th ed.', publisher: 'McGraw-Hill', year: 2009, toc: [
+    { n: 16, title: 'Reaction Kinetics' },
+    { n: 20, title: 'Spectroscopy and Photochemistry' },
   ] },
 ];

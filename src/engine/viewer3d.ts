@@ -122,6 +122,11 @@ export class Orbit {
     this.home = { t: v.target, theta: Math.atan2(d[0], d[2]), phi: Math.acos(clamp(d[1], -1, 1)), dist: v.dist };
     this.reset();
   }
+  /** true until the user turns or zooms the view */
+  get atHome() {
+    const h = this.home;
+    return !!h && Math.abs(this.theta - h.theta) + Math.abs(this.phi - h.phi) + Math.abs(this.dist - h.dist) < 1e-6;
+  }
   reset() {
     if (!this.home) return;
     const h = this.home;
@@ -165,6 +170,8 @@ export class Viewer {
   anyOrb = false;
   private C: Compiled | null = null;
   private st: FrameState | null = null;
+  /** stage size the camera is set up for */
+  private stage: [number, number] = [0, 0];
   private tex = new Map<string, { tex: THREE.CanvasTexture; aspect: number; h: number }>();
   private atomMat = new Map<string, THREE.MeshPhongMaterial>();
   private ro: ResizeObserver;
@@ -222,9 +229,12 @@ export class Viewer {
   resize() {
     const w = this.host.clientWidth || 1;
     const h = this.host.clientHeight || 1;
+    this.stage = [w, h];
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    // an untouched view follows the new shape of the stage (panel folded, cycle diagram shown, window resized)
+    if (this.C && this.orbit.atHome) this.orbit.setHome(this.fitView(this.C));
     this.needs = true;
   }
 
@@ -452,7 +462,10 @@ export class Viewer {
     C.qKeys.forEach((k) => (this.qSpr[k] = [this.makeSprite(), this.makeSprite()]));
     this.noteSpr = {};
     C.noteIds.forEach((k) => (this.noteSpr[k] = [this.makeSprite(), this.makeSprite()]));
-    if (!keepView) this.orbit.setHome(this.fitView(C));
+    // the page may have changed the stage width just before (the observer reports later)
+    if (this.host.clientWidth !== this.stage[0] || this.host.clientHeight !== this.stage[1]) this.resize();
+    // a branch keeps the user's own view, but an untouched default view is fitted to the branch
+    if (!keepView || this.orbit.atHome) this.orbit.setHome(this.fitView(C));
     this.needs = true;
   }
 
@@ -492,6 +505,19 @@ export class Viewer {
       }),
     );
     return { target, dir: v.dir, dist: Math.min(need, 70) };
+  }
+
+  /** atoms (over all keyframes) that the current view leaves outside the stage; used by the tests */
+  get outside(): number {
+    if (!this.C) return 0;
+    this.camera.updateMatrixWorld();
+    const v = new THREE.Vector3();
+    let n = 0;
+    this.C.K.forEach((k) => k.pos.forEach((p) => {
+      v.set(p[0], p[1], p[2]).project(this.camera);
+      if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) n++;
+    }));
+    return n;
   }
 
   private endPt(e: { lp?: string; bond?: [string, string]; atom?: string; t?: number; off?: Vec3 }, P: PosFn, R: (id: string) => number, from: Vec3 | null): Vec3 {
