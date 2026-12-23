@@ -1,6 +1,6 @@
 // Structural validation of reaction data (run by `npm run validate`).
 // It checks bookkeeping only; mechanism, stereochemistry and orbital phases still need human review.
-import type { Reaction } from './types.ts';
+import type { LinkDef, Reaction } from './types.ts';
 import { compile, formalOf, specialWeight, variantKeys } from './compile.ts';
 import { vdot, vnorm, vsub } from './geom.ts';
 import { spinPossible } from './dlevels.ts';
@@ -118,6 +118,34 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
         });
       }
     });
+    // links: η-bound π systems, metal–metal bonds, σ complexes
+    const links = R.links ?? [];
+    const lnm = (l: LinkDef) => `links ${l.id}（${l.kind}）`;
+    const isMetal = (id: string) => D_GROUP[atomEl.get(id)!] !== undefined;
+    const isH = (id: string) => ['H', 'D'].includes(atomEl.get(id)!);
+    const mainGroup = (id: string) => VALENCE[atomEl.get(id)!] !== undefined && !isH(id) && atomEl.get(id) !== 'e';
+    links.forEach((l, i) => {
+      const nm = lnm(l);
+      const n = l.atoms.length;
+      if (!isMetal(l.metal)) err(tag + `${nm} 的 metal ${l.metal} 不是登记的过渡金属`);
+      if (new Set([l.metal, ...l.atoms]).size !== n + 1) err(tag + `${nm} 的原子重复`);
+      if (l.kind === 'eta') {
+        const lo = Math.floor(n / 2); // C=C 1 (alkyne up to 2), allyl 1–2, diene 2, Cp⁻ 3, arene 3
+        if (n < 2) err(tag + `${nm} 至少要有 2 个配位原子`);
+        else if (!Number.isInteger(l.pairs) || l.pairs < lo || l.pairs > lo + 1) err(tag + `${nm} 有 ${n} 个配位原子，应给出 ${lo}–${lo + 1} 对电子，标注 ${l.pairs}`);
+        if (!l.atoms.every(mainGroup)) err(tag + `${nm} 的配位原子应为 H 以外的主族原子`);
+      } else if (l.kind === 'mm') {
+        if (n !== 1 || !isMetal(l.atoms[0])) err(tag + `${nm} 的 atoms 应为另一个金属`);
+        if (!Number.isInteger(l.pairs) || l.pairs < 1 || l.pairs > 4) err(tag + `${nm} 的键级应为 1–4，标注 ${l.pairs}`);
+        if (C.bidx[`${l.metal}-${l.atoms[0]}`] !== undefined) err(tag + `${nm} 与 bonds 中的同一根键重复`);
+      } else {
+        if (n !== 2 || !isH(l.atoms[0]) || !(isH(l.atoms[1]) || mainGroup(l.atoms[1]))) err(tag + `${nm} 的 atoms 应为 [H, X]`);
+        else if (C.bidx[`${l.atoms[0]}-${l.atoms[1]}`] === undefined) err(tag + `${nm} 的 H–X 键没有定义`);
+        if (l.pairs !== 1) err(tag + `${nm} 只给一对电子，标注 ${l.pairs}`);
+      }
+      if (!K.some((k) => k.ln[i] > 0)) err(tag + `${nm} 在任何关键帧中都不存在`);
+    });
+    // a metal–metal bond pairs one electron of each of its two metals, so the total below keeps its parity; both metals must be stated then
     // the number of unpaired electrons (metals and radicals) keeps its parity as long as the metals of a frame are all given
     const nu = K.filter((k) => !k.src.ts && k.src.metals).map((k) => Object.values(k.src.metals!).reduce((s, m) => s + m.unpaired, 0) + (k.src.radicals ?? []).filter((r) => !(r in k.src.metals!)).length);
     if (nu.some((n) => (n - nu[0]) % 2)) err(tag + `各帧未成对电子总数（金属与自由基）的奇偶不一致：${nu.join('、')}`);
@@ -186,6 +214,27 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
       const a1 = [...radFound].sort().join(',');
       const a2 = [...radDeclared].sort().join(',');
       if (a1 !== a2) err(tag + `${fn}：未成对电子所在原子 [${a1}] 与标注的自由基 [${a2}] 不一致`);
+      // links in this frame: whole or absent, not counted twice, H–X bond of a σ complex intact
+      const order = (a: string, b: string) => {
+        const j = C.bidx[`${a}-${b}`];
+        return j === undefined ? 0 : k.bo[j];
+      };
+      links.forEach((l, i) => {
+        const nm = `${fn}：${lnm(l)}`;
+        if (k.ln[i] !== 0 && k.ln[i] !== 1) err(tag + `${nm} 在稳定结构帧中应为 0 或 1，实际 ${k.ln[i]}`);
+        if (k.ln[i] !== 1) return;
+        for (const id of l.kind === 'mm' ? [l.metal, ...l.atoms] : [l.metal]) if (!k.src.metals?.[id]) err(tag + `${nm} 存在时要给出 ${id} 的金属状态（metals）`);
+        if (l.kind === 'eta') {
+          const seen = new Set([l.atoms[0]]);
+          for (const a of seen) for (const b of l.atoms) if (order(a, b) >= 1) seen.add(b);
+          if (seen.size !== l.atoms.length) err(tag + `${nm} 的配位原子没有连成一片`);
+          const dbl = l.atoms.filter((a) => order(l.metal, a) > 0 || links.some((o, j) => j > i && o.kind === 'eta' && o.metal === l.metal && k.ln[j] === 1 && o.atoms.includes(a)));
+          if (dbl.length) err(tag + `${nm} 的原子 ${dbl.join('、')} 与 ${l.metal} 的键重复计数`);
+        } else if (l.kind === 'sigma') {
+          if (order(l.atoms[0], l.atoms[1]) !== 1) err(tag + `${nm} 存在时 H–X 键的键级应为 1`);
+          if (order(l.metal, l.atoms[0]) > 0) err(tag + `${nm} 与 ${l.metal}–${l.atoms[0]} 键重复计数`);
+        }
+      });
       // metal centres: recompute oxidation state, d count and valence electrons (ionic counting)
       if (R.fields?.length) for (const F of R.fields) if (!k.src.metals?.[F.metal]) err(tag + `${fn}：缺少 ${F.metal} 的金属状态`);
       for (const [id, m] of Object.entries(k.src.metals ?? {})) {
@@ -205,13 +254,19 @@ export function validateReaction(rx: Reaction, opts: { module: string; file: str
           else if (b.dative && b.dative !== id) donated += o > 0.5 ? 1 : 0;
           else if (!b.dative) shared += o;
         });
+        links.forEach((l, i) => {
+          if (k.ln[i] !== 1) return;
+          if (l.kind !== 'mm') donated += l.metal === id ? l.pairs : 0;
+          else if (l.metal === id || l.atoms[0] === id) mm += l.pairs;
+        });
         const ox = formalOf(k.q[id]) + shared;
         const d = D_GROUP[el] - ox;
         const ve = d + 2 * (shared + donated) + mm;
         if (ox !== m.ox) err(tag + `${fn}：${id} 的氧化态由键和电荷算出 ${ox}，标注 ${m.ox}`);
         if (d !== m.d) err(tag + `${fn}：${id} 的 d 电子数算出 ${d}，标注 ${m.d}`);
         if (ve !== m.ve) err(tag + `${fn}：${id} 的价电子数算出 ${ve}，标注 ${m.ve}`);
-        if (!spinPossible(m.d, m.unpaired)) err(tag + `${fn}：${id} 的 d${m.d} 不可能有 ${m.unpaired} 个未成对电子`);
+        if (!spinPossible(m.d, m.unpaired, mm)) err(tag + `${fn}：${id} 的 d${m.d}${mm ? `（其中 ${mm} 个用于金属–金属键）` : ''} 不可能有 ${m.unpaired} 个未成对电子`);
+        if (mm && R.fields?.some((F) => F.metal === id)) err(tag + `${fn}：${id} 有金属–金属键，d 轨道小图（fields）不能表示`);
         if (m.ve !== 18 && !m.why) err(tag + `${fn}：${id} 为 ${m.ve} 电子，需要写明原因（why）`);
       }
       for (const id in exc) {

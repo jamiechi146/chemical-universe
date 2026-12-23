@@ -66,8 +66,8 @@ export function occupy(n: number, u: number): number[] {
   return [0, 1, 2, 3, 4].map((i) => (i < pairs ? 2 : i < pairs + u ? 1 : 0));
 }
 
-/** can n d electrons have u unpaired? */
-export const spinPossible = (n: number, u: number) => n >= 0 && n <= 10 && u >= 0 && (n - u) % 2 === 0 && u <= Math.min(n, 10 - n);
+/** can n d electrons have u unpaired? `mm` of them are paired with electrons of other metals (metal–metal bonds), each in an orbital of its own */
+export const spinPossible = (n: number, u: number, mm = 0) => n >= mm && n <= 10 && u >= 0 && (n - mm - u) % 2 === 0 && u <= Math.min(n, 10 - n) - mm;
 
 /** e_σ and e_π fall off steeply with the metal–ligand distance (taken as r⁻⁵) */
 export const fall = (r: number, r0: number) => Math.pow(r0 / r, 5);

@@ -26,10 +26,10 @@ export function toast(msg: string) {
   toastT = window.setTimeout(() => (t!.hidden = true), 2600);
 }
 
-/** markers used in data text ("待核实" / "存在争议" and their translations) become badges */
+/** markers used in data text ("待核实" / "存在争议" and their translations) become badges; **text** becomes bold */
 const rx = (xs: string[]) => new RegExp(xs.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 const TBD = rx(allOf('tbd'));
 const DISP = rx(allOf('disputed'));
 export function richText(s: string): string {
-  return esc(s).replace(TBD, '<span class="tbd">$&</span>').replace(DISP, '<span class="disp">$&</span>');
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(TBD, '<span class="tbd">$&</span>').replace(DISP, '<span class="disp">$&</span>');
 }

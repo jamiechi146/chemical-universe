@@ -205,6 +205,8 @@ span.item { color: var(--faint-text); }
 .ln.thin { border-top-width: 1.5px; }
 .sw.esolv { background: rgb(91 141 239 / 0.4); border: 1px solid #5b8def; }
 .ln.tc { border-top-color: #7a4fb5; }
+/* η, metal–metal and σ-complex links; same value as LINK_COLOR in viewer3d.ts */
+.ln.lk { border-top-color: #14784f; }
 .ln.arr { border-top-color: var(--arrow); }
 #ovStep { left: 14px; bottom: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-weight: 600; max-width: calc(100% - 28px); }
 #ovMetal { left: 14px; bottom: 44px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 11.5px; line-height: 1.5; }

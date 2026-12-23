@@ -1,4 +1,4 @@
-import type { AtomDef, BondDef, MetalState, Reaction, Vec3 } from '../../../engine/types.ts';
+import type { AtomDef, BondDef, LinkDef, MetalState, Reaction, Vec3 } from '../../../engine/types.ts';
 import { D2R, basis, vadd, vcross, vfrom, vmul, vnorm } from '../../../engine/geom.ts';
 import { d4, type Pos } from '../helpers.ts';
 
@@ -6,8 +6,7 @@ import { d4, type Pos } from '../helpers.ts';
  * [Rh(η5-C5H5)(C2H4)2]: one ethylene turns about the Rh–(C=C midpoint) axis. Rh at the origin, Cp centroid on +y, the two
  * ethylenes below, C=C parallel to z (parallel to the Cp plane) at rest. The right-hand ethylene (A1=A2) turns by 180°.
  * Electron count: Rh(I) d8; Cp− gives three pairs, each C=C one = 18.
- * Bookkeeping: a pair shared by several carbons is written on one of them. In each C=C the bond of order 0.6 carries the pair
- * counted by the validator, the other has order 0.5; likewise three of the five Cp bonds. The difference has no physical meaning.
+ * The η2 and η5 bonding is given by `links`; the C=C bonds and the Cp ring are drawn as in the free ligands.
  * Typical lengths (Å): Rh–C(alkene) 2.13, C=C 1.40, Rh–Cp centroid 1.88.
  */
 const O: Vec3 = [0, 0, 0];
@@ -55,7 +54,10 @@ const et = (k: string, lab: boolean): AtomDef[] => [
   { id: `${k}1`, el: 'C' }, { id: `${k}2`, el: 'C' }, ...['1i', '1o', '2i', '2o'].map((h) => ({ id: k + h, el: 'H', ...(lab ? { lab: h[1] === 'i' ? 'Hᵃ' : 'Hᵇ' } : {}) })),
 ];
 const etb = (k: string): BondDef[] => [
-  { a: `${k}1`, b: `${k}2`, o: 1.5 }, { a: 'Rh', b: `${k}1`, o: 0.6, dative: `${k}1` }, { a: 'Rh', b: `${k}2`, o: 0.5, dative: `${k}2` }, ...['1i', '1o', '2i', '2o'].map((h) => ({ a: k + h[0], b: k + h, o: 1 })),
+  { a: `${k}1`, b: `${k}2`, o: 2 }, ...['1i', '1o', '2i', '2o'].map((h) => ({ a: k + h[0], b: k + h, o: 1 })),
+];
+const links: LinkDef[] = [
+  ...['A', 'B'].map((k): LinkDef => ({ id: `e${k}`, kind: 'eta', metal: 'Rh', atoms: [`${k}1`, `${k}2`], pairs: 1 })), { id: 'cp', kind: 'eta', metal: 'Rh', atoms: N5.map((k) => `P${k}`), pairs: 3 },
 ];
 const rh1: MetalState = { ox: 1, d: 8, ve: 18, unpaired: 0 };
 const q = { Rh: '+', '@cp': '−' };
@@ -70,9 +72,9 @@ const rx: Reaction = {
   atoms: [{ id: 'Rh', el: 'Rh' }, ...et('A', true), ...et('B', false), ...N5.map((k) => ({ id: `P${k}`, el: 'C', lab: '' })), ...N5.map((k) => ({ id: `Q${k}`, el: 'H', lab: '' }))],
   bonds: [
     ...etb('A'), ...etb('B'), ...N5.map((k) => ({ a: `P${k}`, b: `P${nx(k)}`, o: 1.5, ref: '@cp' })), ...N5.map((k) => ({ a: `P${k}`, b: `Q${k}`, o: 1 })),
-    ...N5.map((k) => ({ a: 'Rh', b: `P${k}`, o: k % 2 ? 0.6 : 0.5, dative: `P${k}` })),
   ],
-  centers: { cp: N5.map((k) => `P${k}`), eA: ['A1', 'A2'], eB: ['B1', 'B2'] },
+  links,
+  centers: { cp: N5.map((k) => `P${k}`) },
   lps: [{ id: 'd', atom: 'Rh', dir: vadd(NA, [0, 0, 1.4]) }],
   spectators: N5.flatMap((k) => [`P${k}`, `Q${k}`]),
   orbitals: [
@@ -144,7 +146,7 @@ const rx: Reaction = {
     },
   ],
   caveats: [
-    'Rh 与两个乙烯、与 Cp 环之间的虚线表示几个原子共同参与的部分键，不是正在形成的键：每个 C=C 给一对电子，Cp⁻ 给三对，合计 18 电子。Cp 的一个负电荷由五个碳平分，标在环的中心。',
+    '绿色的线表示 η 配位：粗线从 Rh 画到 C=C 的中点或 Cp 环的中心，细线连到参与成键的每个碳。每个 C=C 给一对电子，Cp⁻ 给三对，合计 18 电子。C=C 按游离乙烯画成双键，实际上给予和反馈都使它变弱、变长。Cp 的一个负电荷由五个碳平分，标在环的中心。',
     '第一帧的两个弯箭头表示给予和反馈时电子的流向，不表示有键断开。',
     '过渡态中反馈轨道的能量高低、位阻与电子因素各占多少，是定性说法，没有对照计算结果；C₂F₄ 与“加入乙烯不影响转动”的说法只按所引论文的题录和一般认识写出（待核实）。',
     '键长取典型值，能量图和轨道为定性示意。',

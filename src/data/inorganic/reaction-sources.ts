@@ -169,4 +169,64 @@ export const SOURCES: ReactionSources = {
   'coordinated-ligands/template-macrocycle': [
     M(12, '12.9.2 Template Reactions'), paper('10.1016/s0010-8545(00)80104-6', 'N. F. Curtis', 'Coord. Chem. Rev.', 1968, '3', '3–47'), paper('10.1039/jr9600004409', 'N. F. Curtis', 'J. Chem. Soc.', 1960, '', '4409'),
   ],
+  // organometallic elementary steps
+  'organometallic-steps/mond': [K(4, '4.1 Metal Carbonyls'), B(22, '22.9 Carbon'), paper('10.1016/0039-6028(83)90567-8', 'K. Lascelles, L. V. Renny', 'Surf. Sci.', 1983, '125', 'L67–L72')],
+  'organometallic-steps/carbonyl-substitution': [
+    M(14, '14.1.1 Ligand Dissociation and Substitution'), K(4, '4.4 Dissociative Substitution'), paper('10.1021/ja01027a006', 'J. P. Day, F. Basolo, R. G. Pearson', 'J. Am. Chem. Soc.', 1968, '90', '6927–6933'),
+  ],
+  'organometallic-steps/ferrocene-synthesis': [
+    M(13, '13.5.2 Cyclic Pi Systems'), K(5, '5.4 Cyclopentadienyl Complexes'), paper('10.1038/1681039b0', 'T. J. Kealy, P. L. Pauson', 'Nature', 1951, '168', '1039–1040'),
+    paper('10.1021/ja01128a527', 'G. Wilkinson, M. Rosenblum, M. C. Whiting, R. B. Woodward', 'J. Am. Chem. Soc.', 1952, '74', '2125–2126'),
+  ],
+  'organometallic-steps/vaska-hydrogen': [
+    K(6, '6.2 Concerted Additions'), M(14, '14.1.2 Oxidative Addition and C–H Bond Activation'), A(19, '19.6 Reductive Elimination and Oxidative Addition'),
+    paper('10.1021/ja00863a040', 'L. Vaska, J. W. DiLuzio', 'J. Am. Chem. Soc.', 1962, '84', '679–680'), paper('10.1021/ja00967a009', 'P. B. Chock, J. Halpern', 'J. Am. Chem. Soc.', 1966, '88', '3511–3514'),
+    paper('10.1021/j100124a019', 'F. Abu-Hasanayn, A. S. Goldman, K. Krogh-Jespersen', 'J. Phys. Chem.', 1993, '97', '5890–5896'),
+  ],
+  'organometallic-steps/vaska-methyl-iodide': [
+    K(6, '6.3 SN2 Pathways'), M(14, '14.1.2 Oxidative Addition and C–H Bond Activation'), paper('10.1021/ja00967a009', 'P. B. Chock, J. Halpern', 'J. Am. Chem. Soc.', 1966, '88', '3511–3514'),
+  ],
+  'organometallic-steps/carbonyl-insertion': [M(14, '14.2.2 Carbonyl Insertion (Alkyl Migration)'), K(7, '7.2 1,1-Insertion'), paper('10.1016/s0022-328x(00)81721-0', 'K. Noack, F. Calderazzo', 'J. Organomet. Chem.', 1967, '10', '101–104')],
+  'organometallic-steps/alkene-insertion': [K(7, '7.3 1,2-Insertion'), M(14, '14.2.3 Examples of 1,2 Insertions'), paper('10.1021/ja00833a048', 'D. W. Hart, J. Schwartz', 'J. Am. Chem. Soc.', 1974, '96', '8115–8116')],
+  'organometallic-steps/beta-hydride': [
+    K(3, '3.1 Alkyls and Aryls'), K(7, '7.5 α-, β-, γ-, and δ-Elimination'), M(14, '14.2.4 Hydride Elimination'), paper('10.1021/ja00770a021', 'G. M. Whitesides, J. F. Gaasch, E. R. Stedronsky', 'J. Am. Chem. Soc.', 1972, '94', '5258–5270'),
+  ],
+  'organometallic-steps/hieber-base': [
+    K(8, '8.2 Nucleophilic Addition to CO'), K(3, '3.3 Metal Hydrides'), paper('10.1002/zaac.19322040115', 'W. Hieber, F. Leutert', 'Z. Anorg. Allg. Chem.', 1932, '204', '145–164'),
+    paper('10.1021/ja00366a020', 'R. G. Pearson, H. Mauermann', 'J. Am. Chem. Soc.', 1982, '104', '500–504'),
+  ],
+  'organometallic-steps/fischer-carbene-synthesis': [M(13, '13.6.2 Carbene Complexes'), K(11, '11.1 Carbenes'), paper('10.1002/anie.196405801', 'E. O. Fischer, A. Maasböl', 'Angew. Chem. Int. Ed. Engl.', 1964, '3', '580–581')],
+  'organometallic-steps/ring-slip': [
+    K(4, '4.5 Associative Substitution'), paper('10.1021/ja00332a026', 'M. E. Rerek, F. Basolo', 'J. Am. Chem. Soc.', 1984, '106', '5908–5912'),
+    paper('10.1039/c39830001208', 'M. E. Rerek, L.-N. Ji, F. Basolo', 'J. Chem. Soc., Chem. Commun.', 1983, '', '1208–1209'),
+  ],
+  'organometallic-steps/seventeen-electron': [
+    K(4, '4.6 Redox Effects and Interchange Substitution'), paper('10.1021/ja00378a055', 'Q. Shi, T. G. Richmond, W. C. Trogler, F. Basolo', 'J. Am. Chem. Soc.', 1982, '104', '4032–4034'),
+    paper('10.1021/ja00313a016', 'Q. Z. Shi, T. G. Richmond, W. C. Trogler, F. Basolo', 'J. Am. Chem. Soc.', 1984, '106', '71–76'),
+  ],
+  'organometallic-steps/radical-oxidative-addition': [
+    K(6, '6.4 Radical Mechanisms'), paper('10.1021/ja00951a018', 'J. Halpern, J. P. Maher', 'J. Am. Chem. Soc.', 1965, '87', '5361–5366'), paper('10.1021/ja01031a010', 'P. B. Chock, J. Halpern', 'J. Am. Chem. Soc.', 1969, '91', '582–588'),
+  ],
+  'organometallic-steps/reductive-elimination': [
+    K(6, '6.6 Reductive Elimination'), A(19, '19.6 Reductive Elimination and Oxidative Addition'), M(14, '14.1.3 Reductive Elimination and Pd-Catalyzed Cross-Coupling'),
+    paper('10.1021/ja00131a010', 'K. I. Goldberg, J. Yan, E. M. Breitung', 'J. Am. Chem. Soc.', 1995, '117', '6889–6896'),
+  ],
+  'organometallic-steps/schrock-carbene': [
+    K(11, '11.2 Schrock Carbenes'), M(13, '13.6.2 Carbene Complexes'), paper('10.1021/ja00828a061', 'R. R. Schrock', 'J. Am. Chem. Soc.', 1974, '96', '6796–6797'),
+    paper('10.1021/ja00479a019', 'R. R. Schrock, J. D. Fellmann', 'J. Am. Chem. Soc.', 1978, '100', '3359–3370'),
+  ],
+  'organometallic-steps/sigma-metathesis': [M(14, '14.1.4 Sigma Bond Metathesis'), K(6, '6.7 Sigma Bond Metathesis'), paper('10.1021/ja00359a023', 'P. L. Watson', 'J. Am. Chem. Soc.', 1983, '105', '6491–6493')],
+  'organometallic-steps/dihydrogen-complex': [
+    M(13, '13.4.3 Hydride and Dihydrogen Complexes'), K(3, '3.4 Sigma Complexes'), A(15, '15.3 π-Effects in an Octahedron'),
+    paper('10.1021/ja00314a049', 'G. J. Kubas, R. R. Ryan, B. I. Swanson, P. J. Vergamini, H. J. Wasserman', 'J. Am. Chem. Soc.', 1984, '106', '451–452'),
+  ],
+  'organometallic-steps/ch-activation': [
+    M(14, '14.1.2 Oxidative Addition and C–H Bond Activation'), K(12, '12.4 C–H Activation'), A(19, '19.6 Reductive Elimination and Oxidative Addition'),
+    paper('10.1021/ja00365a091', 'A. H. Janowicz, R. G. Bergman', 'J. Am. Chem. Soc.', 1982, '104', '352–354'), paper('10.1021/ja00267a025', 'J. M. Buchanan, J. M. Stryker, R. G. Bergman', 'J. Am. Chem. Soc.', 1986, '108', '1537–1550'),
+  ],
+  'organometallic-steps/arene-nucleophile': [
+    K(5, '5.5 Arenes and Other Alicyclic Ligands'), K(8, '8.3 Nucleophilic Addition to Polyenes and Polyenyls'), paper('10.1039/jr9590000551', 'B. Nicholls, M. C. Whiting', 'J. Chem. Soc.', 1959, '', '551'),
+    paper('10.1021/ja00829a044', 'M. F. Semmelhack, H. T. Hall', 'J. Am. Chem. Soc.', 1974, '96', '7092–7094'),
+  ],
+  'organometallic-steps/oxidative-coupling': [K(6, '6.9 Oxidative Coupling'), paper('10.1021/ja00345a039', 'Y. Wakatsuki, O. Nomura, K. Kitaura, K. Morokuma, H. Yamazaki', 'J. Am. Chem. Soc.', 1983, '105', '1907–1912')],
 };

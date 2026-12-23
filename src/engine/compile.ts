@@ -6,6 +6,8 @@ export interface CompiledFrame {
   src: Keyframe;
   pos: Vec3[];
   bo: number[];
+  /** presence of each link (same order as rx.links) */
+  ln: number[];
   lp: number[];
   lpS: LpDef[];
   ar: number[];
@@ -23,6 +25,7 @@ export interface Compiled {
   idx: Record<string, number>;
   bidx: Record<string, number>;
   lpIdx: Record<string, number>;
+  lnIdx: Record<string, number>;
   K: CompiledFrame[];
   total: number;
   qKeys: string[];
@@ -41,6 +44,10 @@ export interface FrameState {
   bo: number[];
   bo0: number[];
   bt: number[];
+  /** links: current presence, presence in the keyframe before, direction of change */
+  ln: number[];
+  ln0: number[];
+  lt: number[];
   lp: number[];
   ar: number[];
   ob: number[];
@@ -105,6 +112,13 @@ export function compile(rx0: Reaction, variant = ''): Compiled {
     if (!(l.atom in idx)) throw new Error(`孤对电子 ${l.id} 的原子不存在`);
     lpIdx[l.id] = i;
   });
+  const links = rx.links ?? [];
+  const lnIdx: Record<string, number> = {};
+  links.forEach((l, i) => {
+    if (l.id in lnIdx) throw new Error(`links 的 id 重复：${l.id}`);
+    for (const id of [l.metal, ...l.atoms]) if (!(id in idx)) throw new Error(`links ${l.id} 的原子 ${id} 不存在`);
+    lnIdx[l.id] = i;
+  });
   const arIds = new Set(rx.arrows.map((a) => a.id));
   const obIds = new Set(rx.orbitals.map((o) => o.id));
   const K: CompiledFrame[] = [];
@@ -123,6 +137,13 @@ export function compile(rx0: Reaction, variant = ''): Compiled {
       const j = bidx[key];
       if (j === undefined) throw new Error(`关键帧 ${k + 1}：未定义的键 ${key}`);
       bo[j] = kf.bonds![key];
+    }
+    const ln = prev ? prev.ln.slice() : links.map((l) => l.on ?? 1);
+    for (const id in kf.link ?? {}) {
+      if (!(id in lnIdx)) throw new Error(`关键帧 ${k + 1}：未定义的 link ${id}`);
+      const v = kf.link![id];
+      if (!(v >= 0 && v <= 1)) throw new Error(`关键帧 ${k + 1}：link ${id} 的值 ${v} 应在 0–1 之间`);
+      ln[lnIdx[id]] = v;
     }
     const lp = prev ? prev.lp.slice() : rx.lps.map((l) => l.on ?? 1);
     for (const id in kf.lp ?? {}) {
@@ -150,6 +171,7 @@ export function compile(rx0: Reaction, variant = ''): Compiled {
       src: kf,
       pos: pos as Vec3[],
       bo,
+      ln,
       lp,
       lpS,
       ar: rx.arrows.map((a) => ((kf.arrows ?? []).includes(a.id) ? 1 : 0)),
@@ -183,7 +205,7 @@ export function compile(rx0: Reaction, variant = ''): Compiled {
     });
     return vmul(s, 1 / L.length);
   };
-  return { rx, variant, idx, bidx, lpIdx, K, total: t, qKeys, noteIds, centroid };
+  return { rx, variant, idx, bidx, lpIdx, lnIdx, K, total: t, qKeys, noteIds, centroid };
 }
 
 export function stateAt(C: Compiled, t: number): FrameState {
@@ -194,6 +216,7 @@ export function stateAt(C: Compiled, t: number): FrameState {
   const a = K[i];
   const b = K[i + 1] ?? a;
   const f = b === a ? 0 : ease((t - a.t) / a.dur);
+  const trend = (x: number[], y: number[]) => x.map((o, j) => (f > 0.001 && f < 0.999 ? Math.sign(y[j] - o) : 0));
   return {
     i,
     f,
@@ -204,7 +227,10 @@ export function stateAt(C: Compiled, t: number): FrameState {
     pos: a.pos.map((p, j) => vlerp(p, b.pos[j], f)),
     bo: a.bo.map((o, j) => lerp(o, b.bo[j], f)),
     bo0: a.bo,
-    bt: a.bo.map((o, j) => (f > 0.001 && f < 0.999 ? Math.sign(b.bo[j] - o) : 0)),
+    bt: trend(a.bo, b.bo),
+    ln: a.ln.map((o, j) => lerp(o, b.ln[j], f)),
+    ln0: a.ln,
+    lt: trend(a.ln, b.ln),
     lp: a.lp.map((o, j) => lerp(o, b.lp[j], f)),
     ar: a.ar.map((o, j) => lerp(o, b.ar[j], f)),
     ob: a.ob.map((o, j) => lerp(o, b.ob[j], f)),

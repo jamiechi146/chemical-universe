@@ -141,6 +141,23 @@ export interface SpecialBond {
   atoms: [string, string, string];
 }
 
+/**
+ * Bonding between a metal and something that is not one donor atom; drawn by the engine, counted by the validator.
+ * The ligand keeps its own bonds, lone pairs and charges as in the free ligand, so octets need no exception.
+ */
+export interface LinkDef {
+  id: string;
+  /** 'eta': a π system bound face-on; 'mm': metal–metal bond; 'sigma': an intact H–X bond bound side-on */
+  kind: 'eta' | 'mm' | 'sigma';
+  metal: string;
+  /** eta: the bound atoms (C=C, allyl, ring); mm: [other metal]; sigma: [H, X] of an intact H–X bond (H2, C–H agostic, Si–H, B–H) */
+  atoms: string[];
+  /** electron pairs given to the metal (C=C 1, allyl⁻ 2, Cp⁻ 3, benzene 3, H–X 1); for mm: the bond order, one electron per order to each metal */
+  pairs: number;
+  /** presence in the first keyframe, 0–1 (default 1) */
+  on?: number;
+}
+
 /** ligands that split the d orbitals of one metal centre; levels are computed from the positions (angular overlap) */
 export interface FieldDef {
   metal: string;
@@ -162,6 +179,8 @@ export interface Keyframe {
   bonds?: Record<string, number>;
   lp?: Record<string, number>;
   lpSpec?: Record<string, LpMode>;
+  /** presence of the links (link id → 0…1); sticky like `bonds`, 0 or 1 in stable frames */
+  link?: Record<string, number>;
   q?: Record<string, string>;
   arrows?: string[];
   orbs?: string[];
@@ -252,6 +271,8 @@ export interface ReactionBody {
   fields?: FieldDef[];
   /** three-centre bonds, drawn in their own colour and checked by their own electron count */
   special?: SpecialBond[];
+  /** η-bound π systems, metal–metal bonds and σ complexes (H2, agostic C–H) */
+  links?: LinkDef[];
   /** atoms that take no part (spectator ligands): drawn thin and pale, can be hidden */
   spectators?: string[];
   /** main-group atoms counted ionically like the metals: a dative bond leaves both electrons on its donor (Al³⁺ aqua ions) */

@@ -1,4 +1,4 @@
-import type { AtomDef, BondDef, Keyframe, NoteDef, Reaction, Vec3 } from '../../../engine/types.ts';
+import type { AtomDef, BondDef, Keyframe, LinkDef, MetalState, Reaction, Vec3 } from '../../../engine/types.ts';
 import { D2R, basis, vadd, vfrom, vmul, vnorm } from '../../../engine/geom.ts';
 import type { Pos } from '../helpers.ts';
 
@@ -7,9 +7,9 @@ import type { Pos } from '../helpers.ts';
  * The molecule keeps its centre of symmetry: everything on Fe2 is the inverse of what is on Fe1.
  * Fe1 carries M1 (bridge first) and A (terminal first); Fe2 carries M2 and B.
  * Electron count (ionic): Fe(I) d7; Cp− three pairs; terminal CO one pair; the two bridging CO together one pair per Fe; Fe–Fe one electron = 18.
- * The count is given as notes, not as `metals`: the validator does not yet pair the odd d electron of each Fe through the Fe–Fe bond.
+ * The Fe–Fe bond and the two η5 rings are `links`; the Fe–Fe bond pairs the odd d electron of each Fe.
  * Bookkeeping: each bridging CO shares its pair between the two Fe. The pair is written on the bond of order 0.6,
- * the other bond has order 0.5, so that each Fe gets one pair in total; likewise three of the five Cp bonds. The difference has no physical meaning.
+ * the other bond has order 0.5, so that each Fe gets one pair in total. The difference has no physical meaning.
  * Typical lengths (Å): Fe–Fe 2.53 (bridged), Fe–C 1.92 (bridge), 1.75 (terminal), Fe–Cp centroid 1.75.
  */
 const R5 = 1.205;
@@ -55,17 +55,21 @@ const atoms: AtomDef[] = [
   { id: 'Fe1', el: 'Fe' }, { id: 'Fe2', el: 'Fe' }, ...COS.flatMap((k) => [{ id: `C${k}`, el: 'C' }, { id: `O${k}`, el: 'O' }]),
   ...['P', 'R'].flatMap((p) => N5.map((k) => ({ id: p + k, el: 'C', lab: '' }))), ...['Q', 'S'].flatMap((p) => N5.map((k) => ({ id: p + k, el: 'H', lab: '' }))),
 ];
-const ringBonds = (m: string, p: string, h: string, c: string): BondDef[] => [
-  ...N5.map((k) => ({ a: p + k, b: p + nx(k), o: 1.5, ref: c })), ...N5.map((k) => ({ a: p + k, b: h + k, o: 1 })), ...N5.map((k) => ({ a: m, b: p + k, o: k % 2 ? 0.6 : 0.5, dative: p + k })),
+const ringBonds = (p: string, h: string, c: string): BondDef[] => [
+  ...N5.map((k) => ({ a: p + k, b: p + nx(k), o: 1.5, ref: c })), ...N5.map((k) => ({ a: p + k, b: h + k, o: 1 })),
 ];
 const dat = (m: string, k: string, o: number): BondDef => ({ a: m, b: `C${k}`, o, dative: `C${k}` });
 const bonds: BondDef[] = [
-  { a: 'Fe1', b: 'Fe2', o: 1 },
   dat('Fe1', 'M1', 0.6), dat('Fe2', 'M1', 0.5), dat('Fe2', 'M2', 0.6), dat('Fe1', 'M2', 0.5), dat('Fe1', 'A', 1), dat('Fe2', 'A', 0), dat('Fe2', 'B', 1), dat('Fe1', 'B', 0),
   { a: 'CM1', b: 'OM1', o: 2 }, { a: 'CM2', b: 'OM2', o: 2 }, { a: 'CA', b: 'OA', o: 3 }, { a: 'CB', b: 'OB', o: 3 },
-  ...ringBonds('Fe1', 'P', 'Q', '@cp1'), ...ringBonds('Fe2', 'R', 'S', '@cp2'),
+  ...ringBonds('P', 'Q', '@cp1'), ...ringBonds('R', 'S', '@cp2'),
 ];
-const notes: NoteDef[] = [{ id: 'n1', at: 'Fe1', off: [-1.9, 1.5, 0], text: 'Fe(I) · d⁷ · 18 e⁻' }, { id: 'n2', at: 'Fe2', off: [1.9, -1.5, 0], text: 'Fe(I) · d⁷ · 18 e⁻' }];
+const links: LinkDef[] = [
+  { id: 'ff', kind: 'mm', metal: 'Fe1', atoms: ['Fe2'], pairs: 1 },
+  { id: 'c1', kind: 'eta', metal: 'Fe1', atoms: N5.map((k) => `P${k}`), pairs: 3 }, { id: 'c2', kind: 'eta', metal: 'Fe2', atoms: N5.map((k) => `R${k}`), pairs: 3 },
+];
+const fe1: MetalState = { ox: 1, d: 7, ve: 18, unpaired: 0 };
+const metals = { Fe1: fe1, Fe2: fe1 };
 const base = { Fe1: '+', Fe2: '+', '@cp1': '−', '@cp2': '−' };
 const term = (...k: string[]) => ({ ...base, ...Object.fromEntries(k.flatMap((x) => [[`C${x}`, '−'], [`O${x}`, '+']])) });
 
@@ -80,7 +84,7 @@ const bridge = (id: string, k: string) => ({
 });
 const keyframes: Keyframe[] = [
   {
-    title: '起点：两个桥羰基，两个端羰基', ep: 0, pos: F[0], q: term('A', 'B'), notes, arrows: ['o1', 'o2'], orbs: ['b1'],
+    title: '起点：两个桥羰基，两个端羰基', ep: 0, pos: F[0], q: term('A', 'B'), metals, arrows: ['o1', 'o2'], orbs: ['b1'],
     text: '反式的 [Cp₂Fe₂(CO)₄]，两个 Cp 在 Fe–Fe 的两侧。前后两个 CO 同时连着两个 Fe，叫桥羰基；上下两个各连一个 Fe，叫端羰基。',
     orb: '桥羰基的 π* 在两个 Fe 之间的平面里，左右两个瓣相位相反，正好与两个 Fe 的 d 轨道同时同相重叠。它接受两个金属的反馈，所以 C–O 键比端羰基的更弱。',
   },
@@ -90,7 +94,7 @@ const keyframes: Keyframe[] = [
     text: '一个桥羰基归左边的 Fe，另一个归右边的 Fe。两个桥要一起打开，这样每个 Fe 失去一份、又得到一份，电子数不变，始终是 18：Fe(I) 的 7 个 d 电子，加上 Cp⁻ 的 6 个、CO 的 4 个、Fe–Fe 键的 1 个。',
   },
   {
-    title: '中间体：没有桥，只有 Fe–Fe 键', ep: 0.5, pos: F[2], q: term('M1', 'M2', 'A', 'B'), notes, arrows: ['c1', 'c2'],
+    title: '中间体：没有桥，只有 Fe–Fe 键', ep: 0.5, pos: F[2], q: term('M1', 'M2', 'A', 'B'), metals, arrows: ['c1', 'c2'],
     bonds: { 'Fe1-CM1': 1, 'Fe2-CM1': 0, 'Fe2-CM2': 1, 'Fe1-CM2': 0, 'CM1-OM1': 3, 'CM2-OM2': 3 }, lp: { m1: 0, m2: 0 },
     text: '四个 CO 都成了端羰基，每个 Fe 上有两个，它们已经完全等同，分不出谁原来是桥。两个 Fe 只靠 Fe–Fe 键连着。',
   },
@@ -100,7 +104,7 @@ const keyframes: Keyframe[] = [
     text: '原来的端羰基倒向另一个 Fe。反式异构体不需要绕 Fe–Fe 键转动，另一对 CO 就已经在合适的位置上。',
   },
   {
-    title: '终点：桥与端互换', ep: 1, pos: F[4], q: term('M1', 'M2'), notes, orbs: ['b2'],
+    title: '终点：桥与端互换', ep: 1, pos: F[4], q: term('M1', 'M2'), metals, orbs: ['b2'],
     bonds: { 'Fe1-CA': 0.6, 'Fe2-CA': 0.5, 'Fe2-CB': 0.6, 'Fe1-CB': 0.5, 'CA-OA': 2, 'CB-OB': 2 }, lp: { a1: 1, b1: 1 },
     text: '分子与开始时一样，但原来的桥羰基变成了端羰基，端羰基变成了桥羰基。反复进行，四个 CO 在 NMR 上就成了同一种。',
     orb: '新的桥羰基同样用 π* 接受两个 Fe 的反馈。',
@@ -115,6 +119,7 @@ const rx: Reaction = {
   view: { target: [0, 0, 0], dir: [0.5, 0.5, 0.7], dist: 13 },
   atoms,
   bonds,
+  links,
   centers: { cp1: N5.map((k) => `P${k}`), cp2: N5.map((k) => `R${k}`), mu: COS.map((k) => `C${k}`) },
   lps: [
     ...COS.map((k) => ({ id: `t${k}`, atom: `O${k}`, away: `C${k}`, ang: 40, az: 0, hint: [1, 0, 0] as Vec3 })),
@@ -158,8 +163,8 @@ const rx: Reaction = {
     },
   ],
   caveats: [
-    'Fe–Fe 之间画一条单键，是按 18 电子规则数出来的写法。计算研究认为，桥连形式中两个 Fe 之间没有明显的直接成键，主要靠桥羰基结合（存在争议，待核实）。',
-    '桥羰基与两个 Fe 之间的虚线，表示一对电子由三个原子共用；Cp 与 Fe 之间的五条虚线，表示三对电子由五个碳共用。它们都不是正在形成的键。',
+    'Fe–Fe 之间画一条单键（绿色），是按 18 电子规则数出来的写法。计算研究认为，桥连形式中两个 Fe 之间没有明显的直接成键，主要靠桥羰基结合（存在争议，待核实）。',
+    '桥羰基与两个 Fe 之间的虚线，表示一对电子由三个原子共用，不是正在形成的键。Cp 与 Fe 之间的绿线表示 η⁵ 配位：粗线画到环的中心，细线连到五个碳，合起来是三对电子。',
     '端羰基的 C 标“−”、O 标“+”，是 Lewis 结构的形式电荷；Cp 的负电荷标在环的中心。',
     '两个桥是否严格同时打开、中间体和过渡态的几何，没有对照原始文献；顺式与反式快慢的比较、Ru 的情形也只读到论文题录（待核实）。键长取典型值，能量图和轨道为定性示意。',
   ],

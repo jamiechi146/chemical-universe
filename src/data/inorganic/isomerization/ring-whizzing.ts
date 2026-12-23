@@ -6,8 +6,7 @@ import type { Pos } from '../helpers.ts';
  * [Fe(η5-Cp)(η1-Cp)(CO)2]: the iron walks round the η1 ring by 1,2-shifts (the same as [1,5]-shifts on a five-membered ring).
  * Fe is fixed at the origin and the σ-bound ring turns under it by 72° per step: C1 → C2 → C3.
  * Electron count (ionic): Fe(II) d6; η5-Cp− gives three pairs, η1-Cp− one, each CO one = 18.
- * Bookkeeping of the η5 ring: five equal partial bonds; three of them (order 0.6) carry one electron pair each and are the ones
- * counted by the validator, the other two have order 0.5. The difference has no physical meaning.
+ * The η5 ring is bound by one entry of `links`; the η1 ring by an ordinary Fe–C bond.
  * Typical lengths (Å): Fe–C(σ) 2.11, Fe–centroid 1.73, Fe–CO 1.75, C–O 1.15. The η1 ring is drawn with equal sides (1.42).
  */
 const FE: Vec3 = [0, 0, 0];
@@ -75,7 +74,6 @@ const e1 = ene(1);
 const bonds: BondDef[] = [
   ...N5.map((k) => ({ a: `C${k}`, b: `C${nx(k)}`, o: e1[`C${k}-C${nx(k)}`], ref: '@r1' })), ...N5.map((k) => ({ a: `C${k}`, b: `H${k}`, o: 1 })),
   ...N5.map((k) => ({ a: `P${k}`, b: `P${nx(k)}`, o: 1.5, ref: '@cp' })), ...N5.map((k) => ({ a: `P${k}`, b: `Q${k}`, o: 1 })),
-  ...N5.map((k) => ({ a: 'Fe', b: `P${k}`, o: k % 2 ? 0.6 : 0.5, dative: `P${k}` })),
   { a: 'Fe', b: 'C1', o: 1, dative: 'C1' }, { a: 'Fe', b: 'C2', o: 0, dative: 'C2' }, { a: 'Fe', b: 'C3', o: 0, dative: 'C3' },
   { a: 'Fe', b: 'CA', o: 1, dative: 'CA' }, { a: 'Fe', b: 'CB', o: 1, dative: 'CB' }, { a: 'CA', b: 'OA', o: 3 }, { a: 'CB', b: 'OB', o: 3 },
 ];
@@ -113,6 +111,7 @@ const rx: Reaction = {
   view: { target: [0.6, -0.6, 0], dir: [0.9, 0.15, 0.4], dist: 12 },
   atoms,
   bonds,
+  links: [{ id: 'cp', kind: 'eta', metal: 'Fe', atoms: N5.map((k) => `P${k}`), pairs: 3 }],
   centers: { cp: N5.map((k) => `P${k}`), r1: N5.map((k) => `C${k}`) },
   lps: [{ id: 'oa', atom: 'OA', away: 'CA' }, { id: 'ob', atom: 'OB', away: 'CB' }],
   spectators: [...N5.flatMap((k) => [`P${k}`, `Q${k}`]), 'CA', 'OA', 'CB', 'OB'],
@@ -171,7 +170,7 @@ const rx: Reaction = {
     },
   ],
   caveats: [
-    'Fe–C1 键按离子法记账：电子对归碳，所以 C1 标“−”，Fe 是 +2 价。η⁵-环的一个负电荷由五个碳平分，标在环的中心。η⁵-环与 Fe 之间的五条虚线表示五个等同的部分键，合起来是三对电子，不是正在形成的键。',
+    'Fe–C1 键按离子法记账：电子对归碳，所以 C1 标“−”，Fe 是 +2 价。η⁵-环的一个负电荷由五个碳平分，标在环的中心。绿色的线表示 η⁵ 配位：粗线从 Fe 画到环的中心，细线连到五个等同的碳，合起来是三对电子。',
     '配位的 CO 中，C 标“−”、O 标“+”是 Lewis 结构的形式电荷。',
     'η¹-环画成边长相等的平面五边形；实际上单键与双键长短不同，σ 键上的碳是四面体的。过渡态中 Fe 的位置按轨道重叠示意，没有对照计算结果（待核实）。',
     '为了看清楚，图中固定 Fe、让环转动，效果与 Fe 在环上走动相同。能量图和轨道为定性示意。',

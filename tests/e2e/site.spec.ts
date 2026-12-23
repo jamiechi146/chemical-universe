@@ -1062,6 +1062,19 @@ test('three-centre bonds: legend per kind, half charges, hidden elsewhere', asyn
   w.check();
 });
 
+test('links: legend per kind (η, metal–metal), hidden elsewhere, spectator ring can be hidden', async ({ page }) => {
+  const w = watchErrors(page);
+  await openReaction(page, 'isomerization', 'alkene-rotation', 'inorganic');
+  await expect(page.locator('#lgLn')).toHaveText('η 配位');
+  await page.locator('#chSpect').click();
+  await openReaction(page, 'isomerization', 'carbonyl-scrambling', 'inorganic');
+  await expect(page.locator('#lgLn')).toContainText('金属–金属键');
+  await expect(page.locator('#lgLn .ln.lk')).toHaveCount(2);
+  await openReaction(page, 'addition', 'hx-addition');
+  await expect(page.locator('#lgLn')).toBeHidden();
+  w.check();
+});
+
 test('default view shows every atom: cycle diagram, branch switch, folded panel; a turned view is kept', async ({ page }) => {
   const w = watchErrors(page);
   await page.setViewportSize({ width: 1500, height: 860 });
@@ -1095,6 +1108,11 @@ test('solvated electron: legend entry, unpaired electron moves from sodium to th
   await expect(page.locator('#netq')).toContainText('0');
   await openReaction(page, 'main-group-redox', 'peroxide-iodide', 'inorganic');
   await expect(page.locator('#lgE')).toBeHidden();
+  // **bold** in the notes is rendered, not shown as asterisks
+  await openReaction(page, 'electron-transfer', 'fenton', 'inorganic');
+  await expect(page.locator('#caveats b .disp')).toHaveText('存在争议');
+  await expect(page.locator('#caveats')).not.toContainText('**');
+  await openReaction(page, 'main-group-redox', 'peroxide-iodide', 'inorganic');
   // a source without a volume number leaves no empty field
   await expect(page.locator('#sources')).not.toContainText(', ,');
   w.check();

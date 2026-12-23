@@ -62,6 +62,7 @@ const SHELL = () => `
         <div><span class="sw" style="background:var(--faint);opacity:.5"></span>${t('legNode')}</div>
         <div><span class="ln dash"></span>${t('legPartial')}　<span class="ln thin"></span>${t('legBreaking')}</div>
         <div id="lgTc" hidden></div>
+        <div id="lgLn" hidden></div>
         <div id="lgE" hidden><span class="sw esolv"></span>${t('legESolv')}</div>
         <div><span class="ln arr"></span>${t('legArrow')}</div>
         <div id="netq"></div>
@@ -256,6 +257,9 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     const tc = [...new Set((C.rx.special ?? []).map((s) => s.kind))];
     q('#lgTc').hidden = !tc.length;
     q('#lgTc').innerHTML = tc.map((k) => `<span class="ln tc"></span>${t(k === '3c2e' ? 'leg3c2e' : 'leg3c4e')}`).join('　');
+    const lk = [...new Set((C.rx.links ?? []).map((l) => l.kind))];
+    q('#lgLn').hidden = !lk.length;
+    q('#lgLn').innerHTML = lk.map((k) => `<span class="ln lk"></span>${t(({ eta: 'legEta', mm: 'legMM', sigma: 'legSigmaC' } as const)[k])}`).join('　');
     if (viewer) {
       try {
         viewer.load(C, keepView);

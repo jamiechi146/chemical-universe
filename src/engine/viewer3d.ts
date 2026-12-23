@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Compiled, FrameState, PosFn } from './compile.ts';
 import { lpDirSt, specialWeight } from './compile.ts';
-import { basis, clamp, vadd, vcross, vdot, vfrom, vlen, vlerp, vmul, vnorm, vsub } from './geom.ts';
+import { basis, clamp, vadd, vavg, vcross, vdot, vfrom, vlen, vlerp, vmul, vnorm, vsub } from './geom.ts';
 import type { Vec3 } from './types.ts';
 
 export interface Layers {
@@ -32,6 +32,8 @@ export const PHASE_A = 0x2f6fde;
 export const PHASE_B = 0xe0812a;
 /** three-centre bonds; same value as .ln.tc in styles.css */
 const TC_COLOR = new THREE.Color(0x7a4fb5);
+/** links (η, metal–metal, σ complex); same value as .ln.lk in styles.css */
+const LINK_COLOR = 0x14784f;
 const ARROW = 0xc8372d;
 const FONT = '"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif';
 
@@ -51,6 +53,8 @@ const _v = new THREE.Vector3();
 const V3 = (a: Vec3) => new THREE.Vector3(a[0], a[1], a[2]);
 
 interface Line { mat: THREE.MeshPhongMaterial; solid: THREE.Mesh; dashes: THREE.Mesh[] }
+/** one line per bond order (a single one for η and σ); η also has a thin ray to each bound atom */
+interface LinkObj { lines: Line[]; rays: THREE.Mesh[]; rmat: THREE.MeshPhongMaterial | null; pale: boolean }
 interface LpObj { mat: THREE.MeshBasicMaterial; d: [THREE.Mesh, THREE.Mesh] }
 interface OrbObj { group: THREE.Group; lobes: { m: THREE.Mesh; mat: THREE.MeshPhongMaterial; l: Compiled['rx']['orbitals'][number]['lobes'][number] }[]; nodes: { d: THREE.Mesh; r: THREE.Mesh; mat: THREE.MeshBasicMaterial; rmat: THREE.MeshBasicMaterial; n: NonNullable<Compiled['rx']['orbitals'][number]['nodes']>[number] }[] }
 interface ArrowObj { mat: THREE.MeshPhongMaterial; tube: THREE.Mesh; head: THREE.Mesh }
@@ -159,6 +163,13 @@ function placeCyl(m: THREE.Mesh, p: Vec3, q: Vec3, r: number) {
   m.scale.set(r, L, r);
 }
 
+/** look of a partial line of weight w (0…1): breaking from a whole bond = thinning, otherwise dashed; k = factor on the radius */
+function partialLook(w: number, from: number, trend: number): { mode: 'solid' | 'dash'; k: number; op: number } {
+  const brk = trend < 0;
+  if (brk && Math.abs(from - Math.round(from)) < 1e-3) return { mode: 'solid', k: 0.3 + 0.7 * w, op: 0.55 + 0.45 * w };
+  return { mode: 'dash', k: brk ? 0.45 + 0.55 * w : 0.9, op: 0.45 + 0.55 * w };
+}
+
 export class Viewer {
   readonly renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -177,6 +188,7 @@ export class Viewer {
   private ro: ResizeObserver;
   private atomMeshes: THREE.Mesh[] = [];
   private bondObjs: Line[][] = [];
+  private linkObjs: LinkObj[] = [];
   private cavity: { i: number; mat: THREE.MeshPhongMaterial; lps: number[] }[] = [];
   private lpObjs: LpObj[] = [];
   private orbObjs: OrbObj[] = [];
@@ -351,8 +363,8 @@ export class Viewer {
     this.st = null;
   }
 
-  private makeLine(): Line {
-    const mat = new THREE.MeshPhongMaterial({ color: 0x9ea7b1, shininess: 40, transparent: true });
+  private makeLine(color = 0x9ea7b1): Line {
+    const mat = new THREE.MeshPhongMaterial({ color, shininess: 40, transparent: true });
     const solid = new THREE.Mesh(this.G.cyl, mat);
     this.root.add(solid);
     const dashes: THREE.Mesh[] = [];
@@ -413,6 +425,20 @@ export class Viewer {
       return [{ i, mat, lps: rx.lps.flatMap((l, j) => (l.atom === a.id ? [j] : [])) }];
     });
     this.bondObjs = rx.bonds.map(() => [0, 1, 2].map(() => this.makeLine()));
+    this.linkObjs = (rx.links ?? []).map((l) => {
+      const rmat = l.kind === 'eta' ? new THREE.MeshPhongMaterial({ color: LINK_COLOR, shininess: 20, transparent: true, depthWrite: false }) : null;
+      return {
+        lines: Array.from({ length: l.kind === 'mm' ? l.pairs : 1 }, () => this.makeLine(LINK_COLOR)),
+        rays: rmat ? l.atoms.map(() => {
+          const m = new THREE.Mesh(G.cyl, rmat);
+          this.root.add(m);
+          return m;
+        }) : [],
+        rmat,
+        // the metal itself is rarely a spectator: a link belongs to the spectators when everything it binds does
+        pale: this.spect.has(C.idx[l.metal]) || l.atoms.every((id) => this.spect.has(C.idx[id])),
+      };
+    });
     this.lpObjs = rx.lps.map(() => {
       const mat = new THREE.MeshBasicMaterial({ color: 0x26313c, transparent: true });
       const d: [THREE.Mesh, THREE.Mesh] = [new THREE.Mesh(G.dot, mat), new THREE.Mesh(G.dot, mat)];
@@ -612,17 +638,10 @@ export class Viewer {
         let op = pale ? 0.6 : 1;
         if (k < full) mode = 'solid';
         else if (k === full && frac > 0) {
-          const brk = tr < 0;
-          const fromInt = Math.abs(o0 - Math.round(o0)) < 1e-3;
-          if (brk && fromInt) {
-            mode = 'solid';
-            r = base * (0.3 + 0.7 * frac);
-            op = 0.55 + 0.45 * frac;
-          } else {
-            mode = 'dash';
-            r = base * (brk ? 0.45 + 0.55 * frac : 0.9);
-            op = 0.45 + 0.55 * frac;
-          }
+          const look = partialLook(frac, o0, tr);
+          mode = look.mode;
+          r = base * look.k;
+          op = look.op;
         }
         if (k === 0 && tc?.half && o > 0.02) {
           // a bridge keeps one solid line whose width follows the order, so that it never looks like a forming bond
@@ -649,6 +668,31 @@ export class Viewer {
         }
         this.setLine(lines[k], p, q, mode, r, op);
       }
+    });
+
+    /* links: from the metal to the centre of a π system, to another metal, or to the middle of an H–X bond */
+    (rx.links ?? []).forEach((l, j) => {
+      const { lines, rays, rmat, pale } = this.linkObjs[j];
+      const w = pale && !L.spect ? 0 : st.ln[j];
+      if (w < 0.03) {
+        lines.forEach((ln) => this.setLine(ln, null, null, 'off'));
+        rays.forEach((m) => (m.visible = false));
+        return;
+      }
+      const p = P(l.metal);
+      const q = vavg(...l.atoms.map(P));
+      const look = w > 0.97 ? { mode: 'solid' as const, k: 1, op: 1 } : partialLook(w, st.ln0[j], st.lt[j]);
+      const n = lines.length;
+      const thin = pale ? 0.55 : 1;
+      const d = vnorm(vsub(q, p));
+      const c = vcross(d, vd);
+      const perp = vlen(c) > 1e-3 ? vnorm(c) : basis(d)[1];
+      lines.forEach((ln, i) => {
+        const off = vmul(perp, (i - (n - 1) / 2) * 0.2);
+        this.setLine(ln, vadd(p, off), vadd(q, off), look.mode, (n > 1 ? 0.06 : 0.085) * thin * look.k, look.op * (pale ? 0.6 : 1));
+      });
+      if (rmat) rmat.opacity = 0.42 * w * (pale ? 0.6 : 1);
+      rays.forEach((m, i) => placeCyl(m, p, P(l.atoms[i]), 0.028 * thin));
     });
 
     /* lone pairs (two dots kept perpendicular to the view) and single electrons */
