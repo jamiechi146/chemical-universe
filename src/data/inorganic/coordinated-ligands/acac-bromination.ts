@@ -125,7 +125,7 @@ const rx: Reaction = {
     },
     {
       title: '中间体：配位的溴代二酮与 Br⁻', ep: 0.46, pos: F[2], q: { ...s0, Br2: '−' }, metals: mt, bonds: { 'Cg-Br1': 1, 'Br1-Br2': 0, 'C1-Cg': 1, 'O1-C1': 2 }, lp: { o1b: 0, b4: 1 }, lpSpec: { ...halSpec('Br1', 'Cg'), ...KET },
-      text: '中间的 C 变成 sp³，同时连着 H 和 Br，环的离域被打断。它相当于苯溴代时的 σ 配合物。两个 O 都成了普通的 C=O，仍然抓着 Cr。',
+      text: '中间的 C 变成 sp³，同时连着 H 和 Br，环的离域被打断。它相当于苯溴代时的 σ 络合物。两个 O 都成了普通的 C=O，仍然抓着 Cr。',
     },
     {
       title: 'Br⁻ 移到 H 旁边', ep: 0.56, pos: F[3], q: { ...s0, Br2: '−' }, metals: mt, arrows: ['b2', 'c2', 'p2'], orbs: ['pt'], lpSpec: { b4: { toward: 'Hg' }, ...halSpec('Br2', 'Hg') },

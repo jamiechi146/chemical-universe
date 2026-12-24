@@ -574,6 +574,57 @@ test('glossary: page, search, language pairs and term cards', async ({ browser }
   }
 });
 
+test('glossary: inorganic terms, terms shared by two subjects, and the subject filter', async ({ browser }) => {
+  for (const [locale, l, main, sub] of [
+    ['zh-CN', 'zh', '惰性电子对效应', 'inert pair effect'],
+    ['en-US', 'en', 'inert pair effect', '惰性电子对效应'],
+    ['ja-JP', 'ja', '不活性電子対効果', 'inert pair effect'],
+    ['fi-FI', 'fi', 'inertin parin ilmiö', 'inert pair effect'],
+  ] as const) {
+    const ctx = await browser.newContext({ locale, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const w = watchErrors(page);
+    await page.goto('./#/glossary?q=inert-pair-effect');
+    const term = page.locator('#term-inert-pair-effect');
+    await expect(term).toHaveClass(/hit/);
+    await expect(term.locator('.tmain')).toContainText(main);
+    await expect(term.locator('.tsub')).toContainText(sub);
+    const shown = page.locator('.gterm:not([hidden])');
+    const all = await shown.count();
+    const count = async (subject: string) => {
+      await page.locator('#gsubj').selectOption(subject);
+      return shown.count();
+    };
+    // a term used by two subjects is listed under both, so the two lists overlap
+    const organic = await count('organic');
+    await expect(page.locator('#term-ligand')).toBeVisible();
+    await expect(term).toBeHidden();
+    const inorganic = await count('inorganic');
+    await expect(page.locator('#term-ligand')).toBeVisible();
+    await expect(term).toBeVisible();
+    await expect(page.locator('#term-newman-projection')).toBeHidden();
+    expect(organic).toBeLessThan(all);
+    expect(inorganic).toBeLessThan(all);
+    expect(organic + inorganic).toBeGreaterThan(all);
+    if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary-inorganic.png') });
+    // the card on an inorganic knowledge page and on an inorganic reaction page
+    await page.goto('./#/inorganic/acid-base-concepts/hsab');
+    const mark = page.locator('#right span.term[data-term="hsab"]');
+    await expect(mark).toHaveCount(1);
+    await mark.focus();
+    const card = page.locator('#termcard');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.tmain')).toContainText({ zh: '软硬酸碱', en: 'hard and soft acids and bases', ja: 'HSAB則', fi: 'HSAB-teoria' }[l]);
+    if (l === 'zh') await page.screenshot({ path: join(SHOTS, 'glossary-card-inorganic.png') });
+    await openReaction(page, 'acid-base', 'aluminium-amphoterism', 'inorganic');
+    const ids = await page.locator('#steps span.term, #caveats span.term').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.term));
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+    w.check();
+    await ctx.close();
+  }
+});
+
 test('data tables: sections, periodic table, heat map, trend, sorting, filters and element pages', async ({ page }) => {
   const w = watchErrors(page);
   await page.goto('./');

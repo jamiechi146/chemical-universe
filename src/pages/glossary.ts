@@ -27,6 +27,9 @@ function entry(term: Term): string {
   </li>`;
 }
 
+/** a term belongs to a subject when it is defined there or links to one of its items (terms shared by subjects) */
+const inSubject = (x: Term, id: string) => x.subject === id || x.related.some((r) => r.startsWith(`${id}/`));
+
 export function glossaryPage(root: HTMLElement, query: URLSearchParams): Page {
   const bar = topbar(undefined, { href: '#/glossary', label: t('glossary') });
   const page = document.createElement('div');
@@ -34,7 +37,7 @@ export function glossaryPage(root: HTMLElement, query: URLSearchParams): Page {
   page.appendChild(bar.el);
   const wrap = document.createElement('div');
   wrap.className = 'wrap glossary';
-  const subjects = SUBJECTS.filter((s) => TERMS.some((x) => x.subject === s.id));
+  const subjects = SUBJECTS.filter((s) => TERMS.some((x) => inSubject(x, s.id)));
   wrap.innerHTML = `<h1>${esc(t('glossary'))}</h1><p class="lead">${esc(t('glossaryLead'))}</p>
     <div class="gtools"><input type="search" id="gq" placeholder="${esc(t('glossarySearch'))}" aria-label="${esc(t('glossarySearch'))}">
     <label>${esc(t('subjectsAria'))} <select id="gsubj"><option value="">${esc(t('allSubjects'))}</option>${subjects.map((s) => `<option value="${s.id}">${esc(subjectNames(s.id, s)[0])}</option>`).join('')}</select></label>
@@ -59,7 +62,7 @@ export function glossaryPage(root: HTMLElement, query: URLSearchParams): Page {
     list.querySelectorAll<HTMLElement>('.gterm').forEach((li) => {
       const term = TERMS.find((x) => x.id === li.dataset.term)!;
       const hay = [term.id, term.zh, term.en, term.ja.text, term.fi.text, ...term.synonyms].map(norm).join(' ');
-      const ok = (!n || hay.includes(n)) && (!subjSel.value || term.subject === subjSel.value);
+      const ok = (!n || hay.includes(n)) && (!subjSel.value || inSubject(term, subjSel.value));
       li.hidden = !ok;
       if (ok) shown++;
     });

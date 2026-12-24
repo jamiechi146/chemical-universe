@@ -11,7 +11,7 @@ import { BOOKS } from '../../src/data/sources/books.ts';
 import { isBookRef, type ReactionSources, type SourceRef } from '../../src/data/sources/types.ts';
 import { REVIEW } from '../../src/data/review.ts';
 import { NAMES } from '../../src/i18n/names.ts';
-import { TERMS } from '../../src/data/glossary/organic.ts';
+import type { Term } from '../../src/data/glossary/types.ts';
 import { PATHS } from '../../src/data/paths/index.ts';
 import { closure, graphOf, ordered } from '../../src/paths.ts';
 import { SECTIONS } from '../../src/data/tables/registry.ts';
@@ -106,6 +106,13 @@ export async function datasets(): Promise<Dataset[]> {
     const m = (await import(pathToFileURL(file(subject, e)).href)) as { default: { sources: string[] } };
     knowledgeSources.set(e.code, m.default.sources);
   }
+  // glossary: one file per subject, in the order of the subjects on the site
+  const glossaryDir = join(root, 'src/data/glossary');
+  const terms: Term[] = [];
+  for (const { subject } of all) {
+    const f = join(glossaryDir, `${subject}.ts`);
+    if (existsSync(f)) terms.push(...((await import(pathToFileURL(f).href)) as { TERMS: Term[] }).TERMS);
+  }
   const src = (...ids: string[]) => ELEMENT_SOURCES.filter((s) => ids.includes(s.id));
   const table = (id: string) => {
     const t = SECTIONS.flatMap((s) => s.tables).find((x) => x.id === id)!;
@@ -125,7 +132,7 @@ export async function datasets(): Promise<Dataset[]> {
     {
       id: 'glossary', zh: '术语表', en: 'Glossary', licence: 'CC BY 4.0', sources: [],
       columns: cols('id|术语 ID|term id', 'subject|学科|subject', 'zh|中文|Chinese', 'en|英文|English', 'ja|日文|Japanese', 'ja_verified|日文已核实|Japanese verified', 'ja_source|日文写法的来源|source of the Japanese form', 'fi|芬兰文|Finnish', 'fi_verified|芬兰文已核实|Finnish verified', 'fi_source|芬兰文写法的来源|source of the Finnish form', 'definition_zh|定义（中文）|definition (Chinese)', 'synonyms|同义词与缩写|synonyms and abbreviations', 'related|相关条目|related items'),
-      rows: TERMS.map((x) => ({ id: x.id, subject: x.subject, zh: x.zh, en: x.en, ja: x.ja.text, ja_verified: x.ja.verified, ja_source: x.ja.source, fi: x.fi.text, fi_verified: x.fi.verified, fi_source: x.fi.source, definition_zh: x.def, synonyms: x.synonyms, related: x.related })),
+      rows: terms.map((x) => ({ id: x.id, subject: x.subject, zh: x.zh, en: x.en, ja: x.ja.text, ja_verified: x.ja.verified, ja_source: x.ja.source, fi: x.fi.text, fi_verified: x.fi.verified, fi_source: x.fi.source, definition_zh: x.def, synonyms: x.synonyms, related: x.related })),
     },
     {
       id: 'learning-paths', zh: '学习路径', en: 'Learning paths', licence: 'CC BY 4.0', sources: [],

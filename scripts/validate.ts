@@ -199,6 +199,18 @@ for (const d of readdirSync(join(root, 'src/data'))) {
       if (other && other !== owner) issues.push(`glossary: 同义词“${k}”与 ${other} 的${l}写法相同`);
     }
   }
+  // every term is used by the site: one of its Chinese, English or synonym forms occurs in the name of a module or in
+  // the name or the data of an item
+  const texts = catalogs().flatMap((c) => [
+    ...[...c.reactions.modules, ...c.knowledge.modules].map((m) => m.zh.toLowerCase()),
+    ...[...c.reactions.entries, ...c.knowledge.entries].map((e) => {
+      const f = join(root, 'src/data', c.subject, e.module, `${e.id}.ts`);
+      return existsSync(f) ? `${e.name}\n${readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/ .*$/gm, '')}`.toLowerCase() : '';
+    }),
+  ]).join('\n');
+  for (const x of terms) {
+    if (![x.zh, x.en, ...(x.synonyms ?? [])].some((f) => texts.includes(f.toLowerCase()))) issues.push(`glossary: ${x.id}（${x.zh}）没有出现在任何条目或模块名里`);
+  }
   glossaryCount = terms.length;
   glossaryVerified = { ja: terms.filter((x) => x.ja.verified).length, fi: terms.filter((x) => x.fi.verified).length };
 }
