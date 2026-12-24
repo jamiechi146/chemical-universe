@@ -341,7 +341,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "",
     "level": "undergraduate",
     "prerequisites": [
-      "IN-R003"
+      "IN-R003",
+      "IN-K18"
     ],
     "links": [
       "inorganic/IN-K19"
@@ -404,7 +405,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "",
     "level": "undergraduate",
     "prerequisites": [
-      "IN-R003"
+      "IN-R003",
+      "IN-K18"
     ],
     "links": [
       "inorganic/IN-K29",
@@ -1130,7 +1132,9 @@ export const CATALOG: CatalogEntry[] = [
     "disputed": "partial",
     "disputeNote": "内层与外层",
     "level": "high-school",
-    "prerequisites": [],
+    "prerequisites": [
+      "IN-K43"
+    ],
     "links": [
       "inorganic/IN-R021"
     ]
@@ -1384,7 +1388,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "分子内与分子间路径",
     "level": "undergraduate",
     "prerequisites": [
-      "S21"
+      "S21",
+      "IN-K43"
     ],
     "links": [
       "organic/S21"
@@ -1401,7 +1406,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "",
     "level": "undergraduate",
     "prerequisites": [
-      "S08"
+      "S08",
+      "IN-K43"
     ],
     "links": [
       "organic/S08"
@@ -1435,7 +1441,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "",
     "level": "graduate",
     "prerequisites": [
-      "S01"
+      "S01",
+      "IN-K43"
     ],
     "links": [
       "organic/S01"
@@ -1452,7 +1459,8 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "缩合顺序",
     "level": "graduate",
     "prerequisites": [
-      "A14"
+      "A14",
+      "IN-K43"
     ],
     "links": [
       "organic/A14",
@@ -1907,7 +1915,6 @@ export const CATALOG: CatalogEntry[] = [
     "disputeNote": "",
     "level": "graduate",
     "prerequisites": [
-      "IN-K15",
       "IN-K87"
     ],
     "links": [
@@ -2068,7 +2075,9 @@ export const CATALOG: CatalogEntry[] = [
     "disputed": "partial",
     "disputeNote": "潜影形成的步骤",
     "level": "high-school",
-    "prerequisites": [],
+    "prerequisites": [
+      "IN-K31"
+    ],
     "links": []
   },
   {

@@ -458,7 +458,7 @@
 - IN-K35 TiO₂、钙钛矿与尖晶石结构：容忍因子（Goldschmidt 1926）和尖晶石综述（Hill 1979）只核对了书目；Sr²⁺ 的 12 配位半径和 Fe₃O₄ 是反尖晶石的稳定化能解释没有列出出处（待核实）。
 - IN-K36 硅酸盐的结构：Si–O 取 1.62 Å，四面体取正四面体，均为示意。
 - IN-K37 晶格能与 Madelung 常数：ZnS 的实验晶格能在所用教材中没有找到，页面未列；MgO（3795）和 CsCl（657 kJ/mol）取自 Brown 第 12 版表 8.2，原表没有写明温度和推算方法，与 0 K 的模型比较只是近似；只有 NaCl 的 Born 指数 8.4 有出处，CsCl 的偏差归因于色散作用是类推（待核实）。
-- IN-K38 Born–Haber 循环与溶解的能量：Brown 表 8.2 的 MgCl₂ 晶格能印作 2326，由其附录 C 等数据算出 2523，剑桥教材为 2526，疑为印刷错误；O 的第二电子亲和能由循环得 +751，剑桥教材为 +798，Zumdahl 为 +878 kJ/mol，差别取决于所用的晶格能（待核实）。
+- IN-K38 Born–Haber 循环与溶解的能量：Brown 表 8.2 的 MgCl₂ 晶格能印作 2326，由其附录 C 等数据算出 2523，剑桥教材为 2526，疑为印刷错误（由 NBS 热力学表算得 2523.6，支持这一判断）；O 的第二电子亲和能由循环得 +751，剑桥教材为 +798，Zumdahl 为 +878 kJ/mol，差别取决于所用的晶格能（待核实）。
 - IN-K40 晶体缺陷与非整比化合物：缺陷文献只读到摘要；NaCl 空位算得熔点时约 1/960，比 Miessler 所说的约 1/10000 高一个数量级；AgCl 的间隙 Ag⁺ 画在四面体中心，文献认为“分裂间隙”更稳定（待核实）。
 - IN-K41 晶体学点群与空间群：Cotton 第 3 版的出版年份（1990）；黑磷的 Cmca 在新版《国际表》中写作 Cmce，没有查原表（待核实）。
 - IN-K42 Peierls 畸变：骨架刚度 κ 的取值是示意；模型只含周期加倍的畸变，电子数偏离半满时可能有别的周期，没有计算。
@@ -524,6 +524,14 @@
 | 环己烷 A 值（`substituents/a-values`） | 全部数值 | 取自 UBC 课程讲义，没有注明原始文献、温度和溶剂；与其他汇编可差 0.1–0.3 kcal/mol | 待核实 |
 | Hammett σ（`substituents/hammett-sigma`） | 叔丁基、乙基、乙酰氨基、苯基、甲硫基、甲酰基、乙酰基、羧基、三氟甲基 | 取自二手汇编（引自 Hansch, Leo 1979），没有对照原书 | 待核实 |
 | 键解离能（`structure/bond-energies`） | 烯丙位、苯环 C–H，C–F | CCCBDB 中烯丙基的生成焓（−108.7 kJ/mol）明显有误，苯基缺 298 K 数值，CH₃F 误差 15 kJ/mol，暂不收录 | 待核实 |
+| 溶度积（`equilibria/solubility-products`） | MgF₂、MgCO₃、Fe(OH)₂、Ag₃PO₄、β-Ca₃(PO₄)₂、CdS | NIST SRD 46 与由 NBS 热力学表（1982）算出的值相差 1.5–3.8 个数量级；目前采用 SRD 46 | 待核实 |
+| 溶度积（`equilibria/solubility-products`） | NiCO₃、CuCO₃、CdCO₃ | SRD 46 给 −11.2、−11.5、−12.1；Harris 第 10 版附录 F 给 −6.87、−9.63、−13.74。NiCO₃ 相差 4 个多数量级 | 待核实 |
+| 溶度积（`equilibria/solubility-products`） | Al(OH)₃、ZnS 的 α/β 型 | 数据库只写 alpha、beta，没有矿物名；按 minteq.v4.dat 和溶解度次序，推断 α-Al(OH)₃ 为三水铝石，α-ZnS 为闪锌矿，β-ZnS 为纤锌矿 | 待核实 |
+| 溶度积（`equilibria/solubility-products`） | 亚汞盐 | 数据库的导出文件把金属写成 Hg⁺；数值与按 [Hg₂²⁺] 计的其他来源一致，所以平衡式写 Hg₂²⁺ | 待核实 |
+| 溶度积（`equilibria/solubility-products`） | 硫化物 | HS⁻ 的解离常数文献值从 10⁻¹² 到 10⁻¹⁹；页面改列酸溶平衡，不给 [M²⁺][S²⁻] 形式的 Ksp | 存在争议 |
+| 水合阳离子的 pKa（`equilibria/aqua-ion-pka`） | V²⁺、Cu²⁺、Co³⁺ | V²⁺ 只有一个数值，比 Mn²⁺、Fe²⁺ 低得多；Cu²⁺ 比 Miessler 第 5 版表 6.8 低 1.8；Co³⁺ 的 1.29（minteq，I = 3.0）与 SRD 46 换算出的 0.4–0.7 不一致 | 待核实 |
+| 配合物稳定常数（`equilibria/stability-constants`） | Zn²⁺、Hg²⁺、Cu⁺、Fe²⁺、Fe³⁺ 的氰配合物 | 与 NBS 热力学表算出的值不同，[Fe(CN)₆]⁴⁻ 和 [Fe(CN)₆]³⁻ 相差约 10 和 9 个数量级；Cu⁺ 的两个离子强度给出的值相差 2.2 | 待核实 |
+| 配合物稳定常数（`equilibria/stability-constants`） | Pd²⁺–Cl⁻ | SRD 46 在 I = 0 的一组（6.1/10.7/13.1/15.4）比 NBS 的值大 2–3.4；目前采用 I = 1.0 的一组 | 待核实 |
 | 元素周期表（`elements/periodic-table`） | 第 3 族说明 | La/Ac 与 Lu/Lr 的归属存在争议；页面不选边，两种理由只作简述 | 存在争议 |
 
 ## 翻译（英语、日语、芬兰语）

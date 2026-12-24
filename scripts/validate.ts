@@ -1136,6 +1136,75 @@ let openCount = 0;
   openCount = sets.length;
 }
 
+// 2n. solution equilibria (SRD 46): every value is the database row it names, equations balance, pKa = pKw − lg K₁,
+//     values lie in a sensible range, links lead to items, and the item pages list the tables that link to them
+{
+  const imp = async <T>(f: string) => (await import(pathToFileURL(join(root, f)).href)) as T;
+  const eq = 'src/data/tables/equilibria';
+  const { KSP_CLASSES, KSP_PICKS } = await imp<typeof import('../src/data/tables/equilibria/ksp-picks.ts')>(`${eq}/ksp-picks.ts`);
+  const { AQUA_PICKS, PKW } = await imp<typeof import('../src/data/tables/equilibria/aqua-picks.ts')>(`${eq}/aqua-picks.ts`);
+  const { LIGANDS, STABILITY_PICKS } = await imp<typeof import('../src/data/tables/equilibria/stability-picks.ts')>(`${eq}/stability-picks.ts`);
+  const { SRD46 } = await imp<typeof import('../src/data/tables/equilibria/srd46.generated.ts')>(`${eq}/srd46.generated.ts`);
+  const { TABLES_OF_ITEM } = await imp<typeof import('../src/data/tables/item-links.ts')>('src/data/tables/item-links.ts');
+  const { aquaPka, composition, imbalance, num } = await imp<typeof import('../src/tables/inorganic.ts')>('src/tables/inorganic.ts');
+  const items = new Set(CATS.flatMap((c) => [...c.reactions.entries, ...c.knowledge.entries].map((e) => `${c.subject}/${e.module}/${e.id}`)));
+  const bad = (m: string) => issues.push(`equilibria: ${m}`);
+  const used = new Set<number>();
+  const ref = (who: string, r: [number, string]) => {
+    const d = SRD46[r[0]];
+    used.add(r[0]);
+    if (!d) return bad(`${who} 的数据库行 ${r[0]} 不在 srd46.generated.ts 中`);
+    if (d.v !== r[1]) bad(`${who} 写的是 ${r[1]}，数据库行 ${r[0]} 是 ${d.v}`);
+    if (d.T !== '25' || !(d.I !== '' && +d.I >= 0)) bad(`${who} 没有温度或离子强度，或不是 25 °C`);
+  };
+  const wanted: Record<string, Set<string>> = {};
+  const links = (tab: string, who: string, list: string[]) =>
+    list.forEach((l) => {
+      if (!items.has(l)) return bad(`${who} 的链接 ${l} 没有目标`);
+      (wanted[l] ??= new Set()).add(`equilibria/${tab}`);
+    });
+  const once = (tab: string, list: { id: string }[]) => {
+    if (new Set(list.map((x) => x.id)).size !== list.length) bad(`${tab} 有重复的 id`);
+  };
+  once('solubility-products', KSP_PICKS); once('aqua-ion-pka', AQUA_PICKS); once('stability-constants', STABILITY_PICKS);
+  for (const p of KSP_PICKS) {
+    ref(p.solid, p.ref);
+    links('solubility-products', p.solid, p.links);
+    const v = num(p.ref[1]);
+    if (!KSP_CLASSES[p.cls]) bad(`${p.solid} 的类别 ${p.cls} 无效`);
+    if (p.cls === 'sulfide' ? !(v >= -36 && v <= 12) : !(v >= -60 && v <= 0)) bad(`${p.solid} 的 lg K ${v} 超出标尺`);
+    try {
+      const rest = imbalance(p.eq);
+      if (rest.length) bad(`${p.solid} 的平衡式不守恒：${rest.join('，')}`);
+      if (!p.eq.replace(/^½ /, '').startsWith(`${p.solid}(s)`)) bad(`${p.solid} 的平衡式不以该固体开头：${p.eq}`);
+    } catch (e) { bad(`${p.solid}：${(e as Error).message}`); }
+  }
+  if (num(PKW[1]) !== 13.997 && num(PKW[1]) !== -13.997) bad(`pKw 是 ${PKW[1]}`);
+  for (const p of AQUA_PICKS) {
+    if (!p.ref === !p.other) bad(`${p.ion} 应有且只有一个来源`);
+    if (p.ref) ref(p.ion, p.ref);
+    links('aqua-ion-pka', p.ion, p.links);
+    const v = aquaPka(p).v;
+    if (!(v >= -1 && v <= 14)) bad(`${p.ion} 的 pKa ${v} 超出标尺`);
+    if (p.ref && Math.abs(v + num(p.ref[1]) - 13.997) > 1e-9) bad(`${p.ion} 的 pKa 不等于 13.997 − lg K₁`);
+    if (composition(p.ion).q !== p.q) bad(`${p.ion} 的电荷与 q = ${p.q} 不符`);
+  }
+  for (const p of STABILITY_PICKS) {
+    const who = `${p.metal}–${p.ligand}`;
+    if (!LIGANDS[p.ligand]) bad(`${who} 的配体没有登记`);
+    if (!p.betas.length || p.betas.some(([n], i) => i > 0 && n <= p.betas[i - 1][0])) bad(`${who} 的步数没有从小到大排列`);
+    for (const [n, r] of p.betas) {
+      ref(`${who} β${n}`, r);
+      if (!(num(r[1]) >= (n === 1 ? -2 : -4) && num(r[1]) <= (n === 1 ? 28 : 52))) bad(`${who} 的 lg β${n} ${r[1]} 超出标尺`);
+    }
+    composition(p.metal);
+    links('stability-constants', who, p.links);
+  }
+  if (Object.keys(SRD46).some((k) => !used.has(+k) && +k !== PKW[0])) bad('srd46.generated.ts 有没有用到的行，请重新运行 scripts/fetch-srd46.ts');
+  for (const k of new Set([...Object.keys(wanted), ...Object.keys(TABLES_OF_ITEM)]))
+    if ([...(wanted[k] ?? [])].sort().join() !== [...(TABLES_OF_ITEM[k] ?? [])].sort().join()) bad(`item-links.ts 中 ${k} 应为 [${[...(wanted[k] ?? [])].join(', ')}]`);
+}
+
 // 3. translations of reaction text (src/i18n/rx/<lang>/<module>.ts): keys must match current source strings,
 //    values must be non-empty, en / fi must not keep Chinese characters, and the 待核实 / 存在争议 markers must survive
 const coverage: string[] = [];

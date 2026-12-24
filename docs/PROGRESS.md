@@ -266,7 +266,9 @@
 - 2026-12-24 无机化学术语（方案 `docs/proposals/inorganic-glossary.md`，已批准）：新增 181 个，写在 `src/data/glossary/inorganic.ts`；与有机共用的词不重复收录，只补无机条目的链接。
   - 术语表按学科筛选时，共用的词在两个学科下都会列出；开放数据导出改为读取全部学科的术语（格式不变）；校验新增一条：每个术语至少在一个条目或模块名里出现。
   - 悬停标记对全部 389 个条目逐句看过，会标错的词组加入 `NOT_TERMS`（两个术语文件末尾）。以后新增条目或术语时，同样要看一遍。
-- 下一步：无机化学的数据表分区和学习路径，各自先交方案。
+- 2026-12-24 无机学习路径（方案 `docs/proposals/inorganic-learning-paths.md`，已批准并实现）：6 条路径、38 个阶段，覆盖 213 个条目，数据在 `src/data/paths/inorganic.ts`。
+  - 目录的先修关系按方案改了 11 个条目（R017、R021、R065、R080、R081、R083、R084、R110、R119、K76，以及数据文件里的 `metal-carbonyls`）。
+  - 路径页“进入前要会的”改为按所在路径分组；校验新增一条：同一学段的路径不能互相依赖。
 
 ## 物理化学 · 分析化学 · 高分子与超分子化学 · 生物化学 · 药物化学 · 材料化学
 
@@ -287,6 +289,12 @@
 - 知识页 OG-K09 的乙醇、二氯乙酸、三氯乙酸已改成和 T05 一致；3-氯丁酸（4.05 / 4.2）按决定保留不同。
 - 2026-12-22 第 2 批完成（数据改从网上找）：T07、T08、T09、T10、T11、T12、T13、T14、T15，共 9 张。来源登记 `src/data/tables/organic-sources.ts`，页面 `src/pages/data-organic.ts`（一份描述同时生成图和表），来源取舍见 `docs/data/tables-organic.md` 末尾。
 - 核对：98 个化学位移逐个在原表中找到；MS 全部分子式的质量数由程序核对；σ 与知识页一致；键解离能和键长的次序由校验脚本检查。
+- 2026-12-24 无机数据表第 1 批完成（方案 `docs/proposals/inorganic-data-tables.md`，已批准）：`equilibria/solubility-products`（68 种盐的 Ksp，14 种硫化物的酸溶平衡）、`equilibria/aqua-ion-pka`（35 种离子）、`equilibria/stability-constants`（91 组、200 个 βₙ）。
+  - 数值取自 NIST SRD 46 第 8 版；Be²⁺、Co³⁺ 的 pKa 取自 USGS minteq.v4.dat。选值清单 `*-picks.ts` 写明数据库行号和印出的数值，`scripts/fetch-srd46.ts` 逐行核对，不一致就报错。
+  - 页面 `src/pages/data-inorganic.ts`，计算 `src/tables/inorganic.ts`；条目页的“相关数据表”由 `scripts/gen-item-links.ts` 从选值清单生成。
+  - 校验新增 2n：数值等于数据库行、平衡式的原子和电荷守恒、pKa = 13.997 − lg K₁、数值在标尺内、链接双向一致。每张表另随机抽查 10 个数值，与原始文件一致。
+  - 与其他来源相差较大的数值逐条写在 `docs/UNCERTAIN.md`。
+- 下一步：无机数据表第 2 批（电极电势、晶格焓，以及方案第 8 节的 4 处小修正），等用户看过第 1 批的效果后开始。
 - 未完成：T06 DMSO 中的 pKa（等 Bordwell 1977 的 PDF）；周期表的电负性和共价半径两列。
 - 用户的待处理事项记录在 Obsidian：`CHEMICAL-UNIVERSE-待处理事项.md`，每次有变化都要同步更新。
 

@@ -9,6 +9,9 @@ import { SECTIONS } from './data/tables/registry.ts';
 import { PATHS } from './data/paths/index.ts';
 import { CONST_PICKS } from './data/tables/constants/picks.ts';
 import { PKA_PICKS } from './data/tables/equilibria/pka-picks.ts';
+import { KSP_PICKS } from './data/tables/equilibria/ksp-picks.ts';
+import { AQUA_PICKS } from './data/tables/equilibria/aqua-picks.ts';
+import { LIGANDS } from './data/tables/equilibria/stability-picks.ts';
 import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';
 
 /** lower-case and drop spaces / hyphens / dashes / primes so "diels alder" matches "Diels–Alder" */
@@ -87,6 +90,9 @@ export function searchData(q: string, limit = 6): { href: string; name: string; 
   };
   if (n.length > 1) {
     for (const p of PKA_PICKS) row(p.zh, p.en, 'pka-water', 'equilibria');
+    for (const p of new Map(KSP_PICKS.map((x) => [x.zh, x])).values()) row(p.zh, p.en, 'solubility-products', 'equilibria');
+    for (const p of AQUA_PICKS) row(p.zh, p.en, 'aqua-ion-pka', 'equilibria');
+    for (const l of Object.values(LIGANDS)) row(l.zh, l.en, 'stability-constants', 'equilibria');
     for (const c of CONST_PICKS) row(c[3], c[1], 'constants', 'constants');
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);

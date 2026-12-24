@@ -28,6 +28,11 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await expect(page.locator('.pkd .st svg')).toBeVisible();
   await open(page, '#/paths/organic-undergraduate');
   await expect(page.locator('.psteps > li')).toHaveCount(107);
+  await open(page, '#/paths/inorganic-coordination');
+  await expect(page.locator('.psteps > li')).toHaveCount(68);
+  await open(page, '#/data/equilibria/stability-constants');
+  await page.locator('.ladder [data-id]').first().click();
+  await expect(page.locator('.rowd .mini')).toBeVisible();
   await open(page, '#/about');
   const [zip] = await Promise.all([page.waitForEvent('download'), page.locator('#about-data a.btn').first().click()]);
   expect(zip.suggestedFilename()).toBe('chemical-universe-open-data.zip');

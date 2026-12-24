@@ -93,7 +93,7 @@ const item: Knowledge = {
     { title: '与 N₂ 比较', text: '切换到 N₂：给出的电子明显更少，得到的也略少，金属与配体之间的重叠布居小得多。N₂ 的两端相同，没有像 CO 的 C 端那样大的瓣。' },
   ],
   crossLinks: ['organic/organometallic-concepts/electron-counting'],
-  prerequisites: ['inorganic/molecular-orbitals/heteronuclear-mo', 'inorganic/ligand-field/pi-effects'],
+  prerequisites: ['inorganic/ligand-field/pi-effects'],
   sources: [
     'G. L. Miessler, P. J. Fischer, D. A. Tarr, Inorganic Chemistry, 5th ed., Pearson, 2014：第 13 章，13.4.1 Carbonyl (CO) Complexes（ν(CO) 数值）',
     'T. A. Albright, J. K. Burdett, M.-H. Whangbo, Orbital Interactions in Chemistry, 2nd ed., Wiley, 2013：第 15 章，15.3 π-Effects in an Octahedron（表 15.1、图 15.5）',

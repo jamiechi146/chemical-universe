@@ -73,7 +73,7 @@
 | IN-R014 | `pcl5-hydrolysis` | 五氯化磷的部分水解 | PCl₅ + H₂O → POCl₃ + 2HCl | inorganic/IN-R071 | 部分（分子型与离子型 PCl₅ 的参与） | 大学 | IN-R012 |
 | IN-R015 | `so3-hydration` | 三氧化硫的水合（六元环质子接力） | SO₃ + 2H₂O → H₂SO₄ + H₂O | inorganic/IN-R106 | 部分（参与的水分子数） | 高中 | IN-R003 |
 | IN-R016 | `sulfur-sulfite` | 亚硫酸根打开 S₈ 环生成硫代硫酸根 | S₈ + 8SO₃²⁻ → 8S₂O₃²⁻（画出开环和第一次断链） | inorganic/IN-R026 | 否 | 大学 | S01 |
-| IN-R017 | `xenon-fluoride-cation` | XeF₂ 作氟负离子给体 | XeF₂ + SbF₅ → [XeF]⁺[SbF₆]⁻ | inorganic/IN-K19 | 否 | 大学 | IN-R003 |
+| IN-R017 | `xenon-fluoride-cation` | XeF₂ 作氟负离子给体 | XeF₂ + SbF₅ → [XeF]⁺[SbF₆]⁻ | inorganic/IN-K19 | 否 | 大学 | IN-R003、IN-K18 |
 
 ## 3. 主族元素的氧化还原（`main-group-redox`）
 
@@ -82,7 +82,7 @@
 | IN-R018 | `sodium-water` | 钠与水反应 | 2Na + 2H₂O → 2NaOH + H₂（金属取小原子簇，简化） | inorganic/IN-R019 | 部分（表面电子转移的细节） | 高中 | — |
 | IN-R019 | `solvated-electron` | 溶剂化电子（Solvated electron） | Na + NH₃(l) → Na⁺(am) + e⁻(am) | organic/D08、organic/D07 | 否 | 大学 | IN-R018 |
 | IN-R020 | `halogen-displacement` | 卤素间的置换 | Cl₂ + 2Br⁻ → Br₂ + 2Cl⁻（经 BrCl） | — | 部分（中间物种） | 高中 | — |
-| IN-R021 | `triiodide` | 三碘负离子的生成（Triiodide） | I₂ + I⁻ ⇌ I₃⁻ | inorganic/IN-K29、inorganic/IN-K19 | 否 | 大学 | IN-R003 |
+| IN-R021 | `triiodide` | 三碘负离子的生成（Triiodide） | I₂ + I⁻ ⇌ I₃⁻ | inorganic/IN-K29、inorganic/IN-K19 | 否 | 大学 | IN-R003、IN-K18 |
 | IN-R022 | `chlorine-hydrolysis` | 氯气的歧化（Disproportionation） | Cl₂ + OH⁻ → HOCl + Cl⁻；HOCl + OH⁻ → OCl⁻ + H₂O | inorganic/IN-K69 | 否 | 高中 | IN-R020 |
 | IN-R023 | `hypochlorite-iodide` | 次氯酸氧化碘离子（卤正离子转移） | HOCl + I⁻ → HOI + Cl⁻ | — | 部分（氧原子转移与 Cl⁺ 转移两种描述） | 大学 | IN-R022 |
 | IN-R024 | `chloramine` | 一氯胺的生成 | NH₃ + HOCl → NH₂Cl + H₂O | — | 否 | 大学 | IN-R022 |
@@ -146,7 +146,7 @@
 | IN-R062 | `inner-sphere` | 内层机理：Taube 实验 | [Co(NH₃)₅Cl]²⁺ + [Cr(H₂O)₆]²⁺ + 5H₃O⁺ → [Co(H₂O)₆]²⁺ + [Cr(H₂O)₅Cl]²⁺ + 5NH₄⁺ | inorganic/IN-R053 | 否 | 大学 | IN-R059、IN-R053 |
 | IN-R063 | `bridging-ligand` | 桥联配体与远程进攻 | [Co(NH₃)₅(异烟酰胺)]³⁺ + [Cr(H₂O)₆]²⁺ | inorganic/IN-K73 | 部分（化学机理与共振传递） | 研究生 | IN-R062 |
 | IN-R064 | `two-electron-platinum` | Pt(II)/Pt(IV) 双电子内层转移 | trans-[Pt(NH₃)₄Cl₂]²⁺ + [*Pt(NH₃)₄]²⁺（Cl⁻ 催化） | — | 否 | 研究生 | IN-R062 |
-| IN-R065 | `iron-iodide` | 铁(III) 氧化碘离子 | 2Fe³⁺ + 2I⁻ → 2Fe²⁺ + I₂（经 [FeI]²⁺ 与 I₂·⁻） | inorganic/IN-R021 | 部分（内层与外层） | 高中 | — |
+| IN-R065 | `iron-iodide` | 铁(III) 氧化碘离子 | 2Fe³⁺ + 2I⁻ → 2Fe²⁺ + I₂（经 [FeI]²⁺ 与 I₂·⁻） | inorganic/IN-R021 | 部分（内层与外层） | 高中 | IN-K43 |
 | IN-R066 | `permanganate-iron` | 高锰酸根氧化亚铁离子 | MnO₄⁻ + 5Fe²⁺ + 8H⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O（画第一次单电子转移，其余简化） | analytical（高锰酸钾法，待建） | 部分（中间价态锰的去向） | 高中 | — |
 | IN-R067 | `permanganate-oxalate` | 高锰酸根与草酸的自催化反应 | 2MnO₄⁻ + 5H₂C₂O₄ + 6H⁺ → 2Mn²⁺ + 10CO₂ + 8H₂O | inorganic/IN-R123 | 是（Mn(III) 草酸配合物之前的步骤） | 高中 | IN-R066 |
 | IN-R068 | `fenton` | Fenton 反应 | Fe²⁺ + H₂O₂ → Fe³⁺ + OH⁻ + ·OH | biochemistry（氧化应激，待建） | 是（·OH 还是 Fe(IV)=O） | 大学 | IN-R062 |
@@ -171,11 +171,11 @@
 | 编号 | 反应 ID | 名称 | 代表性体系 | 交叉链接 | 争议 | 学段 | 先修条目 |
 |---|---|---|---|---|---|---|---|
 | IN-R079 | `nitrile-hydration` | 配位腈的水合 | [Co(NH₃)₅(NCCH₃)]³⁺ + OH⁻ → [Co(NH₃)₅(NHCOCH₃)]²⁺ | — | 否 | 大学 | IN-R004 |
-| IN-R080 | `metal-ester-hydrolysis` | 配位氨基酸酯的水解 | [Co(en)₂(H₂NCH₂CO₂R)]³⁺ + OH⁻ → [Co(en)₂(H₂NCH₂CO₂)]²⁺ + ROH | organic/S21、biochemistry（金属肽酶，待建） | 部分（分子内与分子间路径） | 大学 | S21 |
-| IN-R081 | `acac-bromination` | 乙酰丙酮配合物的溴代 | [Cr(acac)₃] + 3Br₂ → [Cr(3-Br-acac)₃] + 3HBr | organic/S08 | 否 | 大学 | S08 |
+| IN-R080 | `metal-ester-hydrolysis` | 配位氨基酸酯的水解 | [Co(en)₂(H₂NCH₂CO₂R)]³⁺ + OH⁻ → [Co(en)₂(H₂NCH₂CO₂)]²⁺ + ROH | organic/S21、biochemistry（金属肽酶，待建） | 部分（分子内与分子间路径） | 大学 | S21、IN-K43 |
+| IN-R081 | `acac-bromination` | 乙酰丙酮配合物的溴代 | [Cr(acac)₃] + 3Br₂ → [Cr(3-Br-acac)₃] + 3HBr | organic/S08 | 否 | 大学 | S08、IN-K43 |
 | IN-R082 | `nitroprusside-hydroxide` | 硝普根中 NO⁺ 的亲核加成 | [Fe(CN)₅(NO)]²⁻ + 2OH⁻ → [Fe(CN)₅(NO₂)]⁴⁻ + H₂O | inorganic/IN-K83 | 否 | 大学 | IN-K76 |
-| IN-R083 | `thiolate-alkylation` | 配位硫醇根的烷基化 | [Ni(SCH₂CH₂NH₂)₂] + 2CH₃I | organic/S01 | 否 | 研究生 | S01 |
-| IN-R084 | `template-macrocycle` | 模板合成大环配体（Curtis 反应） | [Ni(en)₃]²⁺ + 丙酮 → 四氮大环镍配合物 | organic/A14、organic/C03 | 部分（缩合顺序） | 研究生 | A14 |
+| IN-R083 | `thiolate-alkylation` | 配位硫醇根的烷基化 | [Ni(SCH₂CH₂NH₂)₂] + 2CH₃I | organic/S01 | 否 | 研究生 | S01、IN-K43 |
+| IN-R084 | `template-macrocycle` | 模板合成大环配体（Curtis 反应） | [Ni(en)₃]²⁺ + 丙酮 → 四氮大环镍配合物 | organic/A14、organic/C03 | 部分（缩合顺序） | 研究生 | A14、IN-K43 |
 
 ## 10. 有机金属基元反应（`organometallic-steps`）
 
@@ -211,7 +211,7 @@
 | IN-R107 | `ammonia-oxidation` | 氨的催化氧化（Ostwald 法） | 4NH₃ + 5O₂ → 4NO + 6H₂O（Pt 表面，简化） | inorganic/IN-R028、inorganic/IN-R030 | 部分（表面中间体） | 高中 | — |
 | IN-R108 | `dioxygen-binding` | 双氧的配位：超氧与过氧 | [Co(salen)(py)] + O₂ → [Co(salen)(py)(O₂)]；再与另一个 Co 生成 μ-过氧物种 | biochemistry（血红蛋白，待建） | 部分（Co(II)–O₂ 与 Co(III)–O₂⁻ 的描述） | 大学 | IN-K15 |
 | IN-R109 | `water-gas-shift` | 均相水煤气变换 | CO + H₂O → CO₂ + H₂（[Fe(CO)₅] / OH⁻） | inorganic/IN-R093 | 部分（H₂ 的释放步骤） | 大学 | IN-R093 |
-| IN-R110 | `n2-cleavage` | N₂ 的断裂 | 2[Mo(N[t-Bu]Ar)₃] + N₂ → 2[N≡Mo(N[t-Bu]Ar)₃] | inorganic/IN-R105 | 否 | 研究生 | IN-K15、IN-K87 |
+| IN-R110 | `n2-cleavage` | N₂ 的断裂 | 2[Mo(N[t-Bu]Ar)₃] + N₂ → 2[N≡Mo(N[t-Bu]Ar)₃] | inorganic/IN-R105 | 否 | 研究生 | IN-K87 |
 | IN-R111 | `schrock-nitrogen` | 钼配合物催化 N₂ 还原（Chatt / Schrock 循环） | [Mo] + N₂ + 6H⁺ + 6e⁻ → 2NH₃ | inorganic/IN-R110、biochemistry（固氮酶，待建） | 部分（远端与交替路径） | 研究生 | IN-R110 |
 | IN-R112 | `fischer-tropsch` | Fischer–Tropsch 链增长 | CO + H₂ → 烃（金属表面，简化） | inorganic/IN-R090、polymer（待建） | 是（表面卡宾、CO 插入与羟基卡宾机理） | 研究生 | IN-R090 |
 | IN-R113 | `hydrosilylation` | 硅氢加成（Chalk–Harrod） | RCH=CH₂ + HSiR′₃ → RCH₂CH₂SiR′₃（Pt） | organic/A06 | 部分（与改良 Chalk–Harrod 路径） | 研究生 | IN-R091、IN-R098 |
@@ -225,7 +225,7 @@
 
 | 编号 | 反应 ID | 名称 | 代表性体系 | 交叉链接 | 争议 | 学段 | 先修条目 |
 |---|---|---|---|---|---|---|---|
-| IN-R119 | `silver-halide` | 卤化银的光解 | 2AgBr → 2Ag + Br₂（hν，固体取小片段，简化） | — | 部分（潜影形成的步骤） | 高中 | — |
+| IN-R119 | `silver-halide` | 卤化银的光解 | 2AgBr → 2Ag + Br₂（hν，固体取小片段，简化） | — | 部分（潜影形成的步骤） | 高中 | IN-K31 |
 | IN-R120 | `carbonyl-photosubstitution` | 羰基的光取代 | Cr(CO)₆ + L → Cr(CO)₅L + CO（hν） | inorganic/IN-R086 | 部分（起始激发态的归属） | 大学 | IN-R086 |
 | IN-R121 | `manganese-homolysis` | 金属–金属键的光均裂 | Mn₂(CO)₁₀ + 2CCl₄ → 2Mn(CO)₅Cl + 2·CCl₃（hν） | inorganic/IN-K81 | 否 | 大学 | IN-K81 |
 | IN-R122 | `photoaquation` | 光水合反应 | [Cr(NH₃)₆]³⁺ + H₂O → [Cr(NH₃)₅(H₂O)]³⁺ + NH₃（hν） | inorganic/IN-R053 | 部分（反应激发态是四重态还是二重态） | 大学 | IN-R053、IN-K66 |

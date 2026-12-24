@@ -19,7 +19,7 @@ interface Mark {
   label: string;
   hollow?: boolean;
 }
-interface Chart {
+export interface ChartSpec {
   min: number;
   max: number;
   step: number;
@@ -30,7 +30,7 @@ interface Chart {
 }
 
 /** lanes with points and ranges; marks closer than their width are moved to another row of the lane */
-function chart(c: Chart): string {
+export function chart(c: ChartSpec): string {
   const W = 1100;
   const L = 232;
   const R = 24;
@@ -71,7 +71,7 @@ function chart(c: Chart): string {
 }
 
 interface Spec<R> {
-  chart?: Chart;
+  chart?: ChartSpec;
   /** paragraphs of HTML (content) */
   notes: string[];
   rows: R[];
@@ -93,11 +93,11 @@ function build<R>(root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string
   return s;
 }
 
-const lanesOf = <R>(classes: Partial<Record<string, string>>, rows: R[], cls: (r: R) => string, mark: (r: R, i: number) => Mark) =>
+export const lanesOf = <R>(classes: Partial<Record<string, string>>, rows: R[], cls: (r: R) => string, mark: (r: R, i: number) => Mark) =>
   Object.entries(classes).map(([k, name]) => ({ name: name!, marks: rows.map((r, i) => ({ r, i })).filter((o) => cls(o.r) === k).map((o) => mark(o.r, o.i)) }));
-const minus = (x: number | string) => String(x).replace('-', '−');
+export const minus = (x: number | string) => String(x).replace('-', '−');
 const span = (r: [number, number]) => (r[0] === r[1] ? minus(r[0]) : `${minus(r[0])} – ${minus(r[1])}`);
-const link = (href: string, name: string) => `<a href="${href}">${name}</a>`;
+export const link = (href: string, name: string) => `<a href="${href}">${name}</a>`;
 type Page = (root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string) => ReturnType<typeof page>;
 
 /* ---------- T07, T08 ---------- */

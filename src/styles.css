@@ -703,11 +703,17 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .dtable tbody .rowd { cursor: default; background: var(--soft); }
 .dtable .rowd td { white-space: normal; }
 .pkd { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: center; }
+.pkd.nost { grid-template-columns: minmax(0, 1fr); }
+.pkd .mini { width: auto; margin: 6px 0; }
+.dtable .thp { display: block; padding: 6px 10px; font-weight: 600; }
+.dtable th .thp::after { content: none; }
+.dh2 { font-size: 18px; margin: 28px 0 0; }
 .pkd p { margin: 4px 0; line-height: 1.6; overflow-wrap: anywhere; }
 .pkd .st { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-height: 130px; display: flex; align-items: center; justify-content: center; }
 .pkd .st svg { max-width: 100%; }
 @media (max-width: 640px) { .pkd { grid-template-columns: 1fr; max-width: calc(100vw - 60px); } .isobars > div { grid-template-columns: 48px minmax(40px, 1fr) minmax(112px, auto); } }
 .dnote + .units { margin-top: 12px; }
+.dnote + .dscroll { margin-top: 12px; }
 .ladder rect { fill: var(--accent); cursor: pointer; }
 .ladder rect:hover { stroke: var(--ink); stroke-width: 2; }
 .ladder rect.unc { fill: var(--panel); stroke: var(--accent); stroke-width: 2; }
@@ -725,7 +731,9 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .pneed { margin: 12px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13.5px; line-height: 1.8; }
 .pneed summary { cursor: pointer; font-weight: 600; }
 .pneed small { font-weight: 400; color: var(--muted); }
-.pneed p { margin: 4px 0; }
+.pneed ul { margin: 4px 0; padding: 0; list-style: none; }
+.pneed li { margin: 2px 0 6px; }
+.pneed .pfrom { font-weight: 600; margin-right: 6px; }
 .lpath a { color: var(--accent); }
 .lpath a.known, .pathbox a.known { color: var(--muted); }
 .lpath a.known::before, .pathbox a.known::before { content: "✓ "; }

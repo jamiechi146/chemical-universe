@@ -11,6 +11,8 @@ import { lang, reactionName, subjectNames, t, type UiKey } from '../i18n/index.t
 import { footer, topbar } from './chrome.ts';
 import { statusBadge } from './review-badge.ts';
 import { reportHref } from '../site.ts';
+import { SECTIONS } from '../data/tables/registry.ts';
+import { TABLES_OF_ITEM } from '../data/tables/item-links.ts';
 import type { Page } from '../router.ts';
 
 const LEVEL_KEY: Record<Level, UiKey> = { 'high-school': 'levelHS', undergraduate: 'levelUG', graduate: 'levelGR', doctoral: 'levelDR' };
@@ -75,7 +77,11 @@ function pathPage(root: HTMLElement, p: LearningPath) {
   const g = GRAPH;
   const page = shell(root, [{ label: lang() === 'zh' ? p.zh : p.en }], p.zh);
   const seq = sequence(g, p);
+  // what the path needs from elsewhere, grouped by the path it is learnt on (in the order of the path list)
   const need = outside(g, p);
+  const groups = [...PATHS, undefined]
+    .map((x) => ({ x, codes: need.filter((c) => PATHS.find((y) => y.stages.some((st) => st.items.includes(c))) === x) }))
+    .filter((o) => o.codes.length);
   let n = 0;
   const item = (c: string) => {
     const e = g.get(c)!;
@@ -86,14 +92,14 @@ function pathPage(root: HTMLElement, p: LearningPath) {
   };
   page.wrap.innerHTML = `<h1>${esc(pathName(p))}${p.status === 'draft' ? ` <span class="badge">${esc(t('pathDraft'))}</span>` : ''}${statusBadge(REVIEW[`paths/${p.id}`])}</h1>
     <p class="lead">${esc(p.desc)}</p><p class="pcount"><b id="pdone" aria-live="polite"></b> <button type="button" class="btn" id="preset">${esc(t('pathReset'))}</button></p><p class="dnote">${esc(t('pathLocal'))}</p>
-    ${need.length ? `<details class="pneed"${need.length < 12 ? ' open' : ''}><summary>${esc(t('pathOutside'))} <small>${esc(t('pathItems', { n: need.length }))}</small></summary><p id="pneed"></p></details>` : ''}
+    ${need.length ? `<details class="pneed"${need.length < 12 ? ' open' : ''}><summary>${esc(t('pathOutside'))} <small>${esc(t('pathItems', { n: need.length }))}</small></summary><ul id="pneed"></ul></details>` : ''}
     <ol class="pstages">${p.stages.map((st, i) => `<li class="pstage"><h2><span>${i + 1}</span> ${esc(st.title)}</h2><p class="pwhy">${esc(st.why)}</p><ol class="psteps">${ordered(g, st.items).map(item).join('')}</ol></li>`).join('')}</ol>
     <p class="dreport"><a href="${esc(reportHref('chemistry-error', location.hash))}" target="_blank" rel="noopener" title="${esc(t('reportErrorTitle'))}">${esc(t('reportError'))}</a></p>`;
   const refresh = () => {
     page.wrap.querySelector('#pdone')!.textContent = t('pathCount', { n: done(s, seq), m: seq.length });
     page.wrap.querySelector<HTMLButtonElement>('#preset')!.hidden = !done(s, seq);
     const box = page.wrap.querySelector('#pneed');
-    if (box) box.innerHTML = links(need);
+    if (box) box.innerHTML = groups.map(({ x, codes }) => `<li>${x ? `<a class="pfrom" href="#/paths/${x.id}">${esc(lang() === 'zh' ? x.zh : x.en)}</a> ` : ''}${links(codes)}</li>`).join('');
     page.wrap.querySelectorAll<HTMLElement>('.psteps > li').forEach((li) => {
       const c = li.dataset.code!;
       const pre = g.get(c)!.prerequisites ?? [];
@@ -138,9 +144,15 @@ export function mountPathBox(box: HTMLElement, s: Subject, e: CatalogEntry, show
   const related = (e.links ?? []).map((l) => l.split('/')[1]).filter((c) => g.has(c));
   const seq = p ? sequence(g, p) : [];
   const i = seq.indexOf(e.code);
+  // data tables with rows about this item
+  const tables = (TABLES_OF_ITEM[`${s.id}/${e.module}/${e.id}`] ?? []).map((x) => {
+    const [sec, id] = x.split('/');
+    const tab = SECTIONS.find((o) => o.id === sec)!.tables.find((o) => o.id === id)!;
+    return `<a href="#/data/${x}">${esc(lang() === 'zh' ? tab.zh : tab.en)}</a>`;
+  });
   const near = (c: string | undefined, k: UiKey) => (c ? `<p><b>${esc(t(k))}</b> ${link(g.get(c)!)}</p>` : '');
   box.innerHTML = `${showPrereq ? `<p><b>${esc(t('knPrereq'))}</b> ${pre.length ? links(pre) : '—'}</p>${related.length ? `<p><b>${esc(t('knLinks'))}</b> ${links(related)}</p>` : ''}` : ''}${
     p ? `<p><b>${esc(t('pathIn'))}</b> <a href="#/paths/${p.id}">${esc(lang() === 'zh' ? p.zh : p.en)}</a> ${esc(t('pathPos', { n: i + 1, m: seq.length }))}</p>${near(seq[i - 1], 'pathPrev')}${near(seq[i + 1], 'pathNext')}` : ''
-  }${mark(s, e)}`;
+  }${tables.length ? `<p class="ptabs"><b>${esc(t('dtTables'))}</b> ${tables.join(' · ')}</p>` : ''}${mark(s, e)}`;
   box.querySelector('input')!.addEventListener('change', (ev) => setLearnt(s.id, e.code, (ev.target as HTMLInputElement).checked));
 }

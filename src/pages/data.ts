@@ -89,7 +89,7 @@ const LO = [237, 244, 247];
 const HI = [21, 94, 122];
 const mix = (f: number) => LO.map((a, i) => Math.round(a + (HI[i] - a) * f));
 const lum = (c: number[]) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-const shade = (f: number) => {
+export const shade = (f: number) => {
   const l = lum(mix(f));
   return `background:rgb(${mix(f).join(',')});color:${1.05 / (l + 0.05) > (l + 0.05) / 0.05 ? '#fff' : '#000'}`;
 };
@@ -119,12 +119,14 @@ function grid(view: View): string {
     const cls = byBlock ? ` blk-${b.replace('/', '')}` : v === null ? ' none' : '';
     return `<button type="button" class="el${cls}" data-sym="${e.sym}" aria-pressed="false" style="grid-row:${row + 1};grid-column:${col + 1};${byBlock || v === null ? '' : shade((v - lo) / (hi - lo))}" aria-label="${esc(label)}" title="${esc(label)}"><i>${e.z}${byBlock ? `<u>${b}</u>` : ''}</i><b>${e.sym}</b><span>${esc(lang() === 'zh' ? e.zh : e.en)}</span><em>${esc(text || '—')}</em></button>`;
   }).join('');
-  const heads =
+  return tableHeads() + cells;
+}
+
+/** group and period numbers, and the two gaps that stand for the f block */
+export const tableHeads = () =>
     Array.from({ length: 18 }, (_, i) => `<span class="gh" style="grid-row:1;grid-column:${i + 2}">${i + 1}</span>`).join('') +
     Array.from({ length: 7 }, (_, i) => `<span class="gh" style="grid-row:${i + 2};grid-column:1">${i + 1}</span>`).join('') +
     `<span class="slot" style="grid-row:7;grid-column:4">57–71</span><span class="slot" style="grid-row:8;grid-column:4">89–103</span>`;
-  return heads + cells;
-}
 
 /** card of the chosen element, shown on the periodic-table page itself */
 function card(e: ElementRow): string {

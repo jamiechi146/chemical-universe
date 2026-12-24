@@ -1464,7 +1464,6 @@ export const CATALOG: CatalogEntry[] = [
     "viz": "mo-diagram",
     "chapters": "Miessler 13；Crabtree 1、4；Albright 15",
     "prerequisites": [
-      "IN-K16",
       "IN-K54"
     ],
     "links": [

@@ -26,6 +26,11 @@ import { CONST_GROUPS, CONST_PICKS } from '../../src/data/tables/constants/picks
 import { CODATA } from '../../src/data/tables/constants/sources.ts';
 import { UNIT_GROUPS, numeric } from '../../src/tables/units.ts';
 import { PKA_WATER } from '../../src/data/tables/equilibria/pka-water.generated.ts';
+import { KSP_CLASSES, KSP_PICKS } from '../../src/data/tables/equilibria/ksp-picks.ts';
+import { AQUA_PICKS } from '../../src/data/tables/equilibria/aqua-picks.ts';
+import { LIGANDS, STABILITY_PICKS } from '../../src/data/tables/equilibria/stability-picks.ts';
+import { MINTEQ_SOURCE, SRD46_SOURCE } from '../../src/data/tables/equilibria/srd46-source.ts';
+import { aquaPka, row as srd, spread, steps } from '../../src/tables/inorganic.ts';
 import { PKA_CLASSES, PKA_PICKS } from '../../src/data/tables/equilibria/pka-picks.ts';
 import { PKA_SOURCES } from '../../src/data/tables/equilibria/sources.ts';
 import { C_CLASSES, C_SHIFTS, H_CLASSES, H_SHIFTS, type Shift } from '../../src/data/tables/spectroscopy/shifts.ts';
@@ -173,6 +178,21 @@ export async function datasets(): Promise<Dataset[]> {
       ...table('pka-water'), licence: 'CC BY-NC 4.0', sources: PKA_SOURCES,
       columns: cols('compound_zh|化合物（中文）|compound (Chinese)', 'compound_en|化合物（英文）|compound (English)', 'smiles|SMILES|SMILES', 'class|类别|class (Chinese)', 'step|第几步电离|ionization step', 'kind|pKa：酸；pKaH：碱的共轭酸|pKa: acid; pKaH: conjugate acid of a base', 'value|数值（原文数字）|value, digits as printed', 'rating|数据集的评级|rating in the dataset', 'conditions|备注（原文）|remark as printed', 'temperature_c|温度 / °C|temperature / °C', 'reference|原始文献|original literature', 'dataset_entry|数据集条目|dataset entry', 'dataset_reference|数据集文献代码|reference code in the dataset', 'note_zh|本站说明|note of this site (Chinese)'),
       rows: PKA_WATER.map((r) => { const p = PKA_PICKS[r.i]; return { compound_zh: p.zh, compound_en: p.en, smiles: p.smiles, class: PKA_CLASSES[p.cls], step: r.step, kind: p.cls === 'amine' || p.cls === 'aryl' ? 'pKaH' : 'pKa', value: r.v, rating: r.rating, conditions: r.remark || null, temperature_c: 25, reference: r.lit || null, dataset_entry: r.entry, dataset_reference: r.ref, note_zh: p.note ?? null }; }),
+    },
+    {
+      ...table('solubility-products'), sources: [SRD46_SOURCE('溶度积和硫化物的酸溶平衡常数')],
+      columns: cols('solid|固相|solid', 'name_zh|名称（中文）|name (Chinese)', 'name_en|名称（英文）|name (English)', 'phase|晶型或矿物|modification or mineral', 'class|类别|class (Chinese)', 'equilibrium|平衡式|equilibrium', 'lg_k|lg K（原文写法；括号 = 数据库认为不够确定）|lg K as printed (in parentheses: less certain)', 'spread|离散程度|spread', 'temperature_c|温度 / °C|temperature / °C', 'ionic_strength|离子强度 / (mol/L)|ionic strength / (mol/L)', 'srd46_row|SRD 46 数据库行号|row in the SRD 46 database', 'note_zh|备注|remark (Chinese)'),
+      rows: KSP_PICKS.map((p) => { const r = srd(p.ref); return { solid: p.solid, name_zh: p.zh, name_en: p.en, phase: p.phase ?? null, class: KSP_CLASSES[p.cls], equilibrium: p.eq, lg_k: r.v, spread: spread(r.v, r.err) || null, temperature_c: +r.T, ionic_strength: +r.I, srd46_row: p.ref[0], note_zh: p.note ?? null }; }),
+    },
+    {
+      ...table('aqua-ion-pka'), sources: [SRD46_SOURCE('lg K₁ 和 pKw；pKa 由本站换算'), MINTEQ_SOURCE],
+      columns: cols('ion|离子|ion', 'name_zh|名称（中文）|name (Chinese)', 'name_en|名称（英文）|name (English)', 'atomic_number|原子序数|atomic number', 'charge|电荷|charge', 'lg_k1_oh|lg K₁（M + OH⁻ ⇌ MOH；空 = pKa 直接取自另一个来源）|lg K₁ of M + OH⁻ ⇌ MOH (empty: pKa taken from the other source)', 'pka|pKa = 13.997 − lg K₁|pKa = 13.997 − lg K₁', 'temperature_c|温度 / °C|temperature / °C', 'ionic_strength|离子强度 / (mol/L)|ionic strength / (mol/L)', 'source|来源 ID|source id', 'srd46_row|SRD 46 数据库行号|row in the SRD 46 database', 'note_zh|备注|remark (Chinese)'),
+      rows: AQUA_PICKS.map((p) => ({ ion: p.ion, name_zh: p.zh, name_en: p.en, atomic_number: p.z, charge: p.q, lg_k1_oh: p.ref?.[1] ?? null, pka: aquaPka(p).text, temperature_c: 25, ionic_strength: +(p.other?.I ?? srd(p.ref!).I), source: p.other ? 'minteq' : 'srd46', srd46_row: p.ref?.[0] ?? null, note_zh: p.note ?? null })),
+    },
+    {
+      ...table('stability-constants'), sources: [SRD46_SOURCE('全部稳定常数；逐级常数 lg Kₙ 由本站从 lg βₙ 相减得到')],
+      columns: cols('metal|金属离子|metal ion', 'ligand|配体|ligand', 'ligand_zh|配体（中文）|ligand (Chinese)', 'ligand_en|配体（英文）|ligand (English)', 'n|n|n', 'lg_beta|lg βₙ（原文写法；括号 = 数据库认为不够确定）|lg βₙ as printed (in parentheses: less certain)', 'spread|离散程度|spread', 'lg_k_step|lg Kₙ（空 = 缺上一步，或两步的离子强度不同）|lg Kₙ (empty: no preceding step at the same ionic strength)', 'temperature_c|温度 / °C|temperature / °C', 'ionic_strength|离子强度 / (mol/L)|ionic strength / (mol/L)', 'srd46_row|SRD 46 数据库行号|row in the SRD 46 database', 'note_zh|备注|remark (Chinese)'),
+      rows: STABILITY_PICKS.flatMap((p) => { const k = steps(p); return p.betas.map(([n, ref], i) => { const r = srd(ref); const l = LIGANDS[p.ligand]; const v = k[i].lgK; return { metal: p.metal, ligand: l.formula, ligand_zh: l.zh, ligand_en: l.en, n, lg_beta: r.v, spread: spread(r.v, r.err) || null, lg_k_step: v === null ? null : +v.toFixed(3), temperature_c: +r.T, ionic_strength: +r.I, srd46_row: ref[0], note_zh: p.note ?? null }; }); }),
     },
     { ...shifts('table-h1-shifts', H_SHIFTS, H_CLASSES, table('h1-shifts').zh, table('h1-shifts').en) },
     { ...shifts('table-c13-shifts', C_SHIFTS, C_CLASSES, table('c13-shifts').zh, table('c13-shifts').en) },

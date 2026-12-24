@@ -67,6 +67,14 @@ export function problems(g: Graph, paths: LearningPath[], levels: string[], need
     }
   }
   for (const [c] of g) if (!placed.has(c) && needsPath(c)) out.push(`条目 ${c} 不在任何路径中`);
+  // paths of one level must have an order in which they can be learnt: A needs B needs … needs A is an error
+  const needs = new Map(paths.map((p) => [p.id, new Set(outside(g, p).map((c) => placed.get(c)).filter((id): id is string => !!id && paths.find((x) => x.id === id)!.level === p.level))]));
+  for (const p of paths) {
+    const seen = new Set<string>();
+    const go = (id: string) => needs.get(id)!.forEach((n) => { if (!seen.has(n)) { seen.add(n); go(n); } });
+    go(p.id);
+    if (seen.has(p.id)) out.push(`路径 ${p.id} 与同学段的其他路径互相依赖`);
+  }
   return out;
 }
 

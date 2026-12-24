@@ -125,7 +125,7 @@ test('about page and reserved section routes', async ({ page }) => {
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
   // open data: both packages and every separate file can be downloaded and read
   await page.locator('#about-data .dall > summary').click();
-  await expect(page.locator('#about-data tbody tr')).toHaveCount(18);
+  await expect(page.locator('#about-data tbody tr')).toHaveCount(21);
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
   for (const a of await page.locator('#about-data a.btn').all()) {
     const [dl] = await Promise.all([page.waitForEvent('download'), a.click()]);
@@ -135,7 +135,7 @@ test('about page and reserved section routes', async ({ page }) => {
     expect(zip.length).toBeGreaterThan(5000);
   }
   const files = await page.locator('#about-data tbody a').evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
-  expect(files).toHaveLength(36);
+  expect(files).toHaveLength(42);
   for (const f of files) {
     const text = await page.evaluate(async (u) => { const r = await fetch(u); return r.ok ? r.text() : ''; }, f);
     if (f.endsWith('.json')) expect((JSON.parse(text) as { rows: unknown[] }).rows.length).toBeGreaterThan(10);
@@ -865,6 +865,65 @@ test('data tables of organic chemistry: chart, table, filters and sorting', asyn
   w.check();
 });
 
+test('data tables of solution equilibria: solubility products, aqua cations, stability constants', async ({ page }) => {
+  const w = watchErrors(page);
+  /** opens and sorts a table, runs through its filter, and opens a row from the chart */
+  const tour = async (grid: string, chart: string) => {
+    const g = page.locator(grid);
+    await page.locator(`${chart} [data-id]`).first().click();
+    await expect(g.locator('.rowd .pkd')).toBeVisible();
+    await expect(g.locator('.rowd .pkd')).toContainText('25 °C');
+    for (const k of await g.locator('th[data-k] button').all()) { await k.click(); await k.click(); }
+    await expect(g.locator('tbody').first()).not.toContainText(/NaN|undefined|null/);
+    for (const o of await g.locator('.tg option').evaluateAll((x) => x.map((e) => (e as HTMLOptionElement).value))) {
+      await g.locator('.tg').selectOption(o);
+      await expect(g.locator('tr[data-id]').first()).toBeVisible();
+    }
+    if (await g.locator('.tg').count()) await g.locator('.tg').selectOption('');
+    // no mark lies outside the drawing or on the lane names
+    expect(await page.locator(`${chart} [data-id]`).evaluateAll((els) => els.filter((e) => { const b = (e as SVGGraphicsElement).getBBox(); return b.x < 220 || b.x + b.width > 1092; }).length)).toBe(0);
+  };
+  const shot = async (name: string, fullPage = false) => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
+  };
+  await page.goto('./#/data/equilibria/solubility-products');
+  await shot('data-ksp', true);
+  await tour('#kspGrid', '.ladder:not(#sulfides)');
+  await tour('#sulGrid', '#sulfides');
+  await page.locator('#kspGrid .tq').fill('AgCl');
+  await page.locator('#kspGrid tr[data-id] .rowx').first().click();
+  await expect(page.locator('#kspGrid tr[data-id]').first()).toContainText('1.8 × 10−10');
+  await expect(page.locator('#kspGrid .rowd a').first()).toBeVisible();
+  await page.goto('./#/data/equilibria/aqua-ion-pka');
+  await tour('.grid', '.ladder');
+  await expect(page.locator('#heat .el')).toHaveCount(118);
+  await page.locator('.dseg label', { hasText: '3+' }).click();
+  await expect(page.locator('#heat button[data-id]', { hasText: 'Fe³⁺' })).toContainText('2.');
+  await shot('data-aqua-pka');
+  await page.locator('#heat button[data-id]', { hasText: 'Fe³⁺' }).click();
+  await expect(page.locator('.rowd')).toContainText('pKa = 13.997');
+  await page.goto('./#/data/equilibria/stability-constants');
+  await tour('.grid', '.ladder');
+  await page.locator('.dseg label').nth(1).click();
+  await shot('data-stability');
+  await page.locator('.tq').fill('Ni²⁺');
+  await page.locator('.tg').selectOption('nh3');
+  await page.locator('tr[data-id] .rowx').click();
+  await expect(page.locator('.rowd .mini tbody tr')).toHaveCount(6);
+  await page.locator('.rowd').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(SHOTS, 'data-stability-row.png') });
+  // from the search to the row, and from the item page to the table
+  await page.goto('./#/library');
+  await page.locator('.gsearch input').fill('氯化银');
+  await page.locator('.gsearch .hit', { hasText: '溶度积' }).first().click();
+  await expect(page.locator('#kspGrid tr[data-id]').first()).toContainText('AgCl');
+  await page.goto('./#/inorganic/coordination/stability-constants');
+  await page.locator('.ptabs a', { hasText: '配合物稳定常数' }).click();
+  await expect(page.locator('h1')).toContainText('配合物稳定常数');
+  w.check();
+});
+
 test('data tables on a phone and in the other languages', async ({ browser }) => {
   for (const [locale, name] of [['fi', 'Taulukot'], ['ja', 'データ表'], ['en-US', 'Data tables']]) {
     const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
@@ -872,13 +931,23 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
     const w = watchErrors(page);
     await page.goto('./#/data');
     await expect(page.locator('h1')).toHaveText(name);
-    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/spectroscopy/ir-bands', '/structure/bond-energies', '/equilibria/pka-water']) {
+    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/spectroscopy/ir-bands', '/structure/bond-energies', '/equilibria/pka-water', '/equilibria/solubility-products', '/equilibria/aqua-ion-pka', '/equilibria/stability-constants']) {
       await page.goto(`./#/data${p}`);
       await expect(page.locator('.dtab h1')).toBeVisible();
       // wide parts scroll inside their own box: the page itself never scrolls sideways
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     if (locale === 'fi') {
+      await page.screenshot({ path: join(SHOTS, 'data-stability-390.png') });
+      await page.goto('./#/data/equilibria/aqua-ion-pka');
+      await expect(page.locator('#heat .el')).toHaveCount(118);
+      await page.screenshot({ path: join(SHOTS, 'data-aqua-pka-390.png') });
+      await page.goto('./#/data/equilibria/solubility-products');
+      await page.locator('#kspGrid').evaluate((e) => e.closest('details')!.setAttribute('open', ''));
+      await page.locator('#kspGrid .rowx').first().click();
+      await page.locator('#kspGrid .rowd').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: join(SHOTS, 'data-ksp-390.png') });
+      await page.goto('./#/data/equilibria/pka-water');
       await page.screenshot({ path: join(SHOTS, 'data-pka-390.png') });
       await page.goto('./#/data/constants/units');
       await page.screenshot({ path: join(SHOTS, 'data-units-390.png') });
@@ -906,16 +975,17 @@ test('learning paths: list, order, reasons, marks kept in the browser, item page
   const w = watchErrors(page);
   await page.goto('./');
   await page.locator('a.entry[href="#/paths"]').click();
-  await expect(page.locator('.pcardl')).toHaveCount(5);
-  await expect(page.locator('[data-subject="inorganic"]')).toContainText('建设中');
+  await expect(page.locator('.pcardl')).toHaveCount(11);
+  await expect(page.locator('[data-subject="physical"]')).toContainText('建设中');
   await page.locator('#plevel').selectOption('doctoral');
   await expect(page.locator('[data-subject="organic"]')).toContainText('暂时没有路径');
   await page.locator('#plevel').selectOption('graduate');
-  await expect(page.locator('.pcardl')).toHaveCount(3);
+  await expect(page.locator('.pcardl')).toHaveCount(6);
   await page.locator('#plevel').selectOption('');
   await page.screenshot({ path: join(SHOTS, 'paths.png'), fullPage: true });
   let total = 0;
-  for (const [id, n] of [['organic-high-school', 17], ['organic-undergraduate', 107], ['organic-mechanism', 20], ['organic-pericyclic', 15], ['organic-stereo-catalysis', 17]] as const) {
+  for (const [id, n] of [['organic-high-school', 17], ['organic-undergraduate', 107], ['organic-mechanism', 20], ['organic-pericyclic', 15], ['organic-stereo-catalysis', 17],
+    ['inorganic-high-school', 34], ['inorganic-main-group', 55], ['inorganic-coordination', 68], ['inorganic-symmetry-bonding', 14], ['inorganic-coordination-advanced', 16], ['inorganic-organometallic', 26]] as const) {
     await page.goto(`./#/paths/${id}`);
     await expect(page.locator('.psteps > li')).toHaveCount(n);
     total += n;
@@ -926,7 +996,7 @@ test('learning paths: list, order, reasons, marks kept in the browser, item page
     });
     expect(wrong).toEqual([]);
   }
-  expect(total).toBe(176);
+  expect(total).toBe(389);
   // marks: tick, reload, follow to the item page and back
   await page.goto('./#/paths/organic-high-school');
   await expect(page.locator('#pdone')).toHaveText('学过 0 / 17');
@@ -958,10 +1028,20 @@ test('learning paths: list, order, reasons, marks kept in the browser, item page
   await expect(page.locator('#pneed a').first()).toBeVisible();
   await page.screenshot({ path: join(SHOTS, 'path-pericyclic.png') });
   await expect(page.locator('#step-P14 .pw')).toContainText('三线态');
+  // inorganic: what is needed first is grouped by path, and item pages say where they stand
+  await page.goto('./#/paths/inorganic-coordination');
+  if (!(await page.locator('#pneed').isVisible())) await page.locator('.pneed summary').click();
+  await expect(page.locator('#pneed .pfrom')).toHaveText(['高中有机化学', '大学有机化学', '高中无机化学', '结构、主族与固体']);
+  await page.screenshot({ path: join(SHOTS, 'path-coordination.png') });
+  await page.locator('#pneed .pfrom', { hasText: '结构、主族与固体' }).click();
+  await expect(page.locator('h1')).toContainText('结构、主族与固体');
+  await page.screenshot({ path: join(SHOTS, 'path-main-group.png'), fullPage: true });
+  await page.goto('./#/inorganic/ligand-field/exchange-coupling');
+  await expect(page.locator('#pathbox')).toContainText('配合物的反应、磁性与电子转移');
   await page.goto('./#/paths/nothing');
   await expect(page.locator('.notyet')).toBeVisible();
   await page.locator('.gsearch input').fill('学习路径');
-  await expect(page.locator('.gsearch .hit')).toHaveCount(5);
+  await expect(page.locator('.gsearch .hit')).toHaveCount(6);
   w.check();
 });
 
@@ -976,6 +1056,10 @@ test('learning paths on a phone and in the other languages', async ({ browser })
     await expect(page.locator('.psteps > li')).toHaveCount(17);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     if (locale === 'en-US') await page.screenshot({ path: join(SHOTS, 'path-390.png') });
+    await page.goto('./#/paths/inorganic-coordination');
+    await expect(page.locator('.psteps > li')).toHaveCount(68);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (locale === 'en-US') await page.screenshot({ path: join(SHOTS, 'path-390-inorganic.png') });
     w.check();
     await ctx.close();
   }
@@ -984,7 +1068,7 @@ test('learning paths on a phone and in the other languages', async ({ browser })
 test('leaving a reaction page while it is still loading causes no error', async ({ page }) => {
   const w = watchErrors(page);
   await page.goto('./#/paths');
-  await expect(page.locator('.pcardl')).toHaveCount(5);
+  await expect(page.locator('.pcardl')).toHaveCount(11);
   // open reactions whose data is not loaded yet and leave at once, at different moments of the load
   await page.evaluate(async () => {
     const ids = ['substitution/sn2', 'addition/cyanohydrin', 'pericyclic/diels-alder', 'carbonyl/aldol', 'radical/kolbe', 'reduction/birch', 'oxidation/swern', 'rearrangement/curtius'];
@@ -995,7 +1079,7 @@ test('leaving a reaction page while it is still loading causes no error', async 
       await new Promise((r) => setTimeout(r, 60));
     }
   });
-  await expect(page.locator('.pcardl')).toHaveCount(5);
+  await expect(page.locator('.pcardl')).toHaveCount(11);
   await page.waitForTimeout(500);
   w.check();
 });

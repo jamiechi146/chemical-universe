@@ -218,7 +218,7 @@
 | IN-K73 | `mixed-valence` | 混合价配合物（Creutz–Taube 离子） | 知识页 | `energy-surface` | 教材外补充 | 研究生 | IN-K72 | inorganic/IN-R063 | 是（电荷是否离域） |
 | IN-K74 | `second-period-anomaly` | 第二周期元素的特殊性（重键与小半径） | 知识页 | `property-plot` | Miessler 8 | 大学 | IN-K03、IN-K15 | inorganic/IN-R013 | 否 |
 | IN-K75 | `inert-pair` | 惰性电子对效应 | 知识页 | `property-plot` | Miessler 8 | 大学 | IN-K06 | — | 部分（键能与相对论效应两种解释） |
-| IN-K76 | `metal-carbonyls` | 金属羰基：反馈 π 键 | 知识页 | `mo-diagram` | Miessler 13；Crabtree 1、4；Albright 15 | 大学 | IN-K16、IN-K54 | organic/OG-K27 | 否 |
+| IN-K76 | `metal-carbonyls` | 金属羰基：反馈 π 键 | 知识页 | `mo-diagram` | Miessler 13；Crabtree 1、4；Albright 15 | 大学 | IN-K54 | organic/OG-K27 | 否 |
 | IN-K77 | `carbonyl-ir` | ν(CO) 谱带的数目与位置 | 知识页 | `ir-spectrum` | Miessler 13；Crabtree 10；Cotton 10 | 大学 | IN-K76、IN-K12 | — | 否 |
 | IN-K78 | `alkene-complexes` | 烯烃配合物（Dewar–Chatt–Duncanson 模型） | 知识页 | `mo-diagram` | Miessler 13；Crabtree 5；Albright 16、19 | 大学 | IN-K76 | organic/O09 | 否 |
 | IN-K79 | `metallocenes` | 二茂铁与弯曲茂金属 | 知识页 | `mo-diagram` | Miessler 13；Crabtree 5；Cotton 8；Albright 20 | 大学 | IN-K53、OG-K06 | inorganic/IN-R087 | 否 |

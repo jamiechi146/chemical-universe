@@ -20,6 +20,7 @@ import { reactionName, t, type UiKey } from '../i18n/index.ts';
 import { norm } from '../search.ts';
 import { statusBadge } from './review-badge.ts';
 import { ORGANIC_PAGES } from './data-organic.ts';
+import { INORGANIC_PAGES } from './data-inorganic.ts';
 import { main, pair, reportLink, shell, sourcesHtml } from './data.ts';
 
 export interface Col<R> {
@@ -299,7 +300,7 @@ function pkaPage(root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string)
 }
 
 export function otherTable(root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string) {
-  const make = { isotopes: isotopesPage, constants: constantsPage, units: unitsPage, 'pka-water': pkaPage, ...ORGANIC_PAGES }[tab.id];
+  const make = { isotopes: isotopesPage, constants: constantsPage, units: unitsPage, 'pka-water': pkaPage, ...ORGANIC_PAGES, ...INORGANIC_PAGES }[tab.id];
   if (!make) throw new Error(`no page for table ${tab.id}`);
   return make(root, sec, tab, q);
 }

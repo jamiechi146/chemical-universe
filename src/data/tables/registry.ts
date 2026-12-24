@@ -21,8 +21,13 @@ export const SECTIONS: SectionMeta[] = [
   },
   {
     id: 'equilibria', zh: '酸碱、溶解与配位平衡', en: 'Acid–base, solubility and complexation equilibria', subjects: ['organic', 'analytical', 'inorganic'],
-    desc: '酸碱的 pKa；以后加入溶解性、溶度积和稳定常数。',
-    tables: [T('pka-water', '水中的 pKa', 'pKa in water', '62 种有机酸和有机碱在水中的 pKa（25 °C）。', true), T('pka-dmso', 'DMSO 中的 pKa', 'pKa in DMSO', '弱酸在 DMSO 中的 pKa。')],
+    desc: '酸碱的 pKa、溶度积、水合金属离子的酸性和配合物的稳定常数；以后加入溶解性表。',
+    tables: [
+      T('pka-water', '水中的 pKa', 'pKa in water', '62 种有机酸和有机碱在水中的 pKa（25 °C）。', true), T('pka-dmso', 'DMSO 中的 pKa', 'pKa in DMSO', '弱酸在 DMSO 中的 pKa。'),
+      T('solubility-products', '溶度积', 'Solubility products', '68 种难溶盐的溶度积，以及 14 种硫化物在酸中的溶解平衡（25 °C）。', true),
+      T('aqua-ion-pka', '水合阳离子的 pKa', 'pKa of aqua cations', '35 种水合金属离子第一步解离的 pKa（25 °C），用周期表显示趋势。', true),
+      T('stability-constants', '配合物稳定常数', 'Stability constants of complexes', '91 组金属离子与 16 种配体的稳定常数（25 °C），逐级列出。', true),
+    ],
   },
   {
     id: 'spectroscopy', zh: '谱学', en: 'Spectroscopy', subjects: ['organic', 'analytical'],
