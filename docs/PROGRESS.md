@@ -294,7 +294,12 @@
   - 页面 `src/pages/data-inorganic.ts`，计算 `src/tables/inorganic.ts`；条目页的“相关数据表”由 `scripts/gen-item-links.ts` 从选值清单生成。
   - 校验新增 2n：数值等于数据库行、平衡式的原子和电荷守恒、pKa = 13.997 − lg K₁、数值在标尺内、链接双向一致。每张表另随机抽查 10 个数值，与原始文件一致。
   - 与其他来源相差较大的数值逐条写在 `docs/UNCERTAIN.md`。
-- 下一步：无机数据表第 2 批（电极电势、晶格焓，以及方案第 8 节的 4 处小修正），等用户看过第 1 批的效果后开始。
+- 2026-12-24 无机数据表第 2 批完成：`electrochemistry/standard-potentials`（122 个电对，酸性和碱性）、`structure/lattice-enthalpies`（48 种卤化物的晶格焓、31 种离子的水合焓）。
+  - 数值由 NBS 热力学数据表（1982，NIST 数字版）的生成焓和生成吉布斯能算出；铬、钒、锰的 7 个电对由 USGS minteq.v4.dat 的 lg K 换算。选值清单 `couple-picks.ts`、`lattice-picks.ts`；`scripts/fetch-nbs.ts` 逐行核对后生成 `src/data/tables/nbs/nbs.generated.ts`。
+  - 页面 `src/pages/data-potentials.ts`、`data-lattice.ts`（公用部件在 `data-parts.ts`），计算 `src/tables/{half-reactions,potentials,lattice,formula}.ts`。每行可以展开看每个物种的数据、NBS 行号和算式。
+  - 校验 2n 增加：半反应的原子和电荷守恒、同一元素各电对的 nE° 加和闭合、晶格焓与水合焓之和、数值范围、链接双向一致、没有闲置的 NBS 行。
+  - 方案第 8 节的 4 处小修正已完成，记入 `docs/ERRATA.md`；`latimer-frost`、`pourbaix`、`born-haber`、`lattice-energy`、`lfse` 各加一条说明，写明与数据表数值不同的原因。
+- 下一步：无机数据表第 3 批（磁矩、离子半径），等用户看过第 2 批的效果后开始。
 - 未完成：T06 DMSO 中的 pKa（等 Bordwell 1977 的 PDF）；周期表的电负性和共价半径两列。
 - 用户的待处理事项记录在 Obsidian：`CHEMICAL-UNIVERSE-待处理事项.md`，每次有变化都要同步更新。
 

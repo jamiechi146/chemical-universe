@@ -1136,8 +1136,10 @@ let openCount = 0;
   openCount = sets.length;
 }
 
-// 2n. solution equilibria (SRD 46): every value is the database row it names, equations balance, pKa = pKw − lg K₁,
-//     values lie in a sensible range, links lead to items, and the item pages list the tables that link to them
+// 2n. inorganic tables. Solution equilibria (SRD 46): every value is the database row it names, equations balance,
+//     pKa = pKw − lg K₁, values lie in a sensible range. Potentials and lattice enthalpies (NBS tables): half-reactions
+//     balance, nE° adds up around every loop, sums agree with their terms. Links lead to items, and the item pages
+//     list the tables that link to them
 {
   const imp = async <T>(f: string) => (await import(pathToFileURL(join(root, f)).href)) as T;
   const eq = 'src/data/tables/equilibria';
@@ -1161,7 +1163,7 @@ let openCount = 0;
   const links = (tab: string, who: string, list: string[]) =>
     list.forEach((l) => {
       if (!items.has(l)) return bad(`${who} 的链接 ${l} 没有目标`);
-      (wanted[l] ??= new Set()).add(`equilibria/${tab}`);
+      (wanted[l] ??= new Set()).add(tab.includes('/') ? tab : `equilibria/${tab}`);
     });
   const once = (tab: string, list: { id: string }[]) => {
     if (new Set(list.map((x) => x.id)).size !== list.length) bad(`${tab} 有重复的 id`);
@@ -1200,6 +1202,53 @@ let openCount = 0;
     composition(p.metal);
     links('stability-constants', who, p.links);
   }
+  const { COUPLE_GROUPS, COUPLE_PICKS } = await imp<typeof import('../src/data/tables/electrochemistry/couple-picks.ts')>('src/data/tables/electrochemistry/couple-picks.ts');
+  const { CRYSTAL_CLASSES, CRYSTAL_PICKS, ION_CLASSES, ION_PICKS } = await imp<typeof import('../src/data/tables/structure/lattice-picks.ts')>('src/data/tables/structure/lattice-picks.ts');
+  const { NBS } = await imp<typeof import('../src/data/tables/nbs/nbs.generated.ts')>('src/data/tables/nbs/nbs.generated.ts');
+  const P = await imp<typeof import('../src/tables/potentials.ts')>('src/tables/potentials.ts');
+  const La = await imp<typeof import('../src/tables/lattice.ts')>('src/tables/lattice.ts');
+  once('standard-potentials', COUPLE_PICKS); once('lattice-enthalpies', [...CRYSTAL_PICKS, ...ION_PICKS]);
+  const seen = new Set<string>(['H⁺(g)', 'Br₂(aq)']); // H⁺(g): reference of the hydration scale; Br₂(aq): quoted in a remark
+  for (const p of COUPLE_PICKS) {
+    links('electrochemistry/standard-potentials', p.id, p.links);
+    if (!COUPLE_GROUPS[p.group]) bad(`${p.id} 的类别 ${p.group} 无效`);
+    try {
+      const x = P.potential(p);
+      const [left, right] = x.eq.split(' ⇌ ');
+      const sides = [left.replace(/ \+ (\d+ )?e⁻$/, ''), right].map((side) => side.split(' + ').map((s) => { const m = s.match(/^(?:(\d+) )?(\S+)$/)!; return [+(m[1] ?? 1), composition(m[2])] as const; }));
+      const total = (el: string) => sides.map((side) => side.reduce((a, [k, c]) => a + k * (el === 'q' ? c.q : (c.atoms[el] ?? 0)), 0));
+      for (const el of new Set(sides.flat().flatMap(([, c]) => Object.keys(c.atoms)))) if (total(el)[0] !== total(el)[1]) bad(`${p.id} 的 ${el} 不守恒：${x.eq}`);
+      if (total('q')[0] - x.n !== total('q')[1]) bad(`${p.id} 的电荷不守恒：${x.eq}`);
+      if (!(x.n > 0)) bad(`${p.id} 的电子数是 ${x.n}`);
+      if (!(x.E > -3.2 && x.E < 3.1)) bad(`${p.id} 的 E° ${x.E} 超出标尺`);
+      if (Math.abs(+x.text - x.E) > 0.0051) bad(`${p.id} 显示的 E° 与计算值不符`);
+      for (const [, s] of x.terms) seen.add(s);
+    } catch (e) { bad(`${p.id}：${(e as Error).message}`); }
+  }
+  for (const x of P.openLoops(COUPLE_PICKS)) bad(`nE° 不能闭合：${x}`);
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.1;
+  for (const p of CRYSTAL_PICKS) {
+    links('structure/lattice-enthalpies', p.solid, p.links);
+    if (!CRYSTAL_CLASSES[p.cls]) bad(`${p.solid} 的类别 ${p.cls} 无效`);
+    const l = La.lattice(p);
+    [`${p.cation}(g)`, `${p.anion}(g)`, `${p.solid}(s)`].forEach((s) => seen.add(s));
+    if (!near(l.v, P.nbsNum(l.cation) + p.n * P.nbsNum(l.anion) - P.nbsNum(l.solid))) bad(`${p.solid} 的晶格焓不等于各项之和`);
+    if (!(p.n === 1 ? l.v > 580 && l.v < 1100 : l.v > 1950 && l.v < 3150)) bad(`${p.solid} 的晶格焓 ${l.v} 超出合理范围`);
+    const [c, a] = [composition(p.cation), composition(p.anion)];
+    const f = composition(p.solid);
+    if (c.q + p.n * a.q !== 0 || Object.entries(a.atoms).some(([el, k]) => f.atoms[el] !== p.n * k) || Object.entries(c.atoms).some(([el, k]) => f.atoms[el] !== k)) bad(`${p.solid} 与它的离子不符`);
+    const [w, s] = [La.saltHydration(p), La.solution(p)];
+    if (w && s && !near(s.v, l.v + w.v)) bad(`${p.solid} 的溶解焓不等于晶格焓加水合焓`);
+  }
+  for (const p of ION_PICKS) {
+    links('structure/lattice-enthalpies', p.ion, p.links);
+    if (!ION_CLASSES[p.z] || composition(p.ion).q !== p.z) bad(`${p.ion} 的电荷与 z = ${p.z} 不符`);
+    const h = La.hydration(p);
+    seen.add(`${p.ion}(g)`); seen.add(`${p.ion}(aq)`);
+    if (!(h.rel.v > -1700 && h.rel.v < 900)) bad(`${p.ion} 的水合焓 ${h.rel.v} 超出合理范围`);
+    if (p.z === 2 && !(h.raw.v > -3100 && h.raw.v < -2100)) bad(`${p.ion} 的水合差值 ${h.raw.v} 超出合理范围`);
+  }
+  for (const k of Object.keys(NBS)) if (!seen.has(k)) bad(`nbs.generated.ts 的 ${k} 没有用到，请重新运行 scripts/fetch-nbs.ts`);
   if (Object.keys(SRD46).some((k) => !used.has(+k) && +k !== PKW[0])) bad('srd46.generated.ts 有没有用到的行，请重新运行 scripts/fetch-srd46.ts');
   for (const k of new Set([...Object.keys(wanted), ...Object.keys(TABLES_OF_ITEM)]))
     if ([...(wanted[k] ?? [])].sort().join() !== [...(TABLES_OF_ITEM[k] ?? [])].sort().join()) bad(`item-links.ts 中 ${k} 应为 [${[...(wanted[k] ?? [])].join(', ')}]`);

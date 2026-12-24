@@ -38,7 +38,7 @@ test('redox pages give the textbook values', async ({ page }) => {
   await put(page, 'set', 'cu');
   expect((await viz(page)).unstable).toEqual(['cu1']);
   await put(page, 'set', 'cl-base');
-  expect((await viz(page)).unstable).toEqual(['cl2']);
+  expect((await viz(page)).unstable).toEqual(['clo3', 'clo2', 'clo', 'cl2']);
   await page.goto('./#/inorganic/redox/pourbaix');
   await ready(page);
   await put(page, 'E', '-1');

@@ -5,6 +5,7 @@ import type { FrostSpecies, RedoxData } from '../../../knowledge/redox.ts';
 const MI = 'Miessler 第 5 版 8.1';
 const HA = 'Harris 第 10 版附录 H';
 const BR = 'Brown 第 12 版附录 E';
+const NBS = 'NBS 热力学数据表（1982）的 ΔfG°，由本站换算成电势';
 /** species: id, label, oxidation number, atoms of the element, O, H, charge */
 const s = (id: string, label: string, N: number, x: number, o: number, h: number, z: number): FrostSpecies => ({ id, label, N, x, o, h, z });
 
@@ -29,10 +30,10 @@ const data: RedoxData = {
     },
     {
       id: 'cl-base', label: '氯（碱性）', pH0: 14, pH: [9, 14],
-      species: [s('clo', 'ClO⁻', 1, 1, 1, 0, -1), s('cl2', 'Cl₂', 0, 2, 0, 0, 0), s('cl', 'Cl⁻', -1, 1, 0, 0, -1)],
-      E: [0.42, 1.36],
-      source: `电势：${BR}`,
-      note: 'ClO⁻/Cl₂ 的 0.42 V 由 ClO⁻/Cl⁻（0.89 V）和 Cl₂/Cl⁻（1.36 V）算出：2 × 0.89 − 1.36。更高价的含氧酸根没有列出，因为手头的教材没有给出它们在碱性中的电势。',
+      species: [s('clo4', 'ClO₄⁻', 7, 1, 4, 0, -1), s('clo3', 'ClO₃⁻', 5, 1, 3, 0, -1), s('clo2', 'ClO₂⁻', 3, 1, 2, 0, -1), s('clo', 'ClO⁻', 1, 1, 1, 0, -1), s('cl2', 'Cl₂', 0, 2, 0, 0, 0), s('cl', 'Cl⁻', -1, 1, 0, 0, -1)],
+      E: [0.398, 0.271, 0.681, 0.42, 1.36],
+      source: `电势：ClO⁻ 及更低价取自 ${BR}；更高价取自 ${NBS}`,
+      note: 'ClO⁻/Cl₂ 的 0.42 V 由 ClO⁻/Cl⁻（0.89 V）和 Cl₂/Cl⁻（1.36 V）算出：2 × 0.89 − 1.36。ClO₄⁻、ClO₃⁻、ClO₂⁻ 的三个电势由 NBS 热力学数据算出，同一套数据给出的 ClO⁻/Cl₂ 和 Cl₂/Cl⁻ 也是 0.42 和 1.36 V，所以可以接在一起。',
       check: [{ from: 'clo', to: 'cl', E: 0.89, source: BR }],
     },
     {
@@ -79,13 +80,14 @@ const item: Knowledge = {
     '电势都是还原电势，相对于标准氢电极（SHE），25 °C。',
     '横轴从左到右氧化数降低，与 Latimer 图的方向相同，也与 Miessler 一书相同；有些书的方向相反，斜率的数值不变。',
     '改变 pH 时，除 H⁺ 以外的物种活度仍为 1，气体为 1 bar。',
+    '数据表“标准电极电势”中的数值由 NBS 热力学数据统一算出，与这里的教材值可以相差几 mV 到几十 mV，含 HNO₂ 和 Mn³⁺ 的电对相差最大。两处各注明来源，没有取平均。',
   ],
   steps: [
     { title: '从 Latimer 图开始', text: '上方一行是氮在酸中的 Latimer 图，箭头上是相邻两个物种之间的还原电势。它紧凑，但看不出谁稳定。' },
     { title: '画成 Frost 图', text: '下方把 nE° 对氧化数作图。默认选中 NO₃⁻ 和 NO，红线的斜率是 0.96 V，正好是稀硝酸还原成 NO 的电势，这个数在 Latimer 图上没有直接给出。' },
     { title: '找最稳定的物种', text: '看图中最低的点：NH₄⁺ 与 N₂ 都在低处。在强酸中 NH₄⁺ 比 N₂ 更低，但 N₂ 的反应极慢，所以它能长期存在。' },
     { title: '判断歧化', text: '切换到“铜”，选第 1 个和第 3 个物种：Cu⁺ 在 Cu²⁺ 与 Cu 的连线上方，所以 2Cu⁺ → Cu²⁺ + Cu 是自发的。“氧”中的 H₂O₂、“锰”中的 Mn³⁺ 也是这样。' },
-    { title: '同一元素，酸碱不同', text: '在“氯（酸性）”中选 HClO 和 Cl⁻，Cl₂ 在连线下方，不歧化；切换到“氯（碱性）”，Cl₂ 跑到连线上方，会歧化成 ClO⁻ 和 Cl⁻。这就是用碱液吸收氯气的原因。' },
+    { title: '同一元素，酸碱不同', text: '在“氯（酸性）”中选 HClO 和 Cl⁻，Cl₂ 在连线下方，不歧化；切换到“氯（碱性）”，Cl₂ 跑到连线上方，会歧化成 ClO⁻ 和 Cl⁻。这就是用碱液吸收氯气的原因。再选 ClO₃⁻ 和 Cl⁻，ClO⁻ 也在连线上方：加热时它会继续歧化成 ClO₃⁻ 和 Cl⁻，常温下很慢。' },
     { title: '调节 pH', text: '在“锰”中选 MnO₄⁻ 和 Mn²⁺，把 pH 从 0 调到 7，电势明显下降：每转移 5 个电子要消耗 8 个 H⁺，所以高锰酸根在酸中氧化性更强。' },
   ],
   crossLinks: ['inorganic/main-group-redox/chlorine-hydrolysis'],
@@ -93,7 +95,8 @@ const item: Knowledge = {
   sources: [
     'G. L. Miessler, P. J. Fischer, D. A. Tarr, Inorganic Chemistry, 5th ed., Pearson, 2014：第 8 章，8.1 General Trends in Main Group Chemistry（氮、氧的 Latimer 图与 Frost 图的画法）',
     'D. C. Harris, Quantitative Chemical Analysis, 10th ed., W. H. Freeman, 2020：附录 H，Standard Reduction Potentials（氯、锰、铜）',
-    'T. L. Brown, H. E. LeMay Jr., B. E. Bursten, C. J. Murphy, P. M. Woodward, Chemistry: The Central Science, 12th ed., Pearson, 2012：附录 E（碱性中的氯，以及核对用的电势）',
+    'T. L. Brown, H. E. LeMay Jr., B. E. Bursten, C. J. Murphy, P. M. Woodward, Chemistry: The Central Science, 12th ed., Pearson, 2012：附录 E（碱性中的 ClO⁻、Cl₂、Cl⁻，以及核对用的电势）',
+    'D. D. Wagman 等, The NBS Tables of Chemical Thermodynamic Properties, J. Phys. Chem. Ref. Data 1982, 11, Suppl. 2；NIST 数字版 doi:10.18434/M32124（碱性中的 ClO₄⁻、ClO₃⁻、ClO₂⁻）',
   ],
 };
 

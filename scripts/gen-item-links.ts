@@ -5,13 +5,18 @@ import { writeFileSync } from 'node:fs';
 import { KSP_PICKS } from '../src/data/tables/equilibria/ksp-picks.ts';
 import { AQUA_PICKS } from '../src/data/tables/equilibria/aqua-picks.ts';
 import { STABILITY_PICKS } from '../src/data/tables/equilibria/stability-picks.ts';
+import { COUPLE_PICKS } from '../src/data/tables/electrochemistry/couple-picks.ts';
+import { CRYSTAL_PICKS, ION_PICKS } from '../src/data/tables/structure/lattice-picks.ts';
 
 const map: Record<string, string[]> = {};
-for (const [table, rows] of [
+const TABLES: [table: string, rows: { links: string[] }[]][] = [
   ['equilibria/solubility-products', KSP_PICKS],
   ['equilibria/aqua-ion-pka', AQUA_PICKS],
   ['equilibria/stability-constants', STABILITY_PICKS],
-] as const)
+  ['electrochemistry/standard-potentials', COUPLE_PICKS],
+  ['structure/lattice-enthalpies', [...CRYSTAL_PICKS, ...ION_PICKS]],
+];
+for (const [table, rows] of TABLES)
   for (const l of new Set(rows.flatMap((p) => p.links))) (map[l] ??= []).push(table);
 
 const body = Object.keys(map)

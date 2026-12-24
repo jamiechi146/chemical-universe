@@ -125,7 +125,7 @@ test('about page and reserved section routes', async ({ page }) => {
   await expect(page.locator('#about-license')).toContainText('CC BY 4.0');
   // open data: both packages and every separate file can be downloaded and read
   await page.locator('#about-data .dall > summary').click();
-  await expect(page.locator('#about-data tbody tr')).toHaveCount(21);
+  await expect(page.locator('#about-data tbody tr')).toHaveCount(23);
   await page.screenshot({ path: join(SHOTS, 'about.png'), fullPage: true });
   for (const a of await page.locator('#about-data a.btn').all()) {
     const [dl] = await Promise.all([page.waitForEvent('download'), a.click()]);
@@ -135,7 +135,7 @@ test('about page and reserved section routes', async ({ page }) => {
     expect(zip.length).toBeGreaterThan(5000);
   }
   const files = await page.locator('#about-data tbody a').evaluateAll((els) => els.map((e) => (e as HTMLAnchorElement).href));
-  expect(files).toHaveLength(42);
+  expect(files).toHaveLength(46);
   for (const f of files) {
     const text = await page.evaluate(async (u) => { const r = await fetch(u); return r.ok ? r.text() : ''; }, f);
     if (f.endsWith('.json')) expect((JSON.parse(text) as { rows: unknown[] }).rows.length).toBeGreaterThan(10);
@@ -478,7 +478,8 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   await expect(page.locator('#about-report a[href$="/issues/new/choose"]')).toBeVisible();
   await page.locator('#about-report a[href="#/errata"]').click();
   await expect(page.locator('.wrap h1')).toHaveText('勘误记录');
-  await expect(page.locator('.wrap')).toContainText('暂无勘误');
+  expect(await page.locator('table.errata tbody tr').count()).toBeGreaterThanOrEqual(4);
+  await expect(page.locator('table.errata')).toContainText('Sc³⁺');
   w.check();
 });
 
@@ -924,6 +925,59 @@ test('data tables of solution equilibria: solubility products, aqua cations, sta
   w.check();
 });
 
+test('data tables of electrode potentials and lattice enthalpies', async ({ page }) => {
+  const w = watchErrors(page);
+  const tour = async (grid: string, chart: string) => {
+    const g = page.locator(grid);
+    await page.locator(`${chart} [data-id]`).first().click();
+    await expect(g.locator('.rowd .mini')).toBeVisible();
+    for (const k of await g.locator('th[data-k] button').all()) { await k.click(); await k.click(); }
+    await expect(g.locator('tbody').first()).not.toContainText(/NaN|undefined|null/);
+    for (const o of await g.locator('.tg option').evaluateAll((x) => x.map((e) => (e as HTMLOptionElement).value))) {
+      await g.locator('.tg').selectOption(o);
+      await expect(g.locator('tr[data-id]').first()).toBeVisible();
+    }
+    if (await g.locator('.tg').count()) await g.locator('.tg').selectOption('');
+  };
+  const shot = async (name: string, fullPage = false) => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage });
+  };
+  await page.goto('./#/data/electrochemistry/standard-potentials');
+  await expect(page.locator('#potChart')).toBeVisible();
+  await shot('data-potentials', true);
+  await tour('.grid', '#potChart');
+  await page.locator('.dseg label').nth(1).click();
+  await expect(page.locator('#potChart [data-id]').first()).toBeVisible();
+  await shot('data-potentials-base');
+  await tour('.grid', '#potChart');
+  // textbook values: Zn2+/Zn -0.76 V, Cu2+/Cu 0.34 V
+  for (const [q, v] of [['Zn²⁺/Zn(s)', '−0.76'], ['Cu²⁺/Cu(s)', '0.339']] as const) {
+    await page.locator('.tq').fill(q);
+    await expect(page.locator('tr[data-id]').first()).toContainText(q);
+    await expect(page.locator('tr[data-id]').first()).toContainText(v);
+  }
+  await page.goto('./#/data/structure/lattice-enthalpies');
+  await tour('#crystalGrid', '#latChart');
+  await shot('data-lattice', true);
+  await page.locator('.dseg label').nth(1).click();
+  await expect(page.locator('#humpChart [data-id]')).toHaveCount(8);
+  await tour('#ionGrid', '#humpChart');
+  await page.locator('#humpChart').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(SHOTS, 'data-lattice-hydration.png') });
+  await page.locator('#crystalGrid .tq').fill('NaCl');
+  await expect(page.locator('#crystalGrid tr[data-id]').first()).toContainText('787.4');
+  // from the search to the row (plain digits work too), and from the item page to the table
+  await page.goto('./#/library');
+  await page.locator('.gsearch input').fill('Cu2+/Cu');
+  await page.locator('.gsearch .hit', { hasText: '标准电极电势' }).first().click();
+  await expect(page.locator('tr[data-id]').first()).toContainText('Cu²⁺/Cu');
+  await page.goto('./#/inorganic/redox/latimer-frost');
+  await page.locator('.ptabs a', { hasText: '标准电极电势' }).click();
+  await expect(page.locator('h1')).toContainText('标准电极电势');
+  w.check();
+});
+
 test('data tables on a phone and in the other languages', async ({ browser }) => {
   for (const [locale, name] of [['fi', 'Taulukot'], ['ja', 'データ表'], ['en-US', 'Data tables']]) {
     const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
@@ -931,13 +985,16 @@ test('data tables on a phone and in the other languages', async ({ browser }) =>
     const w = watchErrors(page);
     await page.goto('./#/data');
     await expect(page.locator('h1')).toHaveText(name);
-    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/spectroscopy/ir-bands', '/structure/bond-energies', '/equilibria/pka-water', '/equilibria/solubility-products', '/equilibria/aqua-ion-pka', '/equilibria/stability-constants']) {
+    for (const p of ['', '/elements/periodic-table', '/elements/H', '/elements/isotopes', '/constants/constants', '/constants/units', '/spectroscopy/ir-bands', '/structure/bond-energies', '/equilibria/pka-water', '/equilibria/solubility-products', '/equilibria/aqua-ion-pka', '/equilibria/stability-constants', '/electrochemistry/standard-potentials', '/structure/lattice-enthalpies']) {
       await page.goto(`./#/data${p}`);
       await expect(page.locator('.dtab h1')).toBeVisible();
       // wide parts scroll inside their own box: the page itself never scrolls sideways
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
     if (locale === 'fi') {
+      await page.screenshot({ path: join(SHOTS, 'data-lattice-390.png') });
+      await page.goto('./#/data/equilibria/stability-constants');
+      await expect(page.locator('.ladder [data-id]').first()).toBeVisible();
       await page.screenshot({ path: join(SHOTS, 'data-stability-390.png') });
       await page.goto('./#/data/equilibria/aqua-ion-pka');
       await expect(page.locator('#heat .el')).toHaveCount(118);

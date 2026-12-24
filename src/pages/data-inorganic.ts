@@ -1,6 +1,6 @@
 // Pages of the data tables for inorganic chemistry (docs/proposals/inorganic-data-tables.md). Batch 1: solubility
-// products, pKa of aqua cations and stability constants, all from NIST SRD 46.
-import type { SectionMeta, TableMeta } from '../data/tables/types.ts';
+// products, pKa of aqua cations and stability constants, all from NIST SRD 46. Batch 2 is in data-potentials.ts and
+// data-lattice.ts.
 import type { AquaPick, KspPick, LigandId, Ref, StabilityPick } from '../data/tables/equilibria/srd46-types.ts';
 import { KSP_CLASSES, KSP_PICKS } from '../data/tables/equilibria/ksp-picks.ts';
 import { AQUA_PICKS, PKW } from '../data/tables/equilibria/aqua-picks.ts';
@@ -9,48 +9,26 @@ import { MINTEQ_SOURCE, SRD46_SOURCE } from '../data/tables/equilibria/srd46-sou
 import { ELEMENTS } from '../data/tables/elements/elements.generated.ts';
 import { aquaPka, lgKsp, num, power, row, spread, steps, unsure } from '../tables/inorganic.ts';
 import { cell } from '../tables/elements.ts';
-import { SUBJECTS, entryByPath, reactionHref } from '../registry.ts';
 import { esc } from '../dom.ts';
-import { reactionName, t, type UiKey } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { main, pair, reportLink, shade, sourcesHtml, tableHeads } from './data.ts';
 import { folded, head, page, table, type Col } from './data-tables.ts';
-import { chart, lanesOf, link, minus, type ChartSpec } from './data-organic.ts';
+import { lanesOf, link, minus, type ChartSpec } from './data-organic.ts';
+import { HINT, card, chartBox, follow, seg, type Page } from './data-parts.ts';
+import { potentials } from './data-potentials.ts';
+import { lattices } from './data-lattice.ts';
 
-type Page = (root: HTMLElement, sec: SectionMeta, tab: TableMeta, q: string) => ReturnType<typeof page>;
-
-const tbd = (s: string) => esc(s).replace(/待核实|存在争议/g, '<span class="tbd">$&</span>');
 /** value with its spread; values in parentheses are the ones the database itself calls less certain */
 const valueHtml = (r: Ref) => {
   const s = spread(r[1], row(r).err);
   return `<b>${esc(minus(r[1]))}</b>${s ? ` <small>${esc(s)}</small>` : ''}`;
 };
-const itemLinks = (list: string[]) =>
-  list
-    .map((l) => {
-      const [s, m, id] = l.split('/');
-      const subject = SUBJECTS.find((x) => x.id === s)!;
-      const e = entryByPath(subject, m, id)!;
-      return `<a href="${reactionHref(subject, e)}">${esc(reactionName(e))}</a>`;
-    })
-    .join(' · ');
 /** what the database says about one value: quotient, conditions, footnote and row number */
 const origin = (r: Ref) => {
   const d = row(r);
   return `<p><b>${esc(t('dtCond'))}</b> ${esc(d.T)} °C，I = ${esc(d.I)} mol/L，水${d.foot ? `；${esc(d.foot)}` : ''}</p>
     <p><b>${esc(t('dtDbRow'))}</b> NIST SRD 46，${esc(d.metal)} – ${esc(d.ligand)}，${esc(d.beta)}，#${r[0]}</p>`;
 };
-const card = (note: string | undefined, body: string, links: string[]) =>
-  `<div class="pkd nost"><div>${note ? `<p>${tbd(note)}</p>` : ''}${body}${links.length ? `<p><b>${esc(t('knLinks'))}</b> ${itemLinks(links)}</p>` : ''}</div></div>`;
-const chartBox = (c: ChartSpec, id = '') => `<div class="dscroll" tabindex="0" role="group" aria-label="${esc(c.title)}"><div class="dtrend ladder"${id ? ` id="${id}"` : ''}>${chart(c)}</div></div>`;
-const seg = (name: string, legend: UiKey, options: [string, string][], on: string) =>
-  `<fieldset class="dseg"><legend>${esc(t(legend))}</legend>${options.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${v === on ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</fieldset>`;
-/** a click on a mark of a chart opens the row in the table below it */
-const follow = (box: Element, go: (id: string) => void) =>
-  box.addEventListener('click', (e) => {
-    const id = (e.target as Element).closest('[data-id]')?.getAttribute('data-id');
-    if (id) go(id);
-  });
-const HINT = '<p class="dtip">点图上的标记，在下面的表里打开对应的一行。</p>';
 
 /* ---------- solubility products ---------- */
 const ksp: Page = (root, sec, tab, q) => {
@@ -194,4 +172,4 @@ const stability: Page = (root, sec, tab, q) => {
   return s;
 };
 
-export const INORGANIC_PAGES: Record<string, Page> = { 'solubility-products': ksp, 'aqua-ion-pka': aqua, 'stability-constants': stability };
+export const INORGANIC_PAGES: Record<string, Page> = { 'solubility-products': ksp, 'aqua-ion-pka': aqua, 'stability-constants': stability, 'standard-potentials': potentials, 'lattice-enthalpies': lattices };

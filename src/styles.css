@@ -636,6 +636,9 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .dtrend .lb { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .dtrend path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .dtrend circle { fill: var(--accent); stroke: var(--panel); stroke-width: 1; }
+.dtrend .base { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.humps circle { cursor: pointer; }
+.humps circle:hover { stroke: var(--ink); stroke-width: 2; }
 .dtrend .gr { stroke: var(--line); stroke-width: 1; }
 .dtrend .cross { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; }
 .dtip { font-size: 13px; margin: 6px 0 0; min-height: 1.5em; }

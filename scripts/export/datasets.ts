@@ -31,6 +31,11 @@ import { AQUA_PICKS } from '../../src/data/tables/equilibria/aqua-picks.ts';
 import { LIGANDS, STABILITY_PICKS } from '../../src/data/tables/equilibria/stability-picks.ts';
 import { MINTEQ_SOURCE, SRD46_SOURCE } from '../../src/data/tables/equilibria/srd46-source.ts';
 import { aquaPka, row as srd, spread, steps } from '../../src/tables/inorganic.ts';
+import { COUPLE_GROUPS, COUPLE_PICKS } from '../../src/data/tables/electrochemistry/couple-picks.ts';
+import { CRYSTAL_CLASSES, CRYSTAL_PICKS, ION_PICKS } from '../../src/data/tables/structure/lattice-picks.ts';
+import { MINTEQ_E, NBS_SOURCE } from '../../src/data/tables/nbs/source.ts';
+import { coupleName, nbs, nbsNum, potential } from '../../src/tables/potentials.ts';
+import { hydration, lattice, saltHydration, solution } from '../../src/tables/lattice.ts';
 import { PKA_CLASSES, PKA_PICKS } from '../../src/data/tables/equilibria/pka-picks.ts';
 import { PKA_SOURCES } from '../../src/data/tables/equilibria/sources.ts';
 import { C_CLASSES, C_SHIFTS, H_CLASSES, H_SHIFTS, type Shift } from '../../src/data/tables/spectroscopy/shifts.ts';
@@ -193,6 +198,19 @@ export async function datasets(): Promise<Dataset[]> {
       ...table('stability-constants'), sources: [SRD46_SOURCE('全部稳定常数；逐级常数 lg Kₙ 由本站从 lg βₙ 相减得到')],
       columns: cols('metal|金属离子|metal ion', 'ligand|配体|ligand', 'ligand_zh|配体（中文）|ligand (Chinese)', 'ligand_en|配体（英文）|ligand (English)', 'n|n|n', 'lg_beta|lg βₙ（原文写法；括号 = 数据库认为不够确定）|lg βₙ as printed (in parentheses: less certain)', 'spread|离散程度|spread', 'lg_k_step|lg Kₙ（空 = 缺上一步，或两步的离子强度不同）|lg Kₙ (empty: no preceding step at the same ionic strength)', 'temperature_c|温度 / °C|temperature / °C', 'ionic_strength|离子强度 / (mol/L)|ionic strength / (mol/L)', 'srd46_row|SRD 46 数据库行号|row in the SRD 46 database', 'note_zh|备注|remark (Chinese)'),
       rows: STABILITY_PICKS.flatMap((p) => { const k = steps(p); return p.betas.map(([n, ref], i) => { const r = srd(ref); const l = LIGANDS[p.ligand]; const v = k[i].lgK; return { metal: p.metal, ligand: l.formula, ligand_zh: l.zh, ligand_en: l.en, n, lg_beta: r.v, spread: spread(r.v, r.err) || null, lg_k_step: v === null ? null : +v.toFixed(3), temperature_c: +r.T, ionic_strength: +r.I, srd46_row: ref[0], note_zh: p.note ?? null }; }); }),
+    },
+    {
+      ...table('standard-potentials'), sources: [NBS_SOURCE('除铬、钒、锰的 7 个电对以外，全部电对所用的 ΔfG°；电势由本站计算'), MINTEQ_E],
+      columns: cols('couple|电对|couple', 'half_reaction|半反应（写成还原）|half-reaction, written as a reduction', 'medium|介质：acid = pH 0，base = pH 14|medium: acid = pH 0, base = pH 14', 'n|电子数|number of electrons', 'e_standard_v|E° / V|E° / V', 'temperature_k|温度 / K|temperature / K', 'pressure_bar|标准压力 / bar|standard pressure / bar', 'source|来源 ID|source id', 'terms|计算用的数据：物种 = ΔfG°（kJ/mol），或 反应 = lg K|data used: species = ΔfG° (kJ/mol), or reaction = lg K', 'class|类别|class (Chinese)', 'note_zh|备注|remark (Chinese)'),
+      rows: COUPLE_PICKS.map((p) => { const x = potential(p); return { couple: coupleName(p), half_reaction: x.eq, medium: p.medium, n: x.n, e_standard_v: +x.text, temperature_k: 298.15, pressure_bar: 1, source: p.lgK ? 'minteq' : 'nbs', terms: p.lgK ? p.lgK.map(([, r, v]) => `${r}: ${v}`) : x.terms.map(([, s]) => `${s} = ${nbsNum(nbs(s).G)}`), class: COUPLE_GROUPS[p.group], note_zh: p.note ?? null }; }),
+    },
+    {
+      ...table('lattice-enthalpies'), sources: [NBS_SOURCE('全部 ΔfH°；晶格焓、水合焓和溶解焓由本站计算')],
+      columns: cols('kind|种类：crystal 晶体，ion 离子|kind: crystal or ion', 'formula|化学式|formula', 'name_zh|名称（中文）|name (Chinese)', 'name_en|名称（英文）|name (English)', 'class|类别|class (Chinese)', 'charge|离子的电荷|charge of the ion', 'dfh_cation_gas|ΔfH°(阳离子, g) / (kJ/mol)|ΔfH°(cation, g) / (kJ/mol)', 'dfh_anion_gas|ΔfH°(阴离子, g) / (kJ/mol)|ΔfH°(anion, g) / (kJ/mol)', 'dfh_solid|ΔfH°(晶体) / (kJ/mol)|ΔfH°(crystal) / (kJ/mol)', 'lattice_enthalpy|晶格焓（晶体 → 气态离子）/ (kJ/mol)|lattice enthalpy (crystal → gaseous ions) / (kJ/mol)', 'salt_hydration|盐中全部离子的水合焓之和 / (kJ/mol)|hydration enthalpy of all ions of the salt / (kJ/mol)', 'solution_enthalpy|溶解焓（无限稀）/ (kJ/mol)|enthalpy of solution at infinite dilution / (kJ/mol)', 'dfh_ion_gas|ΔfH°(离子, g) / (kJ/mol)|ΔfH°(ion, g) / (kJ/mol)', 'dfh_ion_aq|ΔfH°(离子, aq) / (kJ/mol)|ΔfH°(ion, aq) / (kJ/mol)', 'hydration_relative|水合焓，H⁺ 规定为 0 / (kJ/mol)|hydration enthalpy, H⁺ set to 0 / (kJ/mol)', 'temperature_k|温度 / K|temperature / K', 'note_zh|备注|remark (Chinese)'),
+      rows: [
+        ...CRYSTAL_PICKS.map((p) => { const l = lattice(p); const [w, s] = [saltHydration(p), solution(p)]; return { kind: 'crystal', formula: p.solid, name_zh: p.zh, name_en: p.en, class: CRYSTAL_CLASSES[p.cls], charge: null, dfh_cation_gas: nbsNum(l.cation), dfh_anion_gas: nbsNum(l.anion), dfh_solid: nbsNum(l.solid), lattice_enthalpy: +l.text, salt_hydration: w ? +w.text : null, solution_enthalpy: s ? +s.text : null, dfh_ion_gas: null, dfh_ion_aq: null, hydration_relative: null, temperature_k: 298.15, note_zh: p.note ?? null }; }),
+        ...ION_PICKS.map((p) => { const h = hydration(p); return { kind: 'ion', formula: p.ion, name_zh: p.zh, name_en: p.en, class: null, charge: p.z, dfh_cation_gas: null, dfh_anion_gas: null, dfh_solid: null, lattice_enthalpy: null, salt_hydration: null, solution_enthalpy: null, dfh_ion_gas: nbsNum(h.gas), dfh_ion_aq: nbsNum(h.aq), hydration_relative: +h.rel.text, temperature_k: 298.15, note_zh: p.note ?? null }; }),
+      ],
     },
     { ...shifts('table-h1-shifts', H_SHIFTS, H_CLASSES, table('h1-shifts').zh, table('h1-shifts').en) },
     { ...shifts('table-c13-shifts', C_SHIFTS, C_CLASSES, table('c13-shifts').zh, table('c13-shifts').en) },

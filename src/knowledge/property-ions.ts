@@ -13,7 +13,7 @@ export const BOOK = {
   cr: 'R. H. Crabtree, The Organometallic Chemistry of the Transition Metals, 7th ed., Wiley, 2019',
 };
 export const SRC = {
-  minteq: 'USGS PHREEQC 数据库 minteq.v4.dat（log K 引自 NIST Standard Reference Database 46），github.com/usgs-coupled/phreeqc3',
+  minteq: 'USGS PHREEQC 数据库 minteq.v4.dat（log K 引自 NIST Standard Reference Database 46），github.com/phreeqc-dev/phreeqc3',
   shannon: 'R. D. Shannon, Acta Crystallogr. A 1976, 32, 751, doi:10.1107/S0567739476001551，六配位晶体半径（经 Wikipedia “Ionic radius” 转录，未读原文；与 Miessler 表 2.9、Brown 图 7.7 中共有的离子一致）',
   nistIon: `NIST Atomic Spectra Database, Ground States and Ionization Energies（离子）；中性原子取自${ELEMENT_SOURCES.nist}`,
   delta: `${BOOK.mi}：表 10.6（水合离子的 Δₒ；Mn²⁺ 是估计值）`,

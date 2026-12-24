@@ -8,7 +8,7 @@ const w = (s: string) => s.split(' ');
 /** pKa of the first deprotonation of M^z+(aq); Cr, Hg, Tl(III) are differences of two log K of the database */
 const PKA: Record<string, number> = {
   'Ag+': 11.997, 'Tl+': 13.207, 'Be2+': 5.397, 'Mg2+': 11.397, 'Ca2+': 12.697, 'Sr2+': 13.177, 'Ba2+': 13.357, 'Mn2+': 10.597, 'Fe2+': 9.397, 'Co2+': 9.697, 'Ni2+': 9.897, 'Cu2+': 7.497, 'Zn2+': 8.997, 'Cd2+': 10.097, 'Pb2+': 7.597,
-  'Al3+': 4.997, 'Fe3+': 2.187, 'Co3+': 1.291, 'U4+': 0.597, 'Cr3+': 9.5688 - 5.9118, 'Hg2+': 6.194 - 2.797, 'Tl3+': 3.291 - 2.694, 'Sc3+': -Math.log10(1.1e-5),
+  'Al3+': 4.997, 'Fe3+': 2.187, 'Co3+': 1.291, 'U4+': 0.597, 'Cr3+': 9.5688 - 5.9118, 'Hg2+': 6.194 - 2.797, 'Tl3+': 3.291 - 2.694, 'Sc3+': 13.997 - 9.7,
 };
 const SUP: Record<string, string> = { '1': '⁺', '2': '²⁺', '3': '³⁺', '4': '⁴⁺' };
 const parse = (k: string) => { const m = /^([A-Z][a-z]?)(\d?)\+$/.exec(k)!; return { sym: m[1], q: +(m[2] || 1) }; };
@@ -19,12 +19,12 @@ const over = (f: (r: number, q: number) => number) => Object.fromEntries(ions.ma
 const data: PropertyData = {
   keyKind: 'ion',
   sources: {
-    pka: SRC.minteq, mi68: `${BOOK.mi}：表 6.8（Kₐ = 1.1 × 10⁻⁵）`, shannon: SRC.shannon, calc: '电荷与 Shannon 六配位晶体半径之比', charge: '离子的电荷',
+    pka: SRC.minteq, srd46: 'NIST Critically Selected Stability Constants of Metal Complexes, SRD 46 第 8 版，doi:10.18434/M32154：lg K₁(Sc³⁺ + OH⁻) = 9.7，I = 0；pKₐ = 13.997 − lg K₁', shannon: SRC.shannon, calc: '电荷与 Shannon 六配位晶体半径之比', charge: '离子的电荷',
     allen: ELEMENT_SOURCES.allen,
   },
   keys,
   quantities: [
-    { id: 'pka', label: '水合离子的 pKₐ', unit: '', digits: 2, src: 'pka', values: PKA, srcOf: { 'Sc3+': 'mi68' }, condition: 'pKₐ 指第一步失去质子，25 °C，外推到离子强度为 0。Sc³⁺ 取自另一来源。Cr³⁺、Hg²⁺、Tl³⁺ 由数据库中的两个 log K 相减得到。' },
+    { id: 'pka', label: '水合离子的 pKₐ', unit: '', digits: 2, src: 'pka', values: PKA, srcOf: { 'Sc3+': 'srd46' }, condition: 'pKₐ 指第一步失去质子，25 °C，外推到离子强度为 0；只有 Co³⁺ 例外，它的数值是在离子强度 3.0 下测得的，与其他离子比较时要留意。Sc³⁺ 取自另一来源。Cr³⁺、Hg²⁺、Tl³⁺ 由数据库中的两个 log K 相减得到。' },
     { id: 'z2r', label: 'z²/r', unit: 'Å⁻¹', digits: 1, src: 'calc', calc: true, values: over((r, q) => (q * q * 100) / r) },
     { id: 'zr', label: 'z/r', unit: 'Å⁻¹', digits: 2, src: 'calc', calc: true, values: over((r, q) => (q * 100) / r) },
     { id: 'r', label: '六配位晶体半径', unit: 'pm', digits: 1, src: 'shannon', values: over((r) => r), condition: 'Mn²⁺、Fe²⁺、Co²⁺、Fe³⁺ 为高自旋，Co³⁺ 为低自旋。' },
@@ -53,6 +53,8 @@ const data: PropertyData = {
     { key: 'Pb2+', text: 'Pb²⁺ 与 Sr²⁺ 大小相同，但它的价层还有 6s² 电子对，配位几何不规则，与 O 的键更共价。' },
     { key: 'Tl3+', text: 'Tl³⁺ 比 Al³⁺ 大得多，酸性却强得多：它同样是重的 d¹⁰ 离子。' },
     { key: 'Ag+', text: 'Ag⁺ 只有 1+ 电荷，酸性很弱。同样是 1+ 的碱金属离子在水中几乎没有酸性。' },
+    { key: 'Sc3+', text: 'Sc³⁺ 比 Al³⁺ 大，pKₐ 却略小（4.3 与 5.0），静电模型解释不了这个次序。Miessler 表 6.8 的数值换算成 pKₐ 是 4.96，几乎与 Al³⁺ 相同，所以这个差别有多大还不确定（待核实）。' },
+    { key: 'Co3+', text: 'Co³⁺ 的数值是在离子强度 3.0 下测得的，其他离子都外推到 0，两者不能精确比较。Co³⁺ 在水中会氧化水，本来就难以测准（待核实）。' },
     { key: 'Be2+', text: 'Be²⁺ 非常小，是最酸的第 2 族离子。水中它是四配位的 [Be(H₂O)₄]²⁺，这里为了统一仍用六配位半径。' },
     { key: 'U4+', text: 'U⁴⁺ 的电荷更高，在 pH 约为 1 的酸中就已经明显水解。更高价的离子（如 V⁵⁺、Mn⁷⁺）在水中只能以含氧离子存在。' },
     { key: 'Fe3+', text: 'Fe³⁺ 的 pKₐ 是 2.19，比醋酸（4.74）还强。铁(III) 盐溶液呈黄色，来自水解产物。' },
@@ -76,7 +78,7 @@ const item: Knowledge = {
   conventions: [
     '半径是 Shannon 的“晶体半径”，比传统的“离子半径”大 14 pm。两套半径不能混用。',
     '图中的 z²/r 和 z/r 以 Å 为长度单位，不含常数，只用来比较。',
-    '不同来源的 pKₐ 可以相差 0.5 或更多，因为离子强度和数据处理不同。例如 Miessler 表 6.8 的 Ni²⁺ 约为 9.3，这里是 9.90。',
+    '不同来源的 pKₐ 可以相差 0.5 或更多，因为离子强度和数据处理不同。例如 Miessler 表 6.8 的 Ni²⁺ 约为 9.3，这里是 9.90。数据表“水合阳离子的 pKa”取自 NIST SRD 46，个别离子也与这里不同。',
     '图中没有拟合直线。',
   ],
   steps: [
@@ -89,7 +91,7 @@ const item: Knowledge = {
   ],
   crossLinks: ['inorganic/acid-base/aqua-hydrolysis', 'inorganic/acid-base-concepts/hsab', 'inorganic/ligand-field/irving-williams'],
   prerequisites: ['inorganic/atomic-structure/periodic-trends'],
-  sources: [`${BOOK.mi}：第 6 章，6.3.9 Brønsted–Lowry Acidity of Aqueous Cations（表 6.8）；第 2 章，2.3.3（表 2.9）`, `${BOOK.br}：第 16 章，表 16.6 及“A Cation’s Ability to React with Water”；第 7 章，图 7.7`, SRC.minteq],
+  sources: [`${BOOK.mi}：第 6 章，6.3.9 Brønsted–Lowry Acidity of Aqueous Cations（表 6.8）；第 2 章，2.3.3（表 2.9）`, `${BOOK.br}：第 16 章，表 16.6 及“A Cation’s Ability to React with Water”；第 7 章，图 7.7`, SRC.minteq, 'NIST Critically Selected Stability Constants of Metal Complexes, SRD 46 第 8 版，doi:10.18434/M32154（Sc³⁺）'],
 };
 
 export default item;

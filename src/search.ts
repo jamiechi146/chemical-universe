@@ -12,6 +12,9 @@ import { PKA_PICKS } from './data/tables/equilibria/pka-picks.ts';
 import { KSP_PICKS } from './data/tables/equilibria/ksp-picks.ts';
 import { AQUA_PICKS } from './data/tables/equilibria/aqua-picks.ts';
 import { LIGANDS } from './data/tables/equilibria/stability-picks.ts';
+import { COUPLE_PICKS } from './data/tables/electrochemistry/couple-picks.ts';
+import { CRYSTAL_PICKS, ION_PICKS } from './data/tables/structure/lattice-picks.ts';
+import { coupleName, plain } from './tables/half-reactions.ts';
 import { ELEMENT_NAMES } from './data/tables/elements/names.generated.ts';
 
 /** lower-case and drop spaces / hyphens / dashes / primes so "diels alder" matches "Diels–Alder" */
@@ -81,18 +84,21 @@ export function searchData(q: string, limit = 6): { href: string; name: string; 
       if (f.some((x) => x.includes(n))) hits.push({ href: `#/paths/${p.id}`, name: pick(p), where: t('paths'), score: 2.5 });
     }
   // rows of the tables: compounds with a pKa, physical constants
-  const row = (name: string, en: string, path: string, sec: string) => {
-    const f = [name, en].map(norm);
+  const row = (name: string, en: string, path: string, sec: string, ...also: string[]) => {
+    const f = [name, en, ...also].map(norm);
     const score = f.includes(n) ? 3 : f.some((x) => x.startsWith(n)) ? 2 : f.some((x) => x.includes(n)) ? 1 : 0;
     const s = SECTIONS.find((x) => x.id === sec)!;
     const tab = s.tables.find((x) => x.id === path)!;
-    if (score) hits.push({ href: `#/data/${sec}/${path}?q=${encodeURIComponent(name)}`, name: zh ? `${name}（${en}）` : `${en} (${name})`, where: `${t('dataTables')} · ${pick(s)} · ${pick(tab)}`, score: score - 0.5 });
+    if (score) hits.push({ href: `#/data/${sec}/${path}?q=${encodeURIComponent(name)}`, name: name === en ? name : zh ? `${name}（${en}）` : `${en} (${name})`, where: `${t('dataTables')} · ${pick(s)} · ${pick(tab)}`, score: score - 0.5 });
   };
   if (n.length > 1) {
     for (const p of PKA_PICKS) row(p.zh, p.en, 'pka-water', 'equilibria');
     for (const p of new Map(KSP_PICKS.map((x) => [x.zh, x])).values()) row(p.zh, p.en, 'solubility-products', 'equilibria');
     for (const p of AQUA_PICKS) row(p.zh, p.en, 'aqua-ion-pka', 'equilibria');
     for (const l of Object.values(LIGANDS)) row(l.zh, l.en, 'stability-constants', 'equilibria');
+    for (const c of new Set(COUPLE_PICKS.map(coupleName))) row(c, c, 'standard-potentials', 'electrochemistry', plain(c));
+    for (const p of CRYSTAL_PICKS) row(p.zh, p.en, 'lattice-enthalpies', 'structure', p.solid, plain(p.solid));
+    for (const p of ION_PICKS) row(p.zh, p.en, 'lattice-enthalpies', 'structure');
     for (const c of CONST_PICKS) row(c[3], c[1], 'constants', 'constants');
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);

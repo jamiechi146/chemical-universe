@@ -33,6 +33,9 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/data/equilibria/stability-constants');
   await page.locator('.ladder [data-id]').first().click();
   await expect(page.locator('.rowd .mini')).toBeVisible();
+  await open(page, '#/data/electrochemistry/standard-potentials');
+  await page.locator('#potChart [data-id]').first().click();
+  await expect(page.locator('.rowd .mini')).toBeVisible();
   await open(page, '#/about');
   const [zip] = await Promise.all([page.waitForEvent('download'), page.locator('#about-data a.btn').first().click()]);
   expect(zip.suggestedFilename()).toBe('chemical-universe-open-data.zip');

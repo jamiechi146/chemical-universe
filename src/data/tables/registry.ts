@@ -42,8 +42,9 @@ export const SECTIONS: SectionMeta[] = [
   },
   {
     id: 'structure', zh: '结构与键', en: 'Structure and bonding', subjects: ['organic', 'inorganic'],
-    desc: '键的解离能和键长；以后加入离子半径。',
-    tables: [T('bond-energies', '键解离能', 'Bond dissociation energies', '29 个化学键在 298 K 的解离能，由实验生成焓算出。', true), T('bond-lengths', '键长', 'Bond lengths', '33 个化学键的实验键长。', true)],
+    desc: '键的解离能和键长，离子晶体的晶格焓和离子的水合焓；以后加入离子半径。',
+    tables: [T('bond-energies', '键解离能', 'Bond dissociation energies', '29 个化学键在 298 K 的解离能，由实验生成焓算出。', true), T('bond-lengths', '键长', 'Bond lengths', '33 个化学键的实验键长。', true),
+      T('lattice-enthalpies', '晶格焓与水合焓', 'Lattice and hydration enthalpies', '48 种卤化物的晶格焓和 31 种离子的水合焓（298 K），由生成焓算出。', true)],
   },
   {
     id: 'substituents', zh: '取代基参数', en: 'Substituent parameters', subjects: ['organic', 'medicinal'],
@@ -51,7 +52,7 @@ export const SECTIONS: SectionMeta[] = [
     tables: [T('hammett-sigma', 'Hammett σ 与 σ⁺', 'Hammett sigma constants', '21 个取代基的 σm、σp 和 σp⁺。', true), T('a-values', '环己烷 A 值', 'Cyclohexane A values', '25 个取代基处于直立与平伏位置的自由能差。', true)],
   },
   { id: 'thermodynamics', zh: '热力学', en: 'Thermodynamics', subjects: ['physical'], desc: '标准生成焓、标准熵和标准生成吉布斯能。', tables: [] },
-  { id: 'electrochemistry', zh: '电化学', en: 'Electrochemistry', subjects: ['physical', 'analytical'], desc: '标准电极电势。', tables: [] },
+  { id: 'electrochemistry', zh: '电化学', en: 'Electrochemistry', subjects: ['physical', 'analytical', 'inorganic'], desc: '标准电极电势。', tables: [T('standard-potentials', '标准电极电势', 'Standard electrode potentials', '122 个半反应在酸性（pH 0）和碱性（pH 14）溶液中的标准电极电势（298.15 K），由生成吉布斯能算出。', true)] },
   { id: 'polymers', zh: '高分子性质', en: 'Polymer properties', subjects: ['polymer'], desc: '玻璃化转变温度和熔点。', tables: [] },
   { id: 'biomolecules', zh: '生物分子', en: 'Biomolecules', subjects: ['biochemistry'], desc: '氨基酸的性质与侧链 pKa，遗传密码。', tables: [] },
   { id: 'drug-properties', zh: '类药性参数', en: 'Drug-like properties', subjects: ['medicinal'], desc: '类药性规则与示例药物的参数。', tables: [] },

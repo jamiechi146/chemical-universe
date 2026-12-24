@@ -446,7 +446,7 @@
 - IN-K22 片段轨道法：扩展 Hückel 法算出乙烷 2a₁g 略高于 1e_g，与 Albright 图 10.1 相反，页面已说明；“相差不到 1 eV 先单独组合”是本页自定的约定；直线形 H₃ 的 0.93 Å 是示意值。
 - IN-K23 二阶 Jahn–Teller 效应：NH₃、PH₃ 的翻转能垒是 Albright 表 9.1 转引的计算值，不是实测值；本页计算得不出 NH₃ 的能垒。
 - IN-K24 含氧酸与氢化物的酸性规律：强酸和 CH₄、NH₃ 的 pKa 是估计值；CH₄ 取 50（Wade 表 2-2）、NH₃ 取 38（Klein 3.4 节），与有机条目 OG-K09 一致，2026-12-24 由维护者决定统一；Bruice 表 2.2 取 60 和 36；H₃PO₃、H₃PO₂ 的 pKa 取自 Harris 附录 G 的 OCR 文字；HNO₃、H₂SO₄ 第一级取自讲义（待核实）。
-- IN-K25 水合阳离子的酸性：六配位半径经 Wikipedia 转录自 Shannon 1976，未读原文（与 Miessler 表 2.9、Brown 图 7.7 共有的离子一致）；Sc³⁺ 的 pKₐ 取自 Miessler 表 6.8，其余取自 minteq.v4.dat，两者的条件可能不同（待核实）。
+- IN-K25 水合阳离子的酸性：六配位半径经 Wikipedia 转录自 Shannon 1976，未读原文（与 Miessler 表 2.9、Brown 图 7.7 共有的离子一致）；Sc³⁺ 的 pKₐ 取自 NIST SRD 46（4.3），Miessler 表 6.8 换算成 4.96，相差 0.7；Co³⁺ 的数值是在离子强度 3.0 下测得的（待核实）。
 - IN-K26 溶剂的拉平效应与 Hammett 酸度：各溶剂在水的 pKa 标度上的位置只用一个参考点，是定性的；硫酸以 H₀ = −11.9 为中点，是本站的处理方法。
 - IN-K27 卤化硼的 Lewis 酸性：LUMO 次序的扩展 Hückel 结果与密度泛函计算相反；Bessac 与 Frenking（2003）、Rowsell 等（1999）的原文没有读到（待核实）。
 - IN-K28 软硬酸碱：Pb²⁺ 不在 Miessler 表 6.15 中，没有归类；少数 log K 的离子强度不为 0，图中已标注。
@@ -487,7 +487,7 @@
 - IN-K66 Tanabe–Sugano 图：C/B 统一取 4.5，教材没有写明它的图所用的值；d⁵、d⁶、d⁷ 的对比值是读图得到的（待核实）。
 - IN-K67 电荷转移光谱：[Ru(bpy)₃]²⁺ 的 452 nm 和 ε = 14 600 来自二手资料；FeO₄²⁻、MnO₄³⁻、CrO₄⁴⁻、[IrBr₆]²⁻/³⁻、W(CO)₄(phen) 只有位置有出处，ε 是示意；Fe(S₂CNEt₂)₃ 的 ε 由习题中的吸光度算出，光程按 1 cm 假设，电荷转移的方向没有出处（待核实）。
 - IN-K68 镧系光谱：f–f 半高宽 400 cm⁻¹ 是从谱图估读的量级；上能级归属由能量与 LaF₃ 能级对照得到，并未逐条查证；Stewart 报告中窄谱带的 ε 受狭缝宽度影响而偏低；Eu³⁺ 的磁矩用 LaF₃ 能级算得 3.25，用 ζ 算得 3.62，实测 3.5；Pm³⁺ 没有光谱和三价离子的实测磁矩（待核实）。
-- IN-K69 Latimer 图与 Frost 图：氯、锰、铜的电势取自 Harris 附录 H 的 PDF 文字层，个别数字识别不清，只用电势的加和关系核对过，没有对照页面图像；碱性中的氯只列到 ClO⁻（待核实）。
+- IN-K69 Latimer 图与 Frost 图：氯、锰、铜的电势取自 Harris 附录 H 的 PDF 文字层，个别数字识别不清，只用电势的加和关系核对过，没有对照页面图像；碱性中 ClO₄⁻、ClO₃⁻、ClO₂⁻ 的电势由 NBS 数据算出，与同一列的教材值接在一起（待核实）。
 - IN-K70 Pourbaix 图：没有列入 Fe(OH)⁺、强碱中的 Fe(II) 和 Cu(II) 羟基阴离子、FeO₄²⁻，强碱区只供参考；改变温度时假定 ΔH、ΔS 不变，离子的热容没有计入。
 - IN-K71 Ellingham 图：Brown 附录 C 中 FeO 的 ΔH°、S° 与 ΔG° 相差约 4 kJ/mol；没有计入熔化，算出的沸点偏低，交点温度可能相差几十到一百多度；两篇综述只读到摘要（待核实）。
 - IN-K72 Marcus 理论：弱耦合速率公式的前因子没有在教材中核对；λ、ΔG°、耦合的取值是示意；Miller、Closs 的论文只读到摘要（待核实）。
@@ -532,6 +532,13 @@
 | 水合阳离子的 pKa（`equilibria/aqua-ion-pka`） | V²⁺、Cu²⁺、Co³⁺ | V²⁺ 只有一个数值，比 Mn²⁺、Fe²⁺ 低得多；Cu²⁺ 比 Miessler 第 5 版表 6.8 低 1.8；Co³⁺ 的 1.29（minteq，I = 3.0）与 SRD 46 换算出的 0.4–0.7 不一致 | 待核实 |
 | 配合物稳定常数（`equilibria/stability-constants`） | Zn²⁺、Hg²⁺、Cu⁺、Fe²⁺、Fe³⁺ 的氰配合物 | 与 NBS 热力学表算出的值不同，[Fe(CN)₆]⁴⁻ 和 [Fe(CN)₆]³⁻ 相差约 10 和 9 个数量级；Cu⁺ 的两个离子强度给出的值相差 2.2 | 待核实 |
 | 配合物稳定常数（`equilibria/stability-constants`） | Pd²⁺–Cl⁻ | SRD 46 在 I = 0 的一组（6.1/10.7/13.1/15.4）比 NBS 的值大 2–3.4；目前采用 I = 1.0 的一组 | 待核实 |
+| 标准电极电势（`electrochemistry/standard-potentials`） | Fe²⁺/Fe | NBS 表算得 −0.409 V，Brown 等教材用 −0.44 V，USGS Bulletin 2131 算得 −0.466 V；含 Fe²⁺、Fe³⁺ 的其他电对受同样影响 | 待核实 |
+| 标准电极电势（`electrochemistry/standard-potentials`） | 含 HNO₂ 的电对 | 与 Harris 附录 H、Miessler 相差 25–50 mV，差别来自 HNO₂ 的生成吉布斯能 | 待核实 |
+| 标准电极电势（`electrochemistry/standard-potentials`） | Mn³⁺/Mn²⁺ | minteq 算得约 1.50 V，Harris 写 1.56 V；Mn³⁺ 会歧化和水解，难以测准 | 待核实 |
+| 标准电极电势（`electrochemistry/standard-potentials`） | 铬的电对 | minteq.v4.dat 中有一个铬的 log K 是 20 °C 的数值，没有换算到 25 °C | 待核实 |
+| 标准电极电势（`electrochemistry/standard-potentials`） | HBrO/Br₂ | Harris 附录 H 对 Br₂(l) 写 1.584 V；用 NBS 数据算，还原到 Br₂(aq) 才是 1.584 V，教材可能写错了相态 | 待核实 |
+| 晶格焓与水合焓（`structure/lattice-enthalpies`） | CsCl、MgCl₂ | CsCl 比 Brown 表 8.2 高 11 kJ/mol，原因不明；MgCl₂ 的 2326 与 Brown 自己的附录 C 不符，疑为印刷错误 | 待核实 |
+| 晶格焓与水合焓（`structure/lattice-enthalpies`） | Cr²⁺(aq) | 生成焓 NBS 为 −143.5，OBIGT 为 −163.2 kJ/mol | 待核实 |
 | 元素周期表（`elements/periodic-table`） | 第 3 族说明 | La/Ac 与 Lu/Lr 的归属存在争议；页面不选边，两种理由只作简述 | 存在争议 |
 
 ## 翻译（英语、日语、芬兰语）
