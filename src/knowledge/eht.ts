@@ -80,6 +80,18 @@ const GX = gaussLegendre(48);
 const theta = (l: number, lam: number, c: number, s: number): number =>
   l === 0 ? Math.SQRT1_2 : l === 1 ? (lam === 0 ? Math.sqrt(1.5) * c : (R3 / 2) * s) : lam === 0 ? Math.sqrt(5 / 8) * (3 * c * c - 1) : lam === 1 ? (Math.sqrt(15) / 2) * s * c : (Math.sqrt(15) / 4) * s * s;
 
+const pairMemo = new Map<string, number[]>();
+/** pairOverlap with a memo: symmetry-equal pairs of a large complex are integrated once */
+function pairOverlapMemo(a: Ao, b: Ao, R: number): number[] {
+  const k = `${a.n}${a.l}${a.z}|${b.n}${b.l}${b.z}|${R.toFixed(9)}`;
+  let s = pairMemo.get(k);
+  if (!s) {
+    if (pairMemo.size > 20000) pairMemo.clear();
+    pairMemo.set(k, (s = pairOverlap(a, b, R)));
+  }
+  return s;
+}
+
 /** overlap of two shells at distance R (bohr) for λ = 0 … min(l); both z axes point from A to B */
 function pairOverlap(a: Ao, b: Ao, R: number): number[] {
   const nl = Math.min(a.l, b.l) + 1;
@@ -153,7 +165,7 @@ export function overlaps(atoms: Atom[], bas: Ao[]): number[][] {
       const xl = Math.hypot(...x);
       x = [x[0] / xl, x[1] / xl, x[2] / xl];
       const ax: [V3, V3, V3] = [x, cr(z, x), z];
-      const s = pairOverlap(A.a, B.a, R);
+      const s = pairOverlapMemo(A.a, B.a, R);
       const Ra = rotation(A.a.l, ax);
       const Rb = rotation(B.a.l, ax);
       const la = LAM[A.a.l];

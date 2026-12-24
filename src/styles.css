@@ -696,3 +696,21 @@ span.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px;
 .about .dall > summary { font-size: 14px; }
 .about .dtable th { padding: 6px 10px; font-weight: 600; }
 .about .dtable tbody tr { cursor: default; }
+
+/* ---------- knowledge type property-plot: value table ---------- */
+.ppt { max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; margin-top: 8px; position: relative; }
+.ppt .ktab { margin-top: 0; }
+.ppt th { position: sticky; top: 0; background: var(--panel); box-shadow: 0 1px 0 var(--line); }
+.ppt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* ---------- knowledge types d-splitting and magnetism: legend at the lower edge of a narrow stage ---------- */
+@container (max-width: 640px) { #gl:has(> .lowleg) ~ #ovLegend { bottom: 8px; } }
+
+/* mo-diagram, "fragments" mode: labels stay readable where dashed lines pass */
+.mfsvg text { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.mfsvg .ml.on text { stroke: none; }
+.mfsvg .cor.on { stroke: var(--accent); stroke-width: 1.4; }
+
+/* ---------- knowledge type correlation-diagram: diagram and 3D picture side by side ---------- */
+.cdsplit { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 62fr) minmax(0, 38fr); height: 100%; }
+.cdsplit > div { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+@container (max-width: 640px) { .cdsplit { grid-template: minmax(0, 66fr) minmax(0, 34fr) / minmax(0, 1fr); } #gl:has(> .cdsplit) ~ #ovLegend { bottom: 8px; } }

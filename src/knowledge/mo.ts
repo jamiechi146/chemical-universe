@@ -8,8 +8,13 @@
 // 2. Orbital energies, qualitative: with overlap, E± = (α ± β)/(1 ± S) and β = K·S·α (Wolfsberg–Helmholz,
 //    K = 1.75); without overlap (donor–acceptor picture), the 2 × 2 secular problem
 //    E = (ε_d + ε_a)/2 ∓ √(Δ²/4 + β²).
+import { checkPmo, type PmoData } from './pmo.ts';
+import { checkAcidity, type AcidityData } from './acidity.ts';
+import { checkIsolobal } from './isolobal.ts';
+import { checkFragments, type FragmentData } from './fragment-mo.ts';
 import { psi, radialNorm } from './hydrogen.ts';
 import { checkMolecule, type MoleculeData } from './octahedral.ts';
+import { checkMainGroup, type MainGroupData } from './maingroup.ts';
 import { HYBRID_SETS, Z_CARBON, terms as hybridTerms } from './hybrid.ts';
 
 export type OverlapKind = 'ss' | 'pp-sigma' | 'pp-pi' | 'sp3-sigma';
@@ -185,12 +190,19 @@ export type MoData =
   | { mode: 'hyperconjugation' }
   | { mode: 'fmo' }
   | { mode: 'stereo'; presets: StereoPreset[] }
-  | MoleculeData;
+  | MoleculeData
+  | MainGroupData
+  | FragmentData;
 
 export function checkMoData(d: unknown): string[] {
   const x = d as Partial<{ mode: string; kinds: string[] }> | undefined;
-  if (!x || !['two-centre', 'hyperconjugation', 'fmo', 'stereo', 'molecule'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation、fmo、stereo 或 molecule'];
+  if (x?.mode === 'pmo') return checkPmo(d as PmoData);
+  if (x?.mode === 'acidity') return checkAcidity(d as AcidityData);
+  if (x?.mode === 'isolobal') return checkIsolobal(d);
+  if (!x || !['two-centre', 'hyperconjugation', 'fmo', 'stereo', 'molecule', 'main-group', 'fragments'].includes(x.mode as string)) return ['mo-diagram: data.mode 必须是 two-centre、hyperconjugation、fmo、stereo、molecule、main-group 或 fragments'];
   if (x.mode === 'molecule') return checkMolecule(d);
+  if (x.mode === 'main-group') return checkMainGroup(d);
+  if (x.mode === 'fragments') return checkFragments(d);
   if (x.mode === 'stereo') return (x as { presets?: StereoPreset[] }).presets?.length ? [] : ['mo-diagram: stereo 模式需要 presets'];
   if (x.mode === 'two-centre') {
     if (!Array.isArray(x.kinds) || !x.kinds.length) return ['mo-diagram: data.kinds 不能为空'];

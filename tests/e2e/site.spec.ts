@@ -943,6 +943,11 @@ test('offline install: manifest, service worker, visited pages open offline', as
 });
 
 /* ---------- knowledge items: every parameter to both ends, every option and action ---------- */
+/** where the debug output holds NaN or an infinite number; null is allowed, it means "does not apply here" */
+const notFinite = (x: unknown, path = ''): string[] =>
+  typeof x === 'number' ? (Number.isFinite(x) ? [] : [path]) : x && typeof x === 'object' ? Object.entries(x).flatMap(([k, y]) => notFinite(y, `${path}.${k}`)) : [];
+type Control = { id: string; kind: 'action' | 'select' | 'toggle' | 'range'; off: boolean };
+
 for (const k of implementedKnowledge()) {
   test(`knowledge item ${k.module}/${k.id}: all parameters, options and actions`, async ({ page }) => {
     const w = watchErrors(page);
@@ -952,9 +957,10 @@ for (const k of implementedKnowledge()) {
     const healthy = async () => {
       await ready();
       await expect(page.locator('#kconcl')).not.toBeEmpty();
-      await expect(page.locator('#kconcl')).not.toContainText(/NaN|Infinity|undefined/);
-      const d = JSON.stringify(await page.evaluate(() => window.__KN__!.viz()));
-      expect(d).not.toMatch(/null|NaN/);
+      await expect(page.locator('#kconcl')).not.toContainText(/NaN|Infinity|undefined|null/);
+      const d = await page.evaluate(() => window.__KN__!.viz());
+      expect(notFinite(d)).toEqual([]);
+      expect(JSON.stringify(d)).not.toContain('NaN');
     };
     await healthy();
     // page frame: breadcrumb, review badge, report link with the page location, links in the right panel
@@ -963,48 +969,99 @@ for (const k of implementedKnowledge()) {
     expect(await page.locator('#bReport').getAttribute('href')).toContain(encodeURIComponent(`#/${k.subject}/${k.module}/${k.id}`));
     await expect(page.locator('#list [aria-current="page"]')).toHaveCount(1);
     await page.screenshot({ path: join(SHOTS, `knowledge-${k.id}.png`) });
-    const ids = await page.locator('.kparams [data-p], .kparams [data-a]').evaluateAll((els) =>
-      els.map((e) => ({ id: (e as HTMLElement).dataset.p ?? (e as HTMLElement).dataset.a!, tag: e.tagName, type: (e as HTMLInputElement).type })),
-    );
-    for (const c of ids) {
-      const sel = c.tag === 'BUTTON' ? `.kparams [data-a="${c.id}"]` : `.kparams [data-p="${c.id}"]`;
-      const el = page.locator(sel);
-      if (c.tag === 'BUTTON') {
-        if (await el.isDisabled()) continue;
-        await el.click();
-        await healthy();
-        await page.locator(sel).click();
-        await healthy();
-      } else if (c.tag === 'SELECT') {
-        const opts = await el.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
-        for (const o of opts) {
-          await page.locator(sel).selectOption(o);
-          await page.waitForTimeout(200);
-          await healthy();
+
+    const controls = (): Promise<Control[]> =>
+      page.locator('.kparams [data-p], .kparams [data-a]').evaluateAll((els) =>
+        els.map((e) => {
+          const h = e as HTMLInputElement;
+          return { id: h.dataset.p ?? h.dataset.a!, kind: h.dataset.a ? 'action' : e.tagName === 'SELECT' ? 'select' : h.type === 'checkbox' ? 'toggle' : 'range', off: h.disabled } as const;
+        }),
+      );
+    const find = (c: Control) => page.locator(`.kparams [data-${c.kind === 'action' ? 'a' : 'p'}="${c.id}"]`);
+    const usable = async (c: Control) => (await find(c).count()) > 0 && (await find(c).isEnabled());
+    const known = new Set<string>();
+    /** controls that appear or become usable only now are exercised where they appear */
+    const others = async () => {
+      for (const c of await controls())
+        if (!c.off && !known.has(c.id) && (await usable(c))) {
+          known.add(c.id);
+          await exercise(c);
         }
-        await page.locator(sel).selectOption(opts[0]);
-        await page.waitForTimeout(200);
-      } else if (c.type === 'checkbox') {
-        for (const v of [false, true, false]) {
-          await page.locator(sel).setChecked(v);
-          await page.waitForTimeout(200);
+    };
+    const exercise = async (c: Control) => {
+      const el = find(c);
+      if (c.kind === 'action') {
+        for (let i = 0; i < 2 && (await usable(c)); i++) {
+          await el.click();
           await healthy();
+          await others();
+        }
+      } else if (c.kind === 'select') {
+        const opts = await el.locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+        for (const o of [...opts, opts[0]]) {
+          await el.selectOption(o);
+          await healthy();
+          await others();
+        }
+      } else if (c.kind === 'toggle') {
+        for (const v of [false, true, false]) {
+          await el.setChecked(v);
+          await healthy();
+          await others();
         }
       } else {
-        for (const end of ['min', 'max']) {
-          await page.locator(sel).evaluate((i, e) => {
+        for (const end of ['min', 'max'] as const) {
+          await el.evaluate((i, e) => {
             const r = i as HTMLInputElement;
-            r.value = e === 'min' ? r.min : r.max;
+            r.value = r[e];
             r.dispatchEvent(new Event('input', { bubbles: true }));
           }, end);
-          await page.waitForTimeout(200);
           await healthy();
+          await others();
         }
       }
+    };
+    const first = (await controls()).filter((c) => !c.off);
+    first.forEach((c) => known.add(c.id));
+    for (const c of first) {
+      // an earlier control switched this one off: start again from the state in which it is on
+      if (!(await usable(c))) {
+        await page.reload();
+        await healthy();
+      }
+      expect(await usable(c), c.id).toBe(true);
+      await exercise(c);
     }
     w.check();
   });
 }
+
+test('knowledge pages: a slider keeps the keyboard focus and follows a drag with pauses', async ({ page }) => {
+  await page.goto('./#/inorganic/solids/band-structure');
+  await page.waitForFunction(() => window.__KN__?.ready === true);
+  const s = page.locator('.kparams input[data-p="N"]');
+  const n = () => page.evaluate(() => window.__KN__!.values.N as number);
+  await expect(s).toHaveValue('8');
+  await s.focus();
+  for (const want of [9, 10, 11]) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction((x) => window.__KN__?.ready === true && window.__KN__.values.N === x, want);
+    await expect(s).toBeFocused();
+  }
+  await expect(page.locator('.kparams input[data-p="N"] + output')).toHaveText('11');
+  const b = (await s.boundingBox())!;
+  const to = (f: number) => page.mouse.move(b.x + b.width * f, b.y + b.height / 2, { steps: 4 });
+  await to(0.3);
+  await page.mouse.down();
+  let last = 0;
+  for (const f of [0.5, 0.7, 0.95]) {
+    await to(f);
+    await page.waitForFunction((x) => window.__KN__?.ready === true && Number(window.__KN__.values.N) > x, last + 1);
+    last = await n();
+  }
+  await page.mouse.up();
+  expect(last).toBeGreaterThan(34);
+});
 
 test('narrow stage: the legend keeps its own height and stays clear of the title', async ({ page }) => {
   await page.setViewportSize({ width: 1250, height: 800 });

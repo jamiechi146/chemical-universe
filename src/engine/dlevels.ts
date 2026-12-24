@@ -11,9 +11,9 @@ export type DName = (typeof D_NAMES)[number];
 const R3 = Math.sqrt(3);
 
 /** F_σ: value of each real d orbital in the direction (x, y, z), 1 for d(z²) along z */
-const sigma = ([x, y, z]: Vec3): number[] => [(3 * z * z - 1) / 2, (R3 / 2) * (x * x - y * y), R3 * x * z, R3 * y * z, R3 * x * y];
+export const sigma = ([x, y, z]: Vec3): number[] => [(3 * z * z - 1) / 2, (R3 / 2) * (x * x - y * y), R3 * x * z, R3 * y * z, R3 * x * y];
 /** F_π for a unit tangent t: tangential derivative of F_σ divided by √3 */
-const piF = ([x, y, z]: Vec3, [a, b, c]: Vec3): number[] => [
+export const piF = ([x, y, z]: Vec3, [a, b, c]: Vec3): number[] => [
   (2 * z * c - x * a - y * b) / R3,
   x * a - y * b,
   z * a + x * c,
@@ -36,19 +36,29 @@ export interface DLevel {
   c: number[];
 }
 
-export function dLevels(ligands: LigandField[]): DLevel[] {
+/** two unit tangents perpendicular to the unit vector u (directions of the ligand π orbitals) */
+export function tangents(u: Vec3): [Vec3, Vec3] {
+  const h: Vec3 = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const t1 = vnorm(vcross(u, h));
+  return [t1, vcross(u, t1)];
+}
+
+/** AOM matrix in the basis D_NAMES: Σ over ligands of e_σ F_σ F_σᵀ + e_π (F_π1 F_π1ᵀ + F_π2 F_π2ᵀ) */
+export function aomMatrix(ligands: LigandField[]): number[][] {
   const M = Array.from({ length: 5 }, () => new Array<number>(5).fill(0));
   for (const L of ligands) {
     const u = vnorm(L.dir);
-    const h: Vec3 = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-    const t1 = vnorm(vcross(u, h));
-    const t2 = vcross(u, t1);
+    const [t1, t2] = tangents(u);
     const f = sigma(u);
     const g1 = piF(u, t1);
     const g2 = piF(u, t2);
     for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) M[i][j] += L.s * f[i] * f[j] + L.p * (g1[i] * g1[j] + g2[i] * g2[j]);
   }
-  const e = eigh(M);
+  return M;
+}
+
+export function dLevels(ligands: LigandField[]): DLevel[] {
+  const e = eigh(aomMatrix(ligands));
   // name each level by its largest component, every orbital once
   const free = new Set<number>([0, 1, 2, 3, 4]);
   return e.values.map((E, i) => {

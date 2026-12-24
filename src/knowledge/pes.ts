@@ -203,12 +203,15 @@ export type PesData =
       sato: number;
     }
   | { mode: 'curtin-hammett' }
-  | { mode: 'kie' };
+  | { mode: 'kie' }
+  /** two-state electron transfer (src/knowledge/marcus.ts): reaction with a driving force, or mixed-valence complex */
+  | { mode: 'marcus' }
+  | { mode: 'mixed-valence' };
 
 export function checkPesData(d: unknown): string[] {
   const x = d as Partial<{ mode: string; bond: Morse; sato: number }> | undefined;
-  if (x?.mode === 'curtin-hammett' || x?.mode === 'kie') return [];
-  if (!x || x.mode !== 'leps' || !x.bond) return ['energy-surface: data.mode 必须是 leps、curtin-hammett 或 kie'];
+  if (['curtin-hammett', 'kie', 'marcus', 'mixed-valence'].includes(x?.mode ?? '')) return [];
+  if (!x || x.mode !== 'leps' || !x.bond) return ['energy-surface: data.mode 必须是 leps、curtin-hammett、kie、marcus 或 mixed-valence'];
   const b = x.bond;
   if (![b.D, b.beta, b.r0, x.sato].every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0)) return ['energy-surface: Morse 参数无效'];
   return [];

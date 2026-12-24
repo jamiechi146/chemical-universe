@@ -27,6 +27,7 @@ export const ELEMENTS: Record<string, { c: number; r: number }> = {
   V: { c: 0xa6a6ab, r: 0.5 }, Co: { c: 0xf090a0, r: 0.5 }, Ni: { c: 0x50d050, r: 0.5 }, Zr: { c: 0x94e0e0, r: 0.56 }, Mo: { c: 0x54b5b5, r: 0.55 }, Ag: { c: 0xc0c0c0, r: 0.56 }, Sb: { c: 0x9e63b5, r: 0.54 },
   e: { c: 0x5b8def, r: 1.15 },
   Xe: { c: 0x429eb0, r: 0.54 }, Ce: { c: 0xffffc7, r: 0.56 }, Lu: { c: 0x00ab24, r: 0.58 }, Ta: { c: 0x4da6ff, r: 0.55 }, W: { c: 0x2194d6, r: 0.55 }, Ir: { c: 0x175487, r: 0.55 }, Pt: { c: 0xd0d0e0, r: 0.55 },
+  La: { c: 0x70d4ff, r: 0.6 }, Nb: { c: 0x73c2c9, r: 0.56 }, Re: { c: 0x267dab, r: 0.55 }, Au: { c: 0xffd123, r: 0.55 }, Yb: { c: 0x00bf38, r: 0.58 }, Cs: { c: 0x57178f, r: 0.62 }, U: { c: 0x008fff, r: 0.58 },
 };
 export const PHASE_A = 0x2f6fde;
 export const PHASE_B = 0xe0812a;

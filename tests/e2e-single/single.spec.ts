@@ -21,12 +21,6 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   await open(page, '#/dev/knowledge');
   await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
   expect(await page.evaluate(() => ((window as unknown as { __KN__: { viz: () => { plusTris: number } } }).__KN__.viz().plusTris))).toBeGreaterThan(0);
-  // knowledge items (lazy chunks: KaTeX, the visualization types) open from file:// too
-  for (const k of implementedKnowledge()) {
-    await open(page, `#/${k.subject}/${k.module}/${k.id}`);
-    await page.waitForFunction(() => (window as unknown as { __KN__?: { ready: boolean } }).__KN__?.ready === true);
-    await expect(page.locator('#kconcl')).not.toBeEmpty();
-  }
   await open(page, '#/data/elements/periodic-table');
   await expect(page.locator('.ptable .el')).toHaveCount(118);
   await open(page, '#/data/equilibria/pka-water');
@@ -51,6 +45,23 @@ test('home, overview, search and PNG export work from file://', async ({ page })
   expect(dl.suggestedFilename()).toMatch(/\.png$/);
   w.check();
 });
+
+// knowledge items (lazy chunks: KaTeX, the visualization types) open from file:// too, ten to a test
+const items = implementedKnowledge();
+for (let i = 0; i < items.length; i += 10) {
+  test(`knowledge items ${i + 1}–${Math.min(i + 10, items.length)} from file://`, async ({ page }) => {
+    const w = watchErrors(page);
+    for (const k of items.slice(i, i + 10)) {
+      await open(page, `#/${k.subject}/${k.module}/${k.id}`);
+      await page.waitForFunction((id) => {
+        const d = (window as unknown as { __KN__?: { ready: boolean; id: string } }).__KN__;
+        return d?.ready === true && d.id === id;
+      }, k.id);
+      await expect(page.locator('#kconcl'), k.id).not.toBeEmpty();
+    }
+    w.check();
+  });
+}
 
 for (const r of implemented()) {
   test(`${r.module}/${r.id} from file://`, async ({ page }) => {

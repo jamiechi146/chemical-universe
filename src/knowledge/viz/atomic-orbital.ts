@@ -4,13 +4,15 @@
 //       plane, φ planes through the z axis), axes.
 //   2D (side panel): R(r) and the radial distribution r²R²(r) with the radial nodes marked.
 // Everything is computed from the formulas in src/knowledge/hydrogen.ts; nothing is drawn by hand.
+// A second mode, "radial-compare", lives in ./radial-compare.ts.
 import * as THREE from 'three';
 import { Orbit } from '../../engine/viewer3d.ts';
 import { angularNodes, extent, orbitalLabel, radial, radialNodes, radialNorm } from '../hydrogen.ts';
 import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
 import OrbitalWorker from './orbital.worker.ts?worker&inline';
 import { t } from '../../i18n/index.ts';
-import type { ParamSpec, ParamValues, VizInstance } from '../types.ts';
+import { mountRadial } from './radial-compare.ts';
+import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
 
 const PHASE_A = 0x2f6fde; // ψ > 0 (same as --ph-a)
 const PHASE_B = 0xe0812a; // ψ < 0 (same as --ph-b)
@@ -18,7 +20,9 @@ const VIEW = 5; // the sampled cube is scaled to half-edge VIEW scene units
 
 const int = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : d);
 
-export function mount(host: HTMLElement, side: HTMLElement): VizInstance {
+export function mount(host: HTMLElement, side: HTMLElement, item?: Knowledge): VizInstance {
+  // items with data.mode = 'radial-compare' use the 2D comparison of radial distributions instead
+  if ((item?.data as { mode?: string } | undefined)?.mode === 'radial-compare') return mountRadial(host, side);
   /* ---------- three.js scene ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));

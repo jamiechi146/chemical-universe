@@ -1,10 +1,13 @@
 // Visualization type "nmr-spectrum" (2D canvas):
 //   mode "H": simulated ¹H spectrum (first-order multiplets or the exact AB quartet, Lorentzian lines) with
 //     integral curve; the spectrometer frequency changes the spacing of multiplets in ppm (J is fixed in Hz);
-//   mode "C": broadband-decoupled ¹³C spectrum and DEPT-90 / DEPT-135 edited spectra.
+//   mode "C": broadband-decoupled ¹³C spectrum and DEPT-90 / DEPT-135 edited spectra;
+//   mode "exchange": line shapes under chemical exchange, drawn by exchange-nmr.ts.
 // Shifts and coupling constants are literature data (item data file); the shapes are computed (src/knowledge/nmr.ts).
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
+import { isExchange } from '../exchange.ts';
+import { mountExchange } from './exchange-nmr.ts';
 import { checkNmrData, deptSign, hLines, multiplet, spectrum, type CMolecule, type HMolecule, type NmrData } from '../nmr.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
 
@@ -17,6 +20,7 @@ const MULT = ['s', 'd', 't', 'q', 'quint', 'sext', 'sept'];
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  if (isExchange(item.data)) return mountExchange(host, side, item);
   const data = item.data as NmrData;
   const problems = checkNmrData(data);
   if (problems.length) throw new Error(problems.join('; '));

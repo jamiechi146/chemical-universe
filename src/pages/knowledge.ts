@@ -6,7 +6,7 @@ import 'katex/dist/katex.min.css';
 import katex from 'katex';
 import { esc, richText } from '../dom.ts';
 import { reactionName, t } from '../i18n/index.ts';
-import { VIZ, type Knowledge, type ParamValues, type VizInstance } from '../knowledge/types.ts';
+import { VIZ, type Knowledge, type ParamSpec, type ParamValues, type VizInstance } from '../knowledge/types.ts';
 import { panelLayout } from './panels.ts';
 import { topbar } from './chrome.ts';
 import { reviewBadge } from './review-badge.ts';
@@ -67,7 +67,7 @@ const SHELL = (k: KnowledgeContext) => `
     <div class="gut" id="gutL" role="separator" aria-orientation="vertical" aria-label="${t('gutL')}" tabindex="0"></div>
     <main id="stage" class="panel">
       <div id="gl"></div>
-      <div class="ov" id="ovTitle"><h2>${esc(k.item.title)} <span class="badge">${esc(k.item.qualitative ? t('knQualitative') : t('knComputed'))}</span>${k.review ?? ''}</h2></div>
+      <div class="ov" id="ovTitle"><h2>${esc(k.item.title)} <span class="badge">${esc(k.item.qualitative ? t('knQualitative') : t(k.item.sourced ? 'knSourced' : 'knComputed'))}</span>${k.review ?? ''}</h2></div>
       <div class="ov" id="ovLegend">
         <div><span class="sw" style="background:var(--ph-a)"></span>${t('knPhasePlus')}　<span class="sw" style="background:var(--ph-b)"></span>${t('knPhaseMinus')}</div>
         <div><span class="sw" style="background:var(--faint);opacity:.5"></span>${t('legNode')}</div>
@@ -114,6 +114,22 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   const layout = panelLayout(q('.vgrid'), q('#left'), q('#right'), q('#gutL'), q('#gutR'), q('#foldL'), q('#foldR'));
   document.title = `${k.item.title} · CHEMICAL UNIVERSE`;
 
+  // formulas wider than the panel are set smaller (down to 70 %) instead of being cut off; beyond that they scroll
+  const formulas = q('.kformulas');
+  const fitFormulas = () =>
+    formulas.querySelectorAll<HTMLElement>('.katex-display').forEach((d) => {
+      d.style.fontSize = '';
+      if (d.scrollWidth > d.clientWidth + 1 && d.clientWidth > 0) d.style.fontSize = `${Math.max(70, Math.floor((97 * d.clientWidth) / d.scrollWidth))}%`;
+    });
+  let fitWidth = 0;
+  const fitObserver = new ResizeObserver(() => {
+    if (formulas.clientWidth === fitWidth) return;
+    fitWidth = formulas.clientWidth;
+    fitFormulas();
+  });
+  fitObserver.observe(formulas);
+  void document.fonts.ready.then(fitFormulas);
+
   // left list filter
   q<HTMLInputElement>('#q').addEventListener('input', (e) => {
     const v = (e.target as HTMLInputElement).value.trim().toLowerCase();
@@ -126,20 +142,50 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   const debug = { ready: false, id: k.item.id, values, viz: () => viz?.debug() ?? {} };
   window.__KN__ = debug;
 
+  // A control stays in the page as long as its description does not change: a slider that is being dragged or has the
+  // keyboard focus must not be replaced while the picture is updated.
+  const made = new Map<string, { key: string; el: HTMLElement }>();
+  const shown = (p: ParamSpec, val: ParamValues[string]) => (p.type === 'int' ? String(val) : Number(val).toFixed(2));
+  const controlHtml = (p: ParamSpec): string => {
+    const val = values[p.id];
+    if (p.type === 'toggle') return `<label class="chip"><input type="checkbox" data-p="${p.id}"${val !== false ? ' checked' : ''}>${esc(p.label)}</label>`;
+    if (p.type === 'select')
+      return `<label class="kp ksel"><span>${esc(p.label)}</span><select data-p="${p.id}" aria-label="${esc(p.label)}">${(p.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.value === String(val) ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
+    if (p.type === 'action') return `<button type="button" class="btn kact" data-a="${p.id}"${p.disabled ? ' disabled' : ''}>${esc(p.label)}</button>`;
+    return `<label class="kp"><span>${esc(p.label)}</span><input type="range" data-p="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" aria-label="${esc(p.label)}"${p.min === p.max ? ' disabled' : ''}><output>${shown(p, val)}</output></label>`;
+  };
   const controls = () => {
     if (!viz) return;
     const box = q('.kparams');
-    box.innerHTML = viz
-      .params(values)
-      .map((p) => {
+    const active = box.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+    const next = viz.params(values).map((p) => {
+      const id = `${p.type === 'action' ? 'a' : 'p'}="${p.id}"`;
+      const key = JSON.stringify(p);
+      const old = made.get(id);
+      if (old?.key === key) {
         const val = values[p.id];
-        if (p.type === 'toggle') return `<label class="chip"><input type="checkbox" data-p="${p.id}"${val !== false ? ' checked' : ''}>${esc(p.label)}</label>`;
-        if (p.type === 'select')
-          return `<label class="kp ksel"><span>${esc(p.label)}</span><select data-p="${p.id}" aria-label="${esc(p.label)}">${(p.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.value === String(val) ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`;
-        if (p.type === 'action') return `<button type="button" class="btn kact" data-a="${p.id}"${p.disabled ? ' disabled' : ''}>${esc(p.label)}</button>`;
-        return `<label class="kp"><span>${esc(p.label)}</span><input type="range" data-p="${p.id}" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" aria-label="${esc(p.label)}"${p.min === p.max ? ' disabled' : ''}><output>${p.type === 'int' ? val : Number(val).toFixed(2)}</output></label>`;
-      })
-      .join('');
+        const field = old.el.querySelector<HTMLInputElement | HTMLSelectElement>('[data-p]');
+        if (p.type === 'toggle') (field as HTMLInputElement).checked = val !== false;
+        else if (field) field.value = String(val);
+        const out = old.el.querySelector('output');
+        if (out) out.textContent = shown(p, val);
+        return old.el;
+      }
+      const tpl = document.createElement('template');
+      tpl.innerHTML = controlHtml(p);
+      const el = tpl.content.firstElementChild as HTMLElement;
+      made.set(id, { key, el });
+      return el;
+    });
+    for (const el of [...box.children]) if (!next.includes(el as HTMLElement)) el.remove();
+    next.forEach((el, i) => {
+      if (box.children[i] !== el) box.insertBefore(el, box.children[i] ?? null);
+    });
+    // the control in use was replaced (its range, options or name changed): the new one takes the focus
+    if (active && !active.isConnected) {
+      const id = active.dataset.p ? `[data-p="${active.dataset.p}"]` : `[data-a="${active.dataset.a}"]`;
+      box.querySelector<HTMLElement>(id)?.focus({ preventScroll: true });
+    }
   };
 
   let timer = 0;
@@ -165,6 +211,7 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
     const out = el.parentElement?.querySelector('output');
     if (out) out.textContent = el.step === '1' ? el.value : Number(el.value).toFixed(2);
     clearTimeout(timer);
+    debug.ready = false;
     timer = window.setTimeout(apply, 120);
   });
 
@@ -215,6 +262,7 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
     kind: 'knowledge:' + k.item.id,
     destroy() {
       destroyed = true;
+      fitObserver.disconnect();
       clearTimeout(timer);
       viz?.destroy();
       viz = null;

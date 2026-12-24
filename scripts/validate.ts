@@ -56,6 +56,7 @@ let glossaryVerified = { ja: 0, fi: 0 };
 let knowledgeCount = 0;
 const loaded: Record<string, Reaction> = {};
 const knowledge: Record<string, Knowledge> = {};
+const centralAtom = (k: Knowledge) => /^(vsepr|dipoles|coord-.*)$/.test((k.data as { mode?: string } | undefined)?.mode ?? '');
 const subjectOfModule = new Map(CATS.flatMap((c) => [...c.reactions.modules, ...c.knowledge.modules].map((m) => [m.id, c.subject] as const)));
 /** an implemented item "<subject>/<module>/<item>" */
 const isItem = (subj: string, mod: string, id: string) => subjectOfModule.get(mod) === subj && !!(loaded[`${mod}/${id}`] || knowledge[`${mod}/${id}`]);
@@ -367,7 +368,8 @@ for (const d of readdirSync(join(root, 'src/data'))) {
         }
       }
     }
-    if (k.viz === 'molecule-3d') {
+    // the central-atom modes (VSEPR, dipoles) have no stereocentres: scripts/checks/molecule-3d.ts
+    if (k.viz === 'molecule-3d' && !centralAtom(k)) {
       const C = await import(pathToFileURL(join(root, 'src/knowledge/cip.ts')).href);
       const { MOLECULES } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/molecules.generated.ts')).href);
       const { MOLECULE_LIST } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/list.ts')).href);
@@ -519,7 +521,15 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   }
   // pka-ladder: data complete; the series of each factor is ordered as its explanation states (checked by the
   // members' order: pKa decreases along the listed order, i.e. acidity increases)
-  for (const k of Object.values(knowledge).filter((x) => x.viz === 'pka-ladder')) {
+  // one file per newer visualization type: scripts/checks/<type>.ts, default export (items of that type) => problems
+  for (const f of existsSync(join(root, 'scripts/checks')) ? readdirSync(join(root, 'scripts/checks')).filter((x) => x.endsWith('.ts')) : []) {
+    const type = f.slice(0, -3);
+    const items = Object.entries(knowledge).filter(([, k]) => k.viz === type);
+    if (!items.length) continue;
+    const check = (await import(pathToFileURL(join(root, 'scripts/checks', f)).href)).default as (items: [string, Knowledge][]) => string[] | Promise<string[]>;
+    issues.push(...(await check(items)).map((p) => `knowledge ${p}`));
+  }
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'pka-ladder' && !(x.data as { mode?: string }).mode)) {
     const Pk = await import(pathToFileURL(join(root, 'src/knowledge/pka.ts')).href);
     issues.push(...Pk.checkPkaData(k.data).map((p: string) => `knowledge ${k.id}: ${p}`));
     const d = k.data as { acids: { id: string; pKa: number; smiles: string; base: string }[]; factors: { id: string; members: string[] }[] };
@@ -543,7 +553,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   // molecule-3d isomers / projections: inverting single centres agrees with OpenChemLib (toggled SMILES);
   // meso forms are their own mirror images; rotation about the Newman bond keeps R/S; Fischer left/right
   // swap when the molecule is mirrored
-  for (const k of Object.values(knowledge).filter((x) => x.viz === 'molecule-3d' && (x.data as { mode?: string }).mode)) {
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'molecule-3d' && (x.data as { mode?: string }).mode && !centralAtom(x))) {
     const C = await import(pathToFileURL(join(root, 'src/knowledge/cip.ts')).href);
     const { MOLECULES } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/molecules.generated.ts')).href);
     const { MOLECULE_LIST } = await import(pathToFileURL(join(root, 'src/knowledge/molecules/list.ts')).href);
@@ -768,7 +778,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
   }
   // nmr-spectrum: multiplet areas equal the proton counts, n neighbours give n + 1 lines; the AB quartet has area 2
   // and tends to the AX pattern at high field; DEPT phases
-  for (const k of Object.values(knowledge).filter((x) => x.viz === 'nmr-spectrum')) {
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'nmr-spectrum' && (x.data as { mode?: string }).mode !== 'exchange')) {
     const Nm = await import(pathToFileURL(join(root, 'src/knowledge/nmr.ts')).href);
     issues.push(...Nm.checkNmrData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
     const d = k.data as { mode: string; molecules: { id: string; groups?: { id: string; n: number; couplings: { J: number; n: number }[] }[]; ab?: { deltaA: number; deltaB: number; J: number }; carbons?: { nH: number }[] }[] };
@@ -795,7 +805,7 @@ for (const d of readdirSync(join(root, 'src/data'))) {
     }
   }
   // ir-spectrum: modes keep the centre of mass fixed; number of modes = 3N − 6 / 3N − 5; CO₂ ν₁ inactive; C–H/C–D ratio
-  for (const k of Object.values(knowledge).filter((x) => x.viz === 'ir-spectrum')) {
+  for (const k of Object.values(knowledge).filter((x) => x.viz === 'ir-spectrum' && !(x.data as { mode?: string }).mode)) {
     const Ir = await import(pathToFileURL(join(root, 'src/knowledge/ir.ts')).href);
     issues.push(...Ir.checkIrData(k.data).map((p2: string) => `knowledge ${k.id}: ${p2}`));
     const d = k.data as { modes: { id: string; linear: boolean; atoms: unknown[]; modes: { id: string; deg?: number }[] }[] };

@@ -1,12 +1,9 @@
 // "molecule" mode of mo-diagram: σ-only octahedral ML6 from an extended Hückel calculation. Centre: isosurface of
 // the chosen molecular orbital on the complex; side panel: metal orbitals – molecular orbitals – ligand
 // combinations with electrons and correlation lines. Clicking a level selects it.
-import * as THREE from 'three';
-import { Orbit, ELEMENTS } from '../../engine/viewer3d.ts';
 import { SETS, checkMolecule, fillMl6, ml6, type Ml6, type MoSet, type MoleculeData, type SetId } from '../octahedral.ts';
 import { BOHR } from '../eht.ts';
-import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
-import OrbitalWorker from './orbital.worker.ts?worker&inline';
+import { orbitalScene } from './orbital-scene.ts';
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
 import type { ParamSpec, ParamValues, VizInstance } from '../types.ts';
@@ -28,81 +25,8 @@ const BOND: Record<SetId, 'moBonding' | 'moAntibonding' | 'mmNon'> = { '1a1g': '
 export function moleculeView(host: HTMLElement, side: HTMLElement, D: MoleculeData): VizInstance {
   const problems = checkMolecule(D);
   if (problems.length) throw new Error(problems.join('; '));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.setClearColor(0xf7f9fb, 1);
-  host.appendChild(renderer.domElement);
-  const cv = renderer.domElement;
-  cv.tabIndex = 0;
-  cv.setAttribute('role', 'img');
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(6, 8, 10);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-  fill.position.set(-8, -4, -6);
-  scene.add(key, fill);
-  const world = new THREE.Group();
-  world.rotation.x = -Math.PI / 2; // z up
-  scene.add(world);
-  let needs = true;
-  const orbit = new Orbit(camera, cv, () => (needs = true));
-  orbit.setHome({ target: [0, 0, 0], dir: [0.55, 0.42, 1], dist: 11 });
-  const resize = () => {
-    const w = host.clientWidth || 300;
-    const h = host.clientHeight || 300;
-    renderer.setSize(w, h, false);
-    cv.style.width = '100%';
-    cv.style.height = '100%';
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    needs = true;
-  };
-  const ro = new ResizeObserver(resize);
-  ro.observe(host);
-  resize();
-  let raf = 0;
-  const loop = () => {
-    raf = requestAnimationFrame(loop);
-    if (!needs) return;
-    needs = false;
-    renderer.render(scene, camera);
-  };
-  loop();
-
-  const surf = (c: number) => new THREE.MeshPhongMaterial({ color: c, shininess: 60, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false });
-  const matA = surf(0x2f6fde);
-  const matB = surf(0xe0812a);
-  const atomMat = (el: string) => new THREE.MeshPhongMaterial({ color: ELEMENTS[el]?.c ?? 0x888888, shininess: 60 });
-  const metalMat = atomMat(D.metal);
-  const ligMat = atomMat(D.ligand);
-  const bondMat = new THREE.MeshPhongMaterial({ color: 0x9ea7b1 });
-  const sphere = new THREE.SphereGeometry(1, 24, 16);
-  const cyl = new THREE.CylinderGeometry(1, 1, 1, 12);
-  const shapes = new THREE.Group();
-  const frame = new THREE.Group();
-  world.add(shapes, frame);
-
-  let worker: Worker | null = null;
-  try {
-    worker = new OrbitalWorker();
-  } catch {
-    worker = null;
-  }
-  const res = (navigator.hardwareConcurrency ?? 4) <= 2 ? 44 : 70;
-  let reqId = 0;
-  const pending = new Map<number, (r: OrbitalResult) => void>();
-  if (worker) worker.onmessage = (e: MessageEvent<OrbitalResult>) => pending.get(e.data.id)?.(e.data);
-  const compute = (req: OrbitalRequest): Promise<OrbitalResult> =>
-    new Promise((resolve) => {
-      if (!worker) return resolve(computeOrbital({ ...req, res: Math.min(req.res, 36) }));
-      pending.set(req.id, (r) => {
-        pending.delete(req.id);
-        resolve(r);
-      });
-      worker.postMessage(req);
-    });
+  const stage = orbitalScene(host, { dist: 11 });
+  const { cv } = stage;
 
   let v = { mo: '2eg' as SetId, k: 1, n: 6, d: D.d[2], HL: D.HL[2], iso: 0.2 };
   let M: Ml6 = ml6(D, v.d, v.HL);
@@ -127,29 +51,6 @@ export function moleculeView(host: HTMLElement, side: HTMLElement, D: MoleculeDa
     ];
   };
 
-  const clear = () => {
-    for (const o of [...shapes.children] as THREE.Mesh[]) {
-      shapes.remove(o);
-      o.geometry.dispose();
-    }
-  };
-  const drawFrame = () => {
-    frame.clear();
-    M.atoms.forEach((a, i) => {
-      const m = new THREE.Mesh(sphere, i ? ligMat : metalMat);
-      m.scale.setScalar(i ? 0.16 : 0.24);
-      m.position.set(...a.at);
-      frame.add(m);
-      if (!i) return;
-      const b = new THREE.Mesh(cyl, bondMat);
-      const p = new THREE.Vector3(...a.at);
-      b.scale.set(0.045, p.length(), 0.045);
-      b.position.copy(p).multiplyScalar(0.5);
-      b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().normalize());
-      frame.add(b);
-    });
-  };
-
   const set = async (p: ParamValues) => {
     v = constrain(p) as typeof v;
     const my = ++version;
@@ -157,25 +58,11 @@ export function moleculeView(host: HTMLElement, side: HTMLElement, D: MoleculeDa
     sideHtml();
     const s = cur();
     const c = s.mos[v.k - 1].c;
-    const sto = M.e.bas.map((a, i) => ({ n: a.n, l: a.l, m: a.m, z: a.z, c: c[i], at: M.atoms[a.atom].at.map((x) => x / BOHR) as [number, number, number] })).filter((x) => Math.abs(x.c) > 1e-6);
-    const L = v.d / BOHR + 4.2;
-    const r = await compute({ id: ++reqId, n: 1, l: 0, m: 0, Z: 1, isoFrac: v.iso, res, L, sto });
-    if (my !== version) return;
-    clear();
-    tris = 0;
-    for (const [q, m] of [[r.plus, matA], [r.minus, matB]] as const) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(q.positions, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(q.normals, 3));
-      const mesh = new THREE.Mesh(g, m);
-      mesh.scale.setScalar(BOHR);
-      mesh.renderOrder = 2;
-      shapes.add(mesh);
-      tris += q.positions.length / 9;
-    }
-    drawFrame();
+    const n = await stage.orbital(M.e.bas, M.atoms, c, v.iso, v.d / BOHR + 4.2);
+    if (n === null || my !== version) return;
+    tris = n;
+    stage.frame(M.atoms.map((a, i) => ({ ...a, r: i ? 0.16 : 0.24 })), M.atoms.slice(1).map((_, i) => [0, i + 1] as [number, number]));
     cv.setAttribute('aria-label', t('mmAria', { c: D.name, o: PRETTY[v.mo], b: t(BOND[v.mo]) }));
-    needs = true;
   };
 
   /* ---------- interaction diagram ---------- */
@@ -260,23 +147,15 @@ export function moleculeView(host: HTMLElement, side: HTMLElement, D: MoleculeDa
     conclusion,
     legend: () => `<div><span class="sw" style="background:var(--ph-a)"></span>${t('knPhasePlus')}　<span class="sw" style="background:var(--ph-b)"></span>${t('knPhaseMinus')}</div><div>${esc(D.metal)}：${t('mmCentre')}　${esc(D.ligand)}：${t('mmSix')}</div><div>${t('mmZ')}</div>`,
     canvas: () => {
-      renderer.render(scene, camera);
+      stage.render();
       return cv;
     },
     debug: () => ({ ...v, tris, delta: M.delta, E: cur().E, metal: cur().metal, op: cur().op, order: M.sets.map((s) => s.id).join(',') }),
     destroy() {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      worker?.terminate();
-      worker = null;
-      pending.clear();
-      clear();
+      version++;
+      stage.destroy();
       side.removeEventListener('click', pick);
       side.removeEventListener('keydown', pick);
-      for (const g of [sphere, cyl]) g.dispose();
-      for (const m of [matA, matB, metalMat, ligMat, bondMat]) m.dispose();
-      renderer.dispose();
-      cv.remove();
       side.innerHTML = '';
     },
   };

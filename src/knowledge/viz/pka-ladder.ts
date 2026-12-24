@@ -5,6 +5,10 @@ import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
 import { loadOCL } from '../../chem/structure.ts';
 import { checkPkaData, kaRatio, type PkaData } from '../pka.ts';
+import type { LevelingData } from '../leveling.ts';
+import type { RulesData } from '../oxoacid.ts';
+import { levelingView } from './leveling-view.ts';
+import { rulesView } from './oxoacid-view.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
 
 const INK = '#17202a';
@@ -19,6 +23,10 @@ const pkaText = (p: number, approx?: boolean) => `${approx ? '≈' : ''}${p.toFi
 const ratioText = (r: number) => (r >= 1000 || r <= 1e-3 ? `10^${Math.log10(r).toFixed(1)}` : r >= 10 || r <= 0.1 ? r.toPrecision(2) : r.toFixed(2));
 
 export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  // inorganic items: separate views on the same pKa scale
+  const mode = (item.data as { mode?: string } | undefined)?.mode;
+  if (mode === 'leveling') return levelingView(host, side, item.data as LevelingData);
+  if (mode === 'rules') return rulesView(host, side, item.data as RulesData);
   const data = item.data as PkaData;
   const problems = checkPkaData(data);
   if (problems.length) throw new Error(problems.join('; '));

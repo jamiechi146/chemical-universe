@@ -2,6 +2,7 @@
 //   CIP priorities (1–4) and R/S are computed from the 3D coordinates (src/knowledge/cip.ts), never typed in.
 //   Operations: mirror image (x → −x), exchange the substituents of priority 3 and 4, and look along the
 //   bond from the centre to priority 4 from the opposite side; the curved arrow runs 1 → 2 → 3.
+// The modes 'vsepr' and 'dipoles' (inorganic items) are in central-atom.ts.
 // Coordinates come from src/knowledge/molecules/molecules.generated.ts (OpenChemLib + MMFF94s).
 import * as THREE from 'three';
 import { ELEMENTS, Orbit } from '../../engine/viewer3d.ts';
@@ -12,6 +13,8 @@ import { loadOCL } from '../../chem/structure.ts';
 import { MOLECULES } from '../molecules/molecules.generated.ts';
 import { MOLECULE_LIST } from '../molecules/list.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
+import { mountDipoles, mountVsepr } from './central-atom.ts';
+import { mountComplex } from './complex-3d.ts';
 
 const ARROW = 0xc8372d;
 const HOME = { target: [0, 0, 0] as [number, number, number], dir: [0.35, 0.45, 0.82] as [number, number, number], dist: 11 };
@@ -39,6 +42,11 @@ function label(text: string, color: string, size = 0.55): THREE.Sprite {
 }
 
 export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  // modes round a central atom (VSEPR, bond dipoles) have their own data and controls
+  const own = (item.data as { mode?: string } | undefined)?.mode;
+  if (own === 'vsepr') return mountVsepr(host, side, item);
+  if (own === 'dipoles') return mountDipoles(host, side, item);
+  if (own?.startsWith('coord-')) return mountComplex(host, side, item);
   const data = item.data as Molecule3dData;
   const problems = checkMolecule3dData(data, Object.keys(MOLECULES));
   if (problems.length) throw new Error(problems.join('; '));

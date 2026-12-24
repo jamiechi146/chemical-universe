@@ -3,10 +3,14 @@
 //     phase slider), its observed wavenumber, and whether it is IR active (computed from the dipole change);
 //   view "groups": a schematic transmittance spectrum (4000–500 cm⁻¹) built from characteristic band ranges, with a
 //     Hooke's-law estimate for the selected band and the shift on replacing H by D.
+// Data with mode "carbonyl" are drawn by carbonyl-ir.ts.
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
+import { isCarbonyl } from '../carbonyl.ts';
+import { mountCarbonyl } from './carbonyl-ir.ts';
 import { checkIrData, dipoleChange, hooke, irActive, type IrData } from '../ir.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
+import { mountSymmetry } from './ir-symmetry.ts';
 
 const INK = '#17202a';
 const MUTED = '#5a6673';
@@ -17,6 +21,9 @@ const CPK: Record<string, string> = { H: '#d9dde2', C: '#4b4f55', O: '#ee2a24', 
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  // symmetry species, IR / Raman activity and computed normal modes (inorganic/symmetry/vibrational-symmetry)
+  if ((item.data as { mode?: string } | undefined)?.mode === 'symmetry') return mountSymmetry(host, side, item);
+  if (isCarbonyl(item.data)) return mountCarbonyl(host, side, item);
   const data = item.data as IrData;
   const problems = checkIrData(data);
   if (problems.length) throw new Error(problems.join('; '));

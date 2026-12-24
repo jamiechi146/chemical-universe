@@ -6,6 +6,7 @@
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
 import { EV_TO_KJ, checkPesData, curtinHammett, kie, lepsPath, lepsV, surfaceFor, tsLateness, zpe, type PesData } from '../pes.ts';
+import { marcusView, mixedValenceView } from './marcus-view.ts';
 import type { Knowledge, ParamSpec, ParamValues, VizInstance } from '../types.ts';
 
 const INK = '#17202a';
@@ -33,6 +34,8 @@ export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): Vi
   if (problems.length) throw new Error(problems.join('; '));
   if (data.mode === 'curtin-hammett') return chView(host, side);
   if (data.mode === 'kie') return kieView(host, side);
+  if (data.mode === 'marcus') return marcusView(host, side);
+  if (data.mode === 'mixed-valence') return mixedValenceView(host, side);
 
   const cv = document.createElement('canvas');
   cv.tabIndex = 0;

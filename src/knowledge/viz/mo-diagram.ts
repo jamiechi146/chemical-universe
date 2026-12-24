@@ -10,7 +10,15 @@ import * as THREE from 'three';
 import { Orbit } from '../../engine/viewer3d.ts';
 import { checkMoData, fmo, fragment, hyperconjugation, methylAngles, overlap, stereoelectronic, whEnergies, HC, type MoData, type OverlapKind, type StereoPreset } from '../mo.ts';
 import { computeOrbital, type OrbitalRequest, type OrbitalResult } from './orbital-mesh.ts';
+import { mainGroupView } from './mo-main.ts';
 import { moleculeView } from './mo-molecule.ts';
+import { fragmentView } from './mo-fragment.ts';
+import { pmoView } from './mo-pmo.ts';
+import { acidityView } from './mo-acidity.ts';
+import { isolobalView } from './mo-isolobal.ts';
+import type { PmoData } from '../pmo.ts';
+import type { AcidityData } from '../acidity.ts';
+import type { IsolobalData } from '../isolobal.ts';
 import OrbitalWorker from './orbital.worker.ts?worker&inline';
 import { t } from '../../i18n/index.ts';
 import { esc } from '../../dom.ts';
@@ -56,11 +64,17 @@ function levelSvg(o: { left: number; right: number; lower: number; upper: number
 }
 
 export function mount(host: HTMLElement, side: HTMLElement, item: Knowledge): VizInstance {
+  const own = item.data as PmoData | AcidityData | IsolobalData | { mode: '' };
+  if (own.mode === 'pmo') return pmoView(host, side, own);
+  if (own.mode === 'acidity') return acidityView(host, side, own);
+  if (own.mode === 'isolobal') return isolobalView(host, side, own);
   const data = item.data as MoData;
   const problems = checkMoData(data);
   if (problems.length) throw new Error(problems.join('; '));
   if (data.mode === 'stereo') return stereoView(host, side, data.presets);
   if (data.mode === 'molecule') return moleculeView(host, side, data);
+  if (data.mode === 'main-group') return mainGroupView(host, side, data);
+  if (data.mode === 'fragments') return fragmentView(host, side, data);
   return data.mode === 'two-centre' ? twoCentre(host, side, data.kinds) : data.mode === 'fmo' ? fmoView(host, side) : hyperconj(host, side);
 }
 
