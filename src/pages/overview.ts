@@ -1,134 +1,195 @@
-// Subject overview (#/<subject>): the reaction part and the knowledge part, one card per module.
-// Both parts and every module card fold (<details>); they start folded. A part whose catalogue is still
-// empty is shown as "under construction". #/<subject>?m=<module> opens that module.
-import { PARTS, isEmptyPart, isEmptySubject, isImplemented, reactionHref, reviewOf, type Part, type PartId, type Subject } from '../registry.ts';
+// Subject overview (#/<subject>): a permanent directory of the modules on the left (reactions and knowledge) and the
+// items of one module on the right. Typing in the search field lists every matching item of the subject instead.
+// #/<subject>?m=<module> shows that module, ?q=<text> the results of a search.
+import { PARTS, isEmptyPart, isEmptySubject, isImplemented, reactionHref, reviewOf, type PartId, type Subject } from '../registry.ts';
 import { esc } from '../dom.ts';
 import { footer, topbar } from './chrome.ts';
 import type { Page } from '../router.ts';
-import { moduleName, reactionName, subjectNames, t, type UiKey } from '../i18n/index.ts';
-import { LEVELS, type Level } from '../data/organic/catalog-types.ts';
-
-const LEVEL_KEY: Record<Level, UiKey> = { 'high-school': 'levelHS', undergraduate: 'levelUG', graduate: 'levelGR', doctoral: 'levelDR' };
+import { moduleName, reactionName, subjectNames, t } from '../i18n/index.ts';
+import type { CatalogEntry, ModuleMeta } from '../data/organic/catalog-types.ts';
+import { LEVEL_KEY, PART_SHORT, chosen, clearRecent, itemsOf, levelChips, marked, recentItems, searching, slashKey, tt, wireChips, type Filter } from './tree.ts';
 
 const PART_TITLE: Record<PartId, 'partReactions' | 'partKnowledge'> = { reactions: 'partReactions', knowledge: 'partKnowledge' };
+const STATUS = ['all', 'unreviewed', 'reviewed', 'questioned'] as const;
 
-function partHtml(s: Subject, id: PartId, p: Part<unknown>): string {
-  const head = (extra: string) =>
-    `<details class="part" id="part-${id}" data-part="${id}"><summary class="parth"><span>${esc(t(PART_TITLE[id]))}</span>${extra}</summary>`;
-  if (isEmptyPart(p)) return head(`<small class="building">${esc(t('partBuilding'))}</small>`) + `</details>`;
-  let h = head(`<small>${esc(t('partCount', { m: p.modules.length, n: p.catalog.length }))}</small>`) + '<div class="mods">';
-  for (const m of p.modules) {
-    const own = p.catalog.filter((e) => e.module === m.id);
-    const xl = p.catalog.filter((e) => e.module !== m.id && e.crossLinks.includes(m.id));
-    h += `<details class="mod" id="m-${esc(m.id)}" data-module="${esc(m.id)}"><summary><h3>${esc(moduleName(m))}<small>${t(id === 'knowledge' ? 'nItems' : 'nReactions', { n: own.length })}</small></h3></summary><ol>`;
-    for (const e of own) {
-      const inner = `<span class="code">${esc(e.code)}</span><span class="nm">${esc(reactionName(e))}</span>`;
-      const rv = reviewOf(s, e.module, e.id).status;
-      const badge = rv === 'unreviewed' ? '' : `<span class="rev rev-${rv}">${esc(t(`review_${rv}`))}</span>`;
-      h += isImplemented(s, e)
-        ? `<li data-review="${rv}" data-level="${e.level ?? ''}"><a href="${reactionHref(s, e)}">${inner}${badge}</a></li>`
-        : `<li data-review="${rv}" data-level="${e.level ?? ''}"><span class="na">${inner}<span class="badge">${t('pending')}</span></span></li>`;
-    }
-    h += '</ol>';
-    if (xl.length) {
-      h += `<div class="xl">${t('related')}${xl
-        .map((e) => (isImplemented(s, e) ? `<a href="${reactionHref(s, e)}">${esc(reactionName(e))}</a>` : `<span>${esc(reactionName(e))} (${t('pending')})</span>`))
-        .join(t('listSep'))}</div>`;
-    }
-    h += '</details>';
-  }
-  return h + `</div><p class="building rnone" id="${id === 'reactions' ? 'rnone' : 'knone'}" hidden>${esc(t('noMatchFilter'))}</p></details>`;
+/** a subject without any catalogue yet: both parts are announced as under construction */
+function emptyOverview(wrap: HTMLElement, name: string) {
+  wrap.className = 'wrap';
+  wrap.innerHTML =
+    `<h1>${esc(name)}</h1><p class="lead">${esc(t('subjectBuilding'))}</p>` +
+    PARTS.map((id) => `<section class="part" id="part-${id}" data-part="${id}"><h2 class="parth">${esc(t(PART_TITLE[id]))}</h2><p class="building">${esc(t('partBuilding'))}</p></section>`).join('');
 }
 
 export function overviewPage(root: HTMLElement, s: Subject, query: URLSearchParams): Page {
   const bar = topbar(s);
   const page = document.createElement('div');
   page.className = 'page';
-  page.appendChild(bar.el);
   const wrap = document.createElement('div');
-  wrap.className = 'wrap';
-  page.appendChild(wrap);
-  page.appendChild(footer());
+  page.append(bar.el, wrap);
   root.appendChild(page);
   const [sn, se] = subjectNames(s.id, s);
+  const name = se ? `${sn}（${se}）` : sn;
   document.title = `${sn} · CHEMICAL UNIVERSE`;
-
-  const lead = isEmptySubject(s) ? t('subjectBuilding') : t('overviewLead', { blurb: t('blurb'), n: s.reactions.modules.length });
-  const filter = isEmptySubject(s)
-    ? ''
-    : `<div class="ofilters"><label class="rfilter">${esc(t('levelFilter'))} <select id="lfilter"><option value="all">${esc(t('reviewAll'))}</option>${LEVELS.map((v) => `<option value="${v}">${esc(t(LEVEL_KEY[v]))}</option>`).join('')}</select></label>` +
-      `<label class="rfilter">${esc(t('reviewStatus'))} <select id="rfilter">${['all', 'unreviewed', 'reviewed', 'questioned'].map((v) => `<option value="${v}">${esc(v === 'all' ? t('reviewAll') : t(`review_${v as 'unreviewed'}`))}</option>`).join('')}</select></label></div>`;
-  wrap.innerHTML = `<h1>${esc(sn)}${se ? `（${esc(se)}）` : ''}</h1><p class="lead">${esc(lead)}</p>${filter}` + PARTS.map((id) => partHtml(s, id, s[id])).join('');
-
-  // filter the item lists by level and review status; an active filter unfolds what still has matches
-  const applyFilters = () => {
-    const rv = wrap.querySelector<HTMLSelectElement>('#rfilter')?.value ?? 'all';
-    const lv = wrap.querySelector<HTMLSelectElement>('#lfilter')?.value ?? 'all';
-    const active = rv !== 'all' || lv !== 'all';
-    wrap.querySelectorAll<HTMLDetailsElement>('details.part').forEach((part) => {
-      const mods = part.querySelectorAll<HTMLDetailsElement>('details.mod');
-      if (active && mods.length) part.open = true;
-      mods.forEach((mod) => {
-        let shown = 0;
-        mod.querySelectorAll<HTMLElement>('li[data-review]').forEach((li) => {
-          li.hidden = (rv !== 'all' && li.dataset.review !== rv) || (lv !== 'all' && li.dataset.level !== lv);
-          if (!li.hidden) shown++;
-        });
-        mod.hidden = shown === 0;
-        if (active && shown) mod.open = true;
-      });
-      const none = part.querySelector<HTMLElement>('.rnone');
-      if (none) none.hidden = !mods.length || [...mods].some((m) => !m.hidden);
-    });
+  const kind = 'overview:' + s.id;
+  const destroy = () => {
+    bar.destroy();
+    page.remove();
   };
-  wrap.querySelector('#rfilter')?.addEventListener('change', applyFilters);
-  wrap.querySelector('#lfilter')?.addEventListener('change', applyFilters);
+  if (isEmptySubject(s)) {
+    emptyOverview(wrap, name);
+    page.append(footer());
+    return { kind, destroy };
+  }
 
-  // module cards sit in independent columns (filled top to bottom, in catalogue order), so unfolding one
-  // card only moves the cards below it in the same column; the column count follows the available width
-  const MIN_COL = 330;
-  const GAP = 14;
-  const layout = (box: HTMLElement) => {
-    const w = box.clientWidth;
-    if (!w) return;
-    const cols = Math.max(1, Math.floor((w + GAP) / (MIN_COL + GAP)));
-    if (Number(box.dataset.cols) === cols) return;
-    box.dataset.cols = String(cols);
-    const mods = [...box.querySelectorAll<HTMLElement>('details.mod')];
-    box.replaceChildren();
-    const per = Math.ceil(mods.length / cols);
-    for (let c = 0; c < cols; c++) {
-      const col = document.createElement('div');
-      col.className = 'mcol';
-      col.append(...mods.slice(c * per, (c + 1) * per));
-      box.appendChild(col);
+  page.classList.add('ovpage');
+  wrap.className = 'ovgrid';
+  wrap.innerHTML = `<aside class="ovside" aria-label="${esc(tt('dir'))}">
+      <div class="ovfind"><input id="ofind" type="search" placeholder="${esc(tt('find'))}" aria-label="${esc(tt('findAria'))}" autocomplete="off">
+        <div class="lvchips" id="lchips" role="group" aria-label="${esc(t('levelFilter'))}">${levelChips(s)}</div>
+        <label class="rfilter">${esc(t('reviewStatus'))} <select id="rfilter">${STATUS.map((v) => `<option value="${v}"${v === chosen.review ? ' selected' : ''}>${esc(v === 'all' ? t('reviewAll') : t(`review_${v}`))}</option>`).join('')}</select></label>
+        <button type="button" class="tmenu" aria-controls="onav" aria-expanded="false"><span></span><span>${esc(tt('menu'))}</span></button></div>
+      <nav id="onav" aria-label="${esc(name)}">${PARTS.map(
+        (id) => `<section id="part-${id}" data-part="${id}"><h2 class="parth"><span>${esc(t(PART_SHORT[id]))}</span><small></small></h2>${
+          isEmptyPart(s[id])
+            ? `<p class="building">${esc(t('partBuilding'))}</p>`
+            : s[id].modules.map((m) => `<a class="mod" id="m-${esc(m.id)}" data-module="${esc(m.id)}" href="#/${s.id}?m=${esc(m.id)}"><span></span><small></small></a>`).join('')
+        }</section>`,
+      ).join('')}</nav>
+    </aside>
+    <main class="ovmain"><p class="sr" role="status"></p><div id="omain"></div></main>`;
+  const $ = <T extends HTMLElement = HTMLElement>(sel: string) => wrap.querySelector<T>(sel)!;
+  const main = $('.ovmain');
+  main.append(footer());
+  const input = $<HTMLInputElement>('#ofind');
+  const menu = $<HTMLButtonElement>('.tmenu');
+  const nav = $('#onav');
+  const all: { part: PartId; m: ModuleMeta }[] = PARTS.flatMap((part) => s[part].modules.map((m) => ({ part, m })));
+  let cur = all[0];
+
+  const card = (e: CatalogEntry, q: string) => {
+    const rv = reviewOf(s, e.module, e.id).status;
+    const inner = `<span class="code">${esc(e.code)}</span><span class="nm">${marked(reactionName(e), q)}${rv === 'unreviewed' ? '' : `<span class="rev rev-${rv}">${esc(t(`review_${rv}`))}</span>`}</span><small>${esc(!isImplemented(s, e) ? t('pending') : e.level ? t(LEVEL_KEY[e.level]) : '')}</small>`;
+    return `<li data-review="${rv}" data-level="${e.level ?? ''}">${isImplemented(s, e) ? `<a href="${reactionHref(s, e)}">${inner}</a>` : `<span class="na">${inner}</span>`}</li>`;
+  };
+  const recentHtml = () => {
+    const rec = recentItems(s);
+    if (!rec.length) return '';
+    const short = (e: CatalogEntry) => reactionName(e).split('（')[0] || reactionName(e);
+    return `<div class="recent"><span>${esc(tt('recent'))}</span>${rec.map((e) => `<a href="${reactionHref(s, e)}" title="${esc(reactionName(e))}">${esc(short(e))}</a>`).join('')}<button type="button" id="rclear">${esc(tt('clear'))}</button></div>`;
+  };
+
+  const render = () => {
+    const f: Filter = { q: input.value, ...chosen };
+    const on = searching(f.q);
+    const hits = all.map((x) => ({ ...x, items: itemsOf(s, x.part, x.m, f) }));
+    // directory: numbers of matching items; the entries stay in place so that the keyboard focus is kept
+    for (const id of PARTS) {
+      const n = nav.querySelector(`#part-${id} .parth small`)!;
+      n.textContent = isEmptyPart(s[id]) ? '' : String(hits.filter((x) => x.part === id).reduce((a, x) => a + x.items.length, 0));
+    }
+    hits.forEach((x) => {
+      const a = nav.querySelector<HTMLElement>(`#m-${CSS.escape(x.m.id)}`)!;
+      a.querySelector('span')!.innerHTML = marked(moduleName(x.m), f.q);
+      a.querySelector('small')!.textContent = String(x.items.length);
+      a.classList.toggle('zero', !x.items.length);
+      if (!on && x.m === cur.m) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    menu.querySelector('span')!.textContent = `${t(PART_SHORT[cur.part])} › ${moduleName(cur.m)}`;
+    let status: string;
+    let h = recentHtml();
+    if (on) {
+      const n = hits.reduce((a, x) => a + x.items.length, 0);
+      status = n ? tt('found', { n }) : tt('none');
+      h += `<h1>“${esc(f.q.trim())}”</h1><p class="lead">${esc(status)}</p>${hits
+        .filter((x) => x.items.length)
+        .map((x) => `<section class="ohit"><h2>${esc(t(PART_SHORT[x.part]))} › ${marked(moduleName(x.m), f.q)} <small>${x.items.length}</small></h2><ol class="cards">${x.items.map((e) => card(e, f.q)).join('')}</ol></section>`)
+        .join('')}`;
+    } else {
+      const own = hits.find((x) => x.m === cur.m)!.items;
+      const xl = s[cur.part].catalog.filter((e) => e.module !== cur.m.id && e.crossLinks.includes(cur.m.id));
+      status = `${t(PART_SHORT[cur.part])} · ${t('nItems', { n: own.length })}`;
+      h += `<h1>${esc(moduleName(cur.m))}</h1><p class="lead">${esc(status)}</p>${own.length ? `<ol class="cards">${own.map((e) => card(e, '')).join('')}</ol>` : `<p class="building" id="onone">${esc(t('noMatchFilter'))}</p>`}${
+        xl.length
+          ? `<p class="xl">${esc(t('related'))}${xl.map((e) => (isImplemented(s, e) ? `<a href="${reactionHref(s, e)}">${esc(reactionName(e))}</a>` : `<span>${esc(reactionName(e))} (${esc(t('pending'))})</span>`)).join(t('listSep'))}</p>`
+          : ''
+      }`;
+      status = `${moduleName(cur.m)}: ${status}`;
+    }
+    $('#omain').innerHTML = h;
+    main.querySelector('[role="status"]')!.textContent = status;
+  };
+  const openMenu = (on: boolean) => {
+    nav.classList.toggle('open', on);
+    menu.setAttribute('aria-expanded', String(on));
+  };
+  const toTop = () => {
+    main.scrollTop = 0;
+    window.scrollTo(0, 0);
+  };
+  /** module and search text given in the address */
+  const show = (q: URLSearchParams) => {
+    const m = all.find((x) => x.m.id === q.get('m'));
+    cur = m ?? all[0];
+    input.value = q.get('q') ?? '';
+    render();
+    toTop();
+    const a = nav.querySelector<HTMLElement>('[aria-current]');
+    if (a && nav.clientHeight) {
+      const r = a.getBoundingClientRect();
+      const b = nav.getBoundingClientRect();
+      if (r.top < b.top || r.bottom > b.bottom) nav.scrollTop += r.top - b.top - b.height / 3;
     }
   };
-  const ro = new ResizeObserver((entries) => entries.forEach((e) => layout(e.target as HTMLElement)));
-  wrap.querySelectorAll<HTMLElement>('.mods').forEach((box) => {
-    layout(box);
-    ro.observe(box);
-  });
 
-  const focus = (q: URLSearchParams) => {
-    const m = q.get('m');
-    const mod = m ? document.getElementById('m-' + m) : null;
-    if (!(mod instanceof HTMLDetailsElement)) return;
-    mod.open = true;
-    (mod.closest('details.part') as HTMLDetailsElement | null)?.setAttribute('open', '');
-    mod.scrollIntoView({ block: 'start' });
-  };
-  focus(query);
+  input.addEventListener('input', () => {
+    render();
+    toTop();
+    // the search stays in the address, so that "back" from an item returns to the results
+    const p = new URLSearchParams();
+    if (cur !== all[0]) p.set('m', cur.m.id);
+    if (searching(input.value)) p.set('q', input.value.trim());
+    try {
+      history.replaceState(history.state, '', `#/${s.id}${p.size ? `?${p}` : ''}`);
+    } catch {
+      /* too many changes in a short time: the address keeps the previous text */
+    }
+  });
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || ev.isComposing || !searching(input.value)) return;
+    const a = $('#omain').querySelector<HTMLAnchorElement>('.cards a');
+    if (a) location.hash = a.getAttribute('href')!;
+  });
+  wireChips($('#lchips'), render);
+  $<HTMLSelectElement>('#rfilter').addEventListener('change', (ev) => {
+    chosen.review = (ev.target as HTMLSelectElement).value as Filter['review'];
+    render();
+  });
+  menu.addEventListener('click', () => openMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', (ev) => {
+    const a = (ev.target as HTMLElement).closest<HTMLAnchorElement>('a.mod');
+    if (!a) return;
+    openMenu(false);
+    // the address may already name this module (then no navigation follows)
+    show(new URLSearchParams({ m: a.dataset.module! }));
+  });
+  $('#omain').addEventListener('click', (ev) => {
+    if ((ev.target as HTMLElement).id !== 'rclear') return;
+    clearRecent(s);
+    render();
+    input.focus({ preventScroll: true });
+  });
+  const off = slashKey(input);
+  show(query);
 
   return {
-    kind: 'overview:' + s.id,
+    kind,
     update(_p, q) {
-      focus(q);
+      show(q);
     },
     destroy() {
-      ro.disconnect();
-      bar.destroy();
-      page.remove();
+      off();
+      destroy();
     },
   };
 }

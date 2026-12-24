@@ -9,13 +9,14 @@ import { MetalView, metalLine } from '../engine/metals.ts';
 import { entryById, isImplemented, reactionHref, subjectById, type Subject } from '../registry.ts';
 import { reportHref } from '../site.ts';
 import { mountPathBox } from './paths.ts';
+import { sideTree, tt } from './tree.ts';
 import { reviewBadge } from './review-badge.ts';
 import { reactionSources, sourcesHtml } from '../sources.ts';
 import { markTerms } from '../glossary.ts';
 import { $, esc, reduceMotion, richText, toast } from '../dom.ts';
 import { topbar } from './chrome.ts';
 import { panelLayout } from './panels.ts';
-import { lang, moduleName, reactionName, t } from '../i18n/index.ts';
+import { lang, reactionName, t } from '../i18n/index.ts';
 import { localizeReaction } from '../i18n/rx.ts';
 import type { Page } from '../router.ts';
 
@@ -48,10 +49,10 @@ const SHELL = () => `
 <div class="viewer">
   <div class="topbar-slot"></div>
   <div class="vgrid">
-    <aside id="left" class="panel" aria-label="${t('listAria')}">
-      <div class="search"><input id="q" type="search" placeholder="${t('searchModule')}" aria-label="${t('searchModule')}"><button class="fold" id="foldL" aria-controls="left" aria-expanded="true" title="${t('foldL')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5-1.4 1.4L2.2 8l6.9-6.9z"/></svg></button></div>
-      <div class="flabel" aria-hidden="true">${t('listLabel')}</div>
-      <nav id="list"></nav>
+    <aside id="left" class="panel" aria-label="${esc(tt('dir'))}">
+      <div class="search"><input id="q" type="search" placeholder="${esc(tt('find'))}" aria-label="${esc(tt('findAria'))}"><button class="fold" id="foldL" aria-controls="left" aria-expanded="true" title="${t('foldL')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5-1.4 1.4L2.2 8l6.9-6.9z"/></svg></button></div>
+      <div class="flabel" aria-hidden="true">${esc(tt('dir'))}</div>
+      <nav id="list" aria-label="${esc(tt('dir'))}"></nav>
     </aside>
     <div class="gut" id="gutL" role="separator" aria-orientation="vertical" aria-label="${t('gutL')}" tabindex="0"></div>
     <main id="stage" class="panel">
@@ -204,29 +205,8 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
   /* ---------- side panels: drag the gutters to resize, fold buttons collapse ---------- */
   const layout = panelLayout(q('.vgrid'), q('#left'), q('#right'), q('#gutL'), q('#gutR'), q('#foldL'), q('#foldR'));
 
-  /* ---------- left list ---------- */
-  const buildList = () => {
-    const filter = (q('#q') as HTMLInputElement).value.trim().toLowerCase().replace(/\s+/g, '');
-    const match = (name: string, id: string, code: string) => !filter || (name + id + code).toLowerCase().replace(/\s+/g, '').includes(filter);
-    const moduleId = ui.module;
-    const own = s.reactions.catalog.filter((e) => e.module === moduleId);
-    const xl = s.reactions.catalog.filter((e) => e.module !== moduleId && e.crossLinks.includes(moduleId));
-    const item = (e: (typeof own)[number]) => {
-      const nm = reactionName(e);
-      if (!match(nm + e.name, e.id, e.code)) return '';
-      const inner = `<span class="no">${esc(e.code)}</span><span class="nm">${esc(nm)}</span>`;
-      if (!isImplemented(s, e)) return `<span class="item" title="${t('notImpl')}">${inner}<span class="badge">${t('pending')}</span></span>`;
-      const cur = e.module === moduleId && e.id === ui.id;
-      return `<a class="item" href="${reactionHref(s, e)}"${cur ? ' aria-current="page"' : ''}>${inner}</a>`;
-    };
-    const mm = s.reactions.modules.find((m) => m.id === moduleId);
-    const mz = mm ? moduleName(mm) : moduleId;
-    let h = `<div class="mhd">${esc(mz)}</div>` + own.map(item).join('');
-    const xs = xl.map(item).join('');
-    if (xs) h += `<div class="mhd">${t('relatedOther')}</div>` + xs;
-    q('#list').innerHTML = h;
-  };
-  q('#q').addEventListener('input', buildList);
+  /* ---------- left column: directory of the subject ---------- */
+  const tree = sideTree(q('#left'), s);
 
   /* ---------- reaction loading ---------- */
   const compiledFor = (sel: Record<string, number>) => {
@@ -331,7 +311,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
     debug.ready = false;
     debug.id = id;
     bar.setCurrent(mod, e ? reactionName(e) : id);
-    buildList();
+    tree.setCurrent(mod, id);
     if (!e || !isImplemented(s, e)) {
       setPlaying(false);
       viewer?.clear();
@@ -518,7 +498,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
   const onKey = (e: KeyboardEvent) => {
     if ((e.target as Element).closest?.('input,select,textarea')) return;
     if (e.key === ' ') {
-      if ((e.target as Element).closest?.('button,a')) return;
+      if ((e.target as Element).closest?.('button,a,summary')) return;
       e.preventDefault();
       q('#bPlay').click();
     } else if (e.key === 'ArrowLeft') stepNav(-1);
@@ -619,6 +599,7 @@ export function reactionPage(root: HTMLElement, s: Subject, moduleId: string, re
       layout.destroy();
       cancelAnimationFrame(raf);
       document.removeEventListener('keydown', onKey);
+      tree.destroy();
       bar.destroy();
       viewer?.destroy();
       if (window.__CU__ === debug) delete window.__CU__;

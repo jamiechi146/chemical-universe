@@ -14,16 +14,17 @@ import { entryByPath, isImplemented, reactionHref, subjectById, type Subject } f
 import { reportHref } from '../site.ts';
 import { markTerms } from '../glossary.ts';
 import { mountPathBox } from './paths.ts';
+import { sideTree, tt } from './tree.ts';
 import type { Page } from '../router.ts';
 
 export interface KnowledgeContext {
-  /** breadcrumb section (pages outside a subject) and the list in the left panel; items without href are pending */
+  /** breadcrumb section and the list in the left panel of pages outside a subject; items without href are pending */
   section: { href: string; label: string };
   items: { id: string; title: string; href?: string }[];
   item: Knowledge;
   /** review badge HTML (status of this item) */
   review?: string;
-  /** subject and module of a catalogued item (breadcrumb: library / subject / module / item) */
+  /** subject and module of a catalogued item (breadcrumb: library / subject / module / item; left panel: directory) */
   subject?: Subject;
   module?: string;
 }
@@ -59,10 +60,10 @@ const SHELL = (k: KnowledgeContext) => `
 <div class="viewer knowledge">
   <div class="topbar-slot"></div>
   <div class="vgrid">
-    <aside id="left" class="panel" aria-label="${t('listAria')}">
-      <div class="search"><input id="q" type="search" placeholder="${t('searchModule')}" aria-label="${t('searchModule')}"><button class="fold" id="foldL" aria-controls="left" aria-expanded="true" title="${t('foldL')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5-1.4 1.4L2.2 8l6.9-6.9z"/></svg></button></div>
-      <div class="flabel" aria-hidden="true">${t('listLabel')}</div>
-      <nav id="list">${k.items.map((x) => (x.href ? `<a class="item" href="${esc(x.href)}"${x.id === k.item.id ? ' aria-current="page"' : ''}><span class="nm">${esc(x.title)}</span></a>` : `<span class="item na"><span class="nm">${esc(x.title)}</span><span class="badge">${t('pending')}</span></span>`)).join('')}</nav>
+    <aside id="left" class="panel" aria-label="${k.subject ? esc(tt('dir')) : t('listAria')}">
+      <div class="search"><input id="q" type="search" placeholder="${k.subject ? esc(tt('find')) : t('searchModule')}" aria-label="${k.subject ? esc(tt('findAria')) : t('searchModule')}"><button class="fold" id="foldL" aria-controls="left" aria-expanded="true" title="${t('foldL')}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5-1.4 1.4L2.2 8l6.9-6.9z"/></svg></button></div>
+      <div class="flabel" aria-hidden="true">${k.subject ? esc(tt('dir')) : t('listLabel')}</div>
+      <nav id="list" aria-label="${k.subject ? esc(tt('dir')) : t('listAria')}">${k.items.map((x) => (x.href ? `<a class="item" href="${esc(x.href)}"${x.id === k.item.id ? ' aria-current="page"' : ''}><span class="nm">${esc(x.title)}</span></a>` : `<span class="item na"><span class="nm">${esc(x.title)}</span><span class="badge">${t('pending')}</span></span>`)).join('')}</nav>
     </aside>
     <div class="gut" id="gutL" role="separator" aria-orientation="vertical" aria-label="${t('gutL')}" tabindex="0"></div>
     <main id="stage" class="panel">
@@ -130,11 +131,14 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
   fitObserver.observe(formulas);
   void document.fonts.ready.then(fitFormulas);
 
-  // left list filter
-  q<HTMLInputElement>('#q').addEventListener('input', (e) => {
-    const v = (e.target as HTMLInputElement).value.trim().toLowerCase();
-    root.querySelectorAll<HTMLElement>('#list .item').forEach((a) => (a.hidden = !!v && !a.textContent!.toLowerCase().includes(v)));
-  });
+  // left column: directory of the subject, or the given list with a filter
+  const tree = k.subject ? sideTree(q('#left'), k.subject) : null;
+  if (tree) tree.setCurrent(k.module ?? '', k.item.id);
+  else
+    q<HTMLInputElement>('#q').addEventListener('input', (e) => {
+      const v = (e.target as HTMLInputElement).value.trim().toLowerCase();
+      root.querySelectorAll<HTMLElement>('#list .item').forEach((a) => (a.hidden = !!v && !a.textContent!.toLowerCase().includes(v)));
+    });
 
   let viz: VizInstance | null = null;
   let values: ParamValues = { ...(k.item.defaults ?? {}) };
@@ -267,6 +271,7 @@ export function knowledgePage(root: HTMLElement, k: KnowledgeContext): Page {
       viz?.destroy();
       viz = null;
       layout.destroy();
+      tree?.destroy();
       bar.destroy();
       if (window.__KN__ === debug) delete window.__KN__;
     },
@@ -290,9 +295,7 @@ export function knowledgeItemPage(root: HTMLElement, s: Subject, module: string,
       root.innerHTML = '';
       inner = knowledgePage(root, {
         section: { href: `#/${s.id}`, label: s.zh },
-        items: s.knowledge.catalog
-          .filter((e) => e.module === module)
-          .map((e) => ({ id: e.id, title: reactionName(e), href: isImplemented(s, e) ? reactionHref(s, e) : undefined })),
+        items: [],
         item,
         review: reviewBadge(s, module, id),
         subject: s,

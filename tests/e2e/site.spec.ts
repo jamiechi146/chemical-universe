@@ -85,7 +85,7 @@ test('all eight subjects are registered; empty parts show under construction', a
   const w = watchErrors(page);
   for (const id of SUBJECT_IDS) {
     await page.goto(`./#/${id}`);
-    await expect(page.locator('.part')).toHaveCount(2);
+    await expect(page.locator('[data-part]')).toHaveCount(2);
     await expect(page.locator('#part-reactions .parth')).toContainText('反应');
     await expect(page.locator('#part-knowledge .parth')).toContainText('知识');
     if (!CATS.some((c) => c.subject === id)) {
@@ -93,21 +93,24 @@ test('all eight subjects are registered; empty parts show under construction', a
       await expect(page.locator('#part-knowledge .building')).toContainText('建设中');
     }
   }
-  // organic knowledge: the approved catalogue is listed; implemented items link to their pages
-  await page.goto('./#/organic');
-  const kDone = implementedKnowledge().filter((k) => k.subject === 'organic');
-  await expect(page.locator('#part-knowledge .mod')).toHaveCount(KMODULES.length);
-  await expect(page.locator('#part-knowledge li')).toHaveCount(KCATALOG.length);
-  await expect(page.locator('#part-knowledge li .badge')).toHaveCount(KCATALOG.length - kDone.length);
-  for (const k of kDone) await expect(page.locator(`#part-knowledge a[href="#/organic/${k.module}/${k.id}"]`)).toHaveCount(1);
-  // inorganic: both catalogues are listed, only implemented items are links
-  await page.goto('./#/inorganic');
-  const inorg = CATS.find((c) => c.subject === 'inorganic')!;
-  const iDone = [...implemented(), ...implementedKnowledge()].filter((k) => k.subject === 'inorganic');
-  await expect(page.locator('.mod')).toHaveCount(inorg.reactions.modules.length + inorg.knowledge.modules.length);
-  await expect(page.locator('.mod li')).toHaveCount(inorg.reactions.entries.length + inorg.knowledge.entries.length);
-  await expect(page.locator('.mod li a')).toHaveCount(iDone.length);
-  for (const k of iDone) await expect(page.locator(`.mod li a[href="#/inorganic/${k.module}/${k.id}"]`)).toHaveCount(1);
+  // subjects with a catalogue: every module is in the directory and shows its own items; only implemented ones are links
+  const done = new Set([...implemented(), ...implementedKnowledge()].map((k) => `#/${k.subject}/${k.module}/${k.id}`));
+  for (const c of CATS) {
+    await page.goto(`./#/${c.subject}`);
+    for (const part of ['reactions', 'knowledge'] as const) {
+      await expect(page.locator(`#part-${part} .mod`)).toHaveCount(c[part].modules.length);
+      await expect(page.locator(`#part-${part} .parth small`)).toHaveText(c[part].entries.length ? String(c[part].entries.length) : '');
+      for (const m of c[part].modules) {
+        const own = c[part].entries.filter((e) => e.module === m.id);
+        const links = own.map((e) => `#/${c.subject}/${m.id}/${e.id}`).filter((h) => done.has(h));
+        await page.locator(`#m-${m.id}`).click();
+        await expect(page).toHaveURL(new RegExp(`#/${c.subject}\\?m=${m.id}$`));
+        await expect(page.locator('#onav [aria-current]')).toHaveAttribute('data-module', m.id);
+        await expect(page.locator('.cards li')).toHaveCount(own.length);
+        expect(await page.locator('.cards a').evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(links);
+      }
+    }
+  }
   await page.goto('./#/physical');
   await page.screenshot({ path: join(SHOTS, 'overview-empty.png') });
   w.check();
@@ -169,9 +172,10 @@ test('language: follows the browser on first visit, switches from the dropdown, 
   // the choice is remembered and applies to the inner pages
   await page.goto('./#/organic');
   await expect(page.locator('.topbar .lsel select')).toHaveValue('en');
-  await expect(page.locator('.mod[data-module="substitution"] h3')).toContainText('25 reactions');
+  await expect(page.locator('.ovmain h1')).toHaveText('Substitution reactions');
+  await expect(page.locator('.ovmain .lead')).toHaveText('Reactions · 25 items');
   await page.locator('.topbar .lsel select').selectOption('zh');
-  await expect(page.locator('.mod[data-module="substitution"] h3')).toContainText('25 个反应');
+  await expect(page.locator('.ovmain .lead')).toHaveText('反应 · 25 个条目');
   await page.screenshot({ path: join(SHOTS, 'lang-zh-overview.png') });
   w.check();
   await ctx.close();
@@ -183,44 +187,157 @@ test('language: follows the browser on first visit, switches from the dropdown, 
   await ctx2.close();
 });
 
-test('overview lists every module and links every reaction', async ({ page }) => {
+test('overview: directory on the left, one module on the right, search, recently viewed', async ({ page }) => {
   const w = watchErrors(page);
   await page.goto('./#/organic');
   await expect(page.locator('#part-reactions .mod')).toHaveCount(10);
-  await expect(page.locator('.mod[data-module="substitution"] h3')).toContainText('25 个反应');
-  await expect(page.locator('.mod[data-module="pericyclic"] h3')).toContainText('14 个反应');
+  await expect(page.locator('.mod[data-module="substitution"] small')).toHaveText('25');
+  await expect(page.locator('.mod[data-module="pericyclic"] small')).toHaveText('14');
   // no completion labels or progress bars
   await expect(page.locator('body')).not.toContainText('已完成');
   await expect(page.locator('.bar, .totals')).toHaveCount(0);
-  // both parts and every module start folded
-  await expect(page.locator('details.part[open], details.mod[open]')).toHaveCount(0);
-  await page.screenshot({ path: join(SHOTS, 'overview-folded.png') });
-  // unfolding one module moves no card in the other columns
-  await page.locator('#part-reactions > summary').click();
-  const pos = () => page.locator('#part-reactions details.mod').evaluateAll((els) => els.map((e) => [e.id, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().left)] as [string, number, number]));
-  const before = await pos();
-  await page.locator('#m-substitution > summary').click();
-  await expect(page.locator('#m-substitution')).toHaveAttribute('open', '');
-  const after = await pos();
-  const col0 = before.find((x) => x[0] === 'm-substitution')![2];
-  for (const [id, top, left] of before) {
-    if (left === col0) continue;
-    const a2 = after.find((x) => x[0] === id)!;
-    expect(a2[1], id).toBe(top);
-  }
-  await expect(page.locator('details.mod[open]')).toHaveCount(1);
-  // unfold everything: every implemented reaction is a visible link
-  await page.locator('#part-reactions details.mod:not([open]) > summary').evaluateAll((els) => els.forEach((e) => (e as HTMLElement).click()));
-  for (const r of implemented().filter((x) => x.subject === 'organic')) {
-    await expect(page.locator(`a[href="#/organic/${r.module}/${r.id}"]`).first()).toBeVisible();
-  }
-  await page.screenshot({ path: join(SHOTS, 'overview.png'), fullPage: true });
-  // a module link (?m=) unfolds its part and module
+  // the first module is shown, and only its items
+  await expect(page.locator('.ovmain h1')).toHaveText('取代反应');
+  await expect(page.locator('.cards li')).toHaveCount(25);
+  await expect(page.locator('.recent')).toHaveCount(0);
+  // the directory stays in place while another module is opened
+  const at = () => page.locator('#onav .mod').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  const before = await at();
+  await page.locator('#m-addition').click();
+  await expect(page.locator('.ovmain h1')).toHaveText('加成反应');
+  expect(await at()).toEqual(before);
+  await page.goBack();
+  await expect(page.locator('.ovmain h1')).toHaveText('取代反应');
+  await page.screenshot({ path: join(SHOTS, 'overview.png') });
+  // "/" focuses the search field; it covers reactions and knowledge and marks the matches
+  await page.keyboard.press('/');
+  await expect(page.locator('#ofind')).toBeFocused();
+  await expect(page.locator('#ofind')).toHaveValue('');
+  await page.keyboard.type('周环');
+  await expect(page.locator('.ohit h2 mark').first()).toHaveText('周环');
+  // a module name lists the whole module
+  await expect(page.locator('.cards a[href^="#/organic/pericyclic/"]')).toHaveCount(14);
+  await page.locator('#ofind').fill('diels-alder');
+  await expect(page.locator('.cards a mark').first()).toHaveText('Diels–Alder');
+  await expect(page.locator('#onav .mod.zero').first()).toBeVisible();
+  await page.screenshot({ path: join(SHOTS, 'overview-search.png') });
+  // Enter opens the first result, "back" returns to the results
+  const first = await page.locator('.cards a').first().getAttribute('href');
+  await page.locator('#ofind').press('Enter');
+  await expect(page).toHaveURL(new RegExp(`${first}$`));
+  await page.waitForFunction(() => (window as unknown as { __CU__?: { ready: boolean } }).__CU__?.ready === true);
+  await page.goBack();
+  await expect(page.locator('#ofind')).toHaveValue('diels-alder');
+  await expect(page.locator('.cards a').first()).toHaveAttribute('href', first!);
+  await page.locator('#ofind').fill('zzzz');
+  await expect(page.locator('.cards li')).toHaveCount(0);
+  await expect(page.locator('.ovmain .lead')).toContainText('没有找到');
+  // choosing a module ends the search
+  await page.locator('#m-radical').click();
+  await expect(page.locator('#ofind')).toHaveValue('');
+  await expect(page.locator('#onav [aria-current]')).toHaveAttribute('data-module', 'radical');
+  // the opened reaction is under "recently viewed" and can be cleared
+  await expect(page.locator('.recent a')).toHaveCount(1);
+  await expect(page.locator('.recent a')).toHaveAttribute('href', first!);
+  await page.locator('#rclear').click();
+  await expect(page.locator('.recent')).toHaveCount(0);
+  // a module link (?m=) opens that module
   await page.goto('./#/library');
   await page.goto('./#/organic?m=pericyclic');
-  await expect(page.locator('#m-pericyclic')).toHaveAttribute('open', '');
-  await expect(page.locator('#part-reactions')).toHaveAttribute('open', '');
+  await expect(page.locator('#onav [aria-current]')).toHaveAttribute('data-module', 'pericyclic');
+  await expect(page.locator('.cards li')).toHaveCount(14);
   w.check();
+});
+
+test('item pages: directory of the whole subject, previous and next item, five recent items', async ({ page }) => {
+  const w = watchErrors(page);
+  const ready = (id: string) =>
+    page.waitForFunction((x) => {
+      const g = window as unknown as { __CU__?: { ready: boolean; id: string }; __KN__?: { ready: boolean; id: string } };
+      const d = location.hash.split('/')[2] && document.querySelector('.viewer.knowledge') ? g.__KN__ : g.__CU__;
+      return !!d && d.ready && d.id === x;
+    }, id);
+  await openReaction(page, 'substitution', 'sn2');
+  const list = page.locator('#list');
+  // both parts and all modules are listed, only the current module is unfolded
+  await expect(list.locator('.tpart')).toHaveCount(2);
+  await expect(list.locator('.tmod')).toHaveCount(10 + KMODULES.length);
+  await expect(list.locator('.tmod[open]')).toHaveCount(1);
+  await expect(list.locator('.tmod[open] summary.here')).toContainText('取代反应');
+  await expect(list.locator('[aria-current="page"]')).toHaveAttribute('href', '#/organic/substitution/sn2');
+  await page.screenshot({ path: join(SHOTS, 'item-directory.png') });
+  // unfolding a module is one click (or the space bar, which must not start the animation) and opens nothing else
+  const playing = () => page.evaluate(() => (window as unknown as { __CU__: { playing: boolean } }).__CU__.playing);
+  await page.evaluate(() => { const b = document.querySelector<HTMLElement>('#bPlay')!; if ((window as unknown as { __CU__: { playing: boolean } }).__CU__.playing) b.click(); });
+  expect(await playing()).toBe(false);
+  await list.locator('.tmod[data-module="radical"] summary').focus();
+  await page.keyboard.press(' ');
+  await expect(list.locator('.tmod[open]')).toHaveCount(2);
+  expect(await playing()).toBe(false);
+  await expect(page).toHaveURL(/#\/organic\/substitution\/sn2$/);
+  // next and previous follow the catalogue
+  const order = CATALOG.filter((e) => e.module === 'substitution').map((e) => e.id);
+  const i = order.indexOf('sn2');
+  await page.locator('.near a[rel="next"]').click();
+  await ready(order[i + 1]);
+  await expect(list.locator('[aria-current="page"]')).toHaveAttribute('href', `#/organic/substitution/${order[i + 1]}`);
+  await page.locator('.near a[rel="prev"]').click();
+  await ready('sn2');
+  // search across reactions and knowledge; opening a result ends the search and shows where the item belongs
+  await page.locator('#q').fill('轨道');
+  await expect(list.locator('.tpart[data-part="knowledge"] a.item mark').first()).toBeVisible();
+  const k = await list.locator('.tpart[data-part="knowledge"] a.item').first().getAttribute('href');
+  await list.locator('.tpart[data-part="knowledge"] a.item').first().click();
+  await ready(k!.split('/')[3]);
+  await expect(page.locator('#q')).toHaveValue('');
+  await expect(list.locator('[aria-current="page"]')).toHaveAttribute('href', k!);
+  await expect(list.locator('[aria-current="page"]')).toBeInViewport({ ratio: 0.99 });
+  // level buttons narrow the directory but keep the open item
+  await page.locator('.tree .lvchips [data-l="high-school"]').click();
+  await expect(list.locator('[aria-current="page"]')).toHaveCount(1);
+  await page.locator('.tree .lvchips [data-l="all"]').click();
+  // the open item is completely in view when a page is opened directly, also far down in a long directory
+  for (const [m, id] of [['ligand-field', 'crystal-field'], ['ligand-field', 'exchange-coupling']]) {
+    await page.goto('./#/inorganic');
+    await page.goto(`./#/inorganic/${m}/${id}`);
+    await ready(id);
+    await expect(list.locator('[aria-current="page"]')).toHaveAttribute('href', `#/inorganic/${m}/${id}`);
+    await expect(list.locator('[aria-current="page"]')).toBeInViewport({ ratio: 0.99 });
+  }
+  // five items at most, the last one first
+  for (const id of order.slice(0, 5)) await openReaction(page, 'substitution', id);
+  await page.goto('./#/organic');
+  expect(await page.locator('.recent a').evaluateAll((els) => els.map((e) => e.getAttribute('href')!.split('/')[3]))).toEqual(order.slice(0, 5).reverse());
+  w.check();
+});
+
+test('phone width: the directory folds into one button on the overview and on item pages', async ({ browser }) => {
+  for (const locale of ['zh-CN', 'en-US', 'ja-JP', 'fi-FI']) {
+    const ctx = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    const w = watchErrors(page);
+    const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), locale).toBeLessThanOrEqual(0);
+    await page.goto('./#/organic');
+    await expect(page.locator('.cards li')).toHaveCount(25);
+    await expect(page.locator('#onav')).toBeHidden();
+    await fits();
+    await page.screenshot({ path: join(SHOTS, `overview-390-${locale.slice(0, 2)}.png`) });
+    await page.locator('.ovside .tmenu').click();
+    await page.locator('#m-pericyclic').click();
+    await expect(page.locator('#onav')).toBeHidden();
+    await expect(page.locator('.cards li')).toHaveCount(14);
+    await openReaction(page, 'substitution', 'sn2');
+    await expect(page.locator('#list')).toBeHidden();
+    await fits();
+    await page.locator('.tree .tmenu').click();
+    await expect(page.locator('#list [aria-current="page"]')).toBeInViewport({ ratio: 0.99 });
+    if (locale === 'zh-CN') await page.screenshot({ path: join(SHOTS, 'item-directory-390.png') });
+    await page.locator('#q').fill('E2');
+    await expect(page.locator('#list a.item').first()).toBeVisible();
+    await fits();
+    w.check();
+    await ctx.close();
+  }
 });
 
 test('global search finds reactions by Chinese, English and named-reaction names', async ({ page }) => {
@@ -312,20 +429,21 @@ test('review status, error reports, errata and keyboard access to the 3D view', 
   const w = watchErrors(page);
   // overview: every item has a review status and the list can be filtered by it
   await page.goto('./#/organic');
-  await expect(page.locator('li[data-review]')).toHaveCount(CATALOG.length + KCATALOG.length);
+  const total = async () => (await page.locator('#onav .parth small').allTextContents()).reduce((n, x) => n + Number(x), 0);
+  await expect(page.locator('.cards li[data-review]')).toHaveCount(25);
   await page.locator('#rfilter').selectOption('questioned');
-  await expect(page.locator('#rnone')).toBeVisible();
-  await expect(page.locator('#knone')).toBeVisible();
+  await expect(page.locator('#onone')).toBeVisible();
+  expect(await total()).toBe(0);
   await page.locator('#rfilter').selectOption('all');
-  await expect(page.locator('.mod:not([hidden])')).toHaveCount(10 + KMODULES.length);
-  // level filter
+  expect(await total()).toBe(CATALOG.length + KCATALOG.length);
+  // level buttons: only levels that occur in the subject
   const hs = CATALOG.filter((e) => e.level === 'high-school').length + KCATALOG.filter((e) => e.level === 'high-school').length;
-  await page.locator('#lfilter').selectOption('high-school');
-  await expect(page.locator('li[data-review]:not([hidden])')).toHaveCount(hs);
-  await page.locator('#lfilter').selectOption('doctoral');
-  await expect(page.locator('#rnone')).toBeVisible();
-  await page.locator('#lfilter').selectOption('all');
-  await expect(page.locator('li[data-review]:not([hidden])')).toHaveCount(CATALOG.length + KCATALOG.length);
+  await page.locator('#lchips [data-l="high-school"]').click();
+  expect(await total()).toBe(hs);
+  await expect(page.locator('.cards li:not([data-level="high-school"])')).toHaveCount(0);
+  await expect(page.locator('#lchips [data-l="doctoral"]')).toHaveCount([...CATALOG, ...KCATALOG].some((e) => e.level === 'doctoral') ? 1 : 0);
+  await page.locator('#lchips [data-l="all"]').click();
+  expect(await total()).toBe(CATALOG.length + KCATALOG.length);
   // item page: review badge, report link with the page location, about link; no AI notice in the footer
   await openReaction(page, 'substitution', 'sn2');
   await expect(page.locator('#ovTitle .rev')).toHaveText('未审核');
